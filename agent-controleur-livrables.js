@@ -251,6 +251,9 @@
     function chargerAlertesDisponibles(sourceAlertes) {
         if (Array.isArray(sourceAlertes)) return sourceAlertes.slice();
         try {
+            if (globalScope.GADatabase && typeof globalScope.GADatabase.readLocalAlerts === 'function') {
+                return globalScope.GADatabase.readLocalAlerts() || [];
+            }
             if (globalScope.GADBManager && typeof globalScope.GADBManager.lireAlertesLocales === 'function') {
                 return globalScope.GADBManager.lireAlertesLocales() || [];
             }
@@ -713,9 +716,12 @@ ${wordXmlHead}
 
     function logExportAudit(model, format) {
         try {
-            if (globalScope.GADBManager && typeof globalScope.GADBManager.enregistrerActionHistorique === 'function') {
-                globalScope.GADBManager.enregistrerActionHistorique({
+            const db = globalScope.GADatabase || globalScope.GADBManager;
+            if (db && typeof db.enregistrerActionHistorique === 'function') {
+                db.enregistrerActionHistorique({
+                    action: 'EXPORT_RAPPORT_AC',
                     type: 'EXPORT_RAPPORT_AC',
+                    objet: model.titre || model.typeInfo.shortLabel,
                     details: `Export ${format} validé — ${model.typeInfo.shortLabel} (${model.perimetreLabel} · ${model.periodeLabel})`,
                     regionConcernee: (model.validateur && model.validateur.region) || 'SIEGE'
                 });

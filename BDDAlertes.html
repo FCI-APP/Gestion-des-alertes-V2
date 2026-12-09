@@ -1,0 +1,1883 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light only">
+    <meta name="supported-color-schemes" content="light">
+    <title>Gestion des alertes V2 — Feuille 2 : BDD des alertes</title>
+    <meta name="description" content="Gestion des alertes V2 — Base de données et archives des alertes du contrôle permanent (Barid Al-Maghrib).">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Authentification & Base Cloud Firestore GA V1 (gestion-des-alertes-8f5ef) -->
+    <script src="ga-auth.js"></script>
+    <script src="ga-db-manager.js"></script>
+    <!-- SheetJS (xlsx) pour Export Excel (identique à FCI) -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        html, :root, body {
+            color-scheme: light only !important;
+            forced-color-adjust: none !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            forced-color-adjust: none !important;
+        }
+
+        :root {
+            /* Palette validée : 90 % Jaune institutionnel, écritures bleues & TOUS les boutons en bleu */
+            --yellow-canvas: #FFF3B0;
+            --yellow-surface: #FFF9D2;
+            --yellow-surface-elevated: #FFFBE0;
+            --yellow-band: #FFE45E;
+            --yellow-sidebar-top: #F2C000;
+            --yellow-sidebar: #FFD60A;
+            --yellow-sidebar-end: #F8CA00;
+            --yellow-input: #FFFDF2;
+            --yellow-hover: #FFEC85;
+
+            --blue-ink: #082567;
+            --blue-strong: #0D3B8E;
+            --blue-btn: #0D3B8E;
+            --blue-btn-hover: #1554C4;
+            --blue-btn-active: #072059;
+            --blue-muted: #244B8F;
+            --blue-border: rgba(8, 37, 103, 0.30);
+            --blue-border-strong: rgba(8, 37, 103, 0.62);
+
+            /* Couleurs dédiées aux États & aux Risques */
+            --color-green-bg: #DCFCE7;
+            --color-green-border: #15803D;
+            --color-green-text: #14532D;
+
+            --color-yellow-bg: #FEF08A;
+            --color-yellow-border: #A16207;
+            --color-yellow-text: #713F12;
+
+            --color-orange-bg: #FFEDD5;
+            --color-orange-border: #C2410C;
+            --color-orange-text: #7C2D12;
+
+            --color-red-bg: #FEE2E2;
+            --color-red-border: #B91C1C;
+            --color-red-text: #7F1D1D;
+
+            --sidebar-width: 268px;
+            --shadow-sm: 0 2px 8px rgba(8, 37, 103, 0.09);
+            --shadow-md: 0 8px 22px rgba(8, 37, 103, 0.14);
+            --radius-sm: 7px;
+            --radius-md: 11px;
+            --radius-lg: 14px;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+            display: flex;
+            background-color: var(--yellow-canvas);
+            background-image: linear-gradient(180deg, #FFEA85 0%, #FFF3B0 280px, #FFF6C2 100%);
+            color: var(--blue-ink);
+            line-height: 1.5;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ==================== TOUS LES BOUTONS EN BLEU ==================== */
+        .btn {
+            font-family: inherit;
+            font-size: 0.84rem;
+            font-weight: 700;
+            padding: 9px 15px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--blue-ink);
+            background: var(--blue-btn);
+            color: var(--yellow-sidebar);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 3px 9px rgba(8, 37, 103, 0.22);
+            transition: background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: var(--blue-btn-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(8, 37, 103, 0.28);
+        }
+
+        .btn:active:not(:disabled) { background: var(--blue-btn-active); transform: translateY(0); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; box-shadow: none; }
+        .btn-sm { padding: 7px 12px; font-size: 0.79rem; }
+        .btn-icon { width: 14px; height: 14px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
+
+        /* ==================== SIDEBAR FIXE À GAUCHE (IDENTIQUE À FEUILLE 1) ==================== */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, var(--yellow-sidebar) 0%, var(--yellow-sidebar-end) 100%);
+            color: var(--blue-ink);
+            position: fixed;
+            top: 0; left: 0; height: 100vh;
+            display: flex; flex-direction: column; justify-content: space-between;
+            z-index: 100;
+            border-right: 2.5px solid var(--blue-ink);
+            box-shadow: 3px 0 14px rgba(8, 37, 103, 0.15);
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            padding: 18px 14px 16px;
+            border-bottom: 2px solid var(--blue-ink);
+            background-color: var(--yellow-sidebar-top);
+            text-align: center;
+        }
+
+        .sidebar-header h2 {
+            font-size: 0.78rem; font-weight: 800; text-transform: uppercase;
+            color: var(--blue-ink); line-height: 1.48; letter-spacing: 0.02em;
+        }
+
+        .sidebar-app-title {
+            margin-top: 8px; padding-top: 7px;
+            border-top: 1.5px solid rgba(8, 37, 103, 0.28);
+            font-size: 1rem; font-weight: 800; color: var(--blue-ink);
+        }
+
+        .sidebar-nav-title {
+            padding: 15px 16px 6px; font-size: 0.72rem; text-transform: uppercase;
+            letter-spacing: 0.06em; color: var(--blue-ink); font-weight: 800;
+        }
+
+        .sidebar-nav { list-style: none; padding: 6px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
+
+        .sidebar-nav li a {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 11px 13px; background: var(--blue-btn); color: var(--yellow-sidebar);
+            text-decoration: none; font-size: 0.85rem; font-weight: 700;
+            border-radius: var(--radius-sm); border: 1.5px solid var(--blue-ink);
+            box-shadow: 0 3px 8px rgba(8, 37, 103, 0.20);
+            transition: background 0.18s ease, transform 0.16s ease;
+        }
+
+        .sidebar-nav li a:hover { background: var(--blue-btn-hover); transform: translateY(-1px); }
+
+        .sidebar-nav li.active a {
+            background: var(--blue-btn-active); border: 2px solid var(--blue-ink);
+            box-shadow: inset 4px 0 0 var(--yellow-sidebar), 0 4px 12px rgba(8, 37, 103, 0.28);
+        }
+
+        .badge-status { font-size: 0.63rem; padding: 3px 7px; border-radius: 5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; white-space: nowrap; }
+        .badge-active, .badge-admin { background: var(--yellow-sidebar); color: var(--blue-ink); }
+
+        /* Sous-onglets multi-niveaux (Centre / Région / National) toujours visibles sous 3. Analyse et pilotage */
+        .sidebar-subnav {
+            list-style: none;
+            margin: 7px 0 2px 10px;
+            padding: 4px 0 4px 10px;
+            border-left: 2.5px solid var(--blue-ink);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .sidebar-sublink {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 11px;
+            border-radius: var(--radius-sm);
+            border: 1.5px solid var(--blue-ink);
+            background: var(--yellow-surface);
+            color: var(--blue-ink);
+            font-family: inherit;
+            font-size: 0.80rem;
+            font-weight: 800;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
+        }
+        .sidebar-sublink:hover:not(:disabled) {
+            background: var(--yellow-hover);
+            transform: translateX(2px);
+            box-shadow: 0 2px 8px rgba(8, 37, 103, 0.14);
+        }
+        .sidebar-sublink:disabled {
+            opacity: 0.48;
+            cursor: not-allowed;
+            background: rgba(255, 249, 210, 0.62);
+            color: var(--blue-muted);
+        }
+        .sub-icon { width: 14px; height: 14px; flex-shrink: 0; }
+
+        .sidebar-bottom { display: flex; flex-direction: column; }
+
+        .sidebar-user-box {
+            margin: 10px 12px 12px; padding: 13px 12px;
+            background: var(--yellow-surface); border: 1.5px solid var(--blue-ink); border-radius: var(--radius-sm);
+            display: flex; flex-direction: column; gap: 4px; text-align: center;
+        }
+
+        .sidebar-account-type { font-size: 0.78rem; font-weight: 800; color: var(--blue-strong); }
+        .sidebar-user-name { font-size: 1rem; font-weight: 800; color: var(--blue-ink); letter-spacing: 0.02em; }
+        .sidebar-user-region { font-size: 0.82rem; font-weight: 700; color: var(--blue-muted); margin-bottom: 6px; }
+        .btn-sidebar-logout { width: 100%; padding: 8px 12px; font-size: 0.82rem; }
+
+        .sidebar-footer {
+            padding: 12px 14px; font-size: 0.74rem; font-weight: 700; text-align: center;
+            border-top: 1.5px solid var(--blue-border-strong); background: var(--yellow-sidebar-top);
+            color: var(--blue-ink); line-height: 1.45;
+        }
+
+        /* ==================== CONTENU PRINCIPAL À DROITE ==================== */
+        .main-content {
+            margin-left: var(--sidebar-width); flex-grow: 1; width: calc(100% - var(--sidebar-width));
+            padding: 20px 26px 42px; display: flex; flex-direction: column; gap: 16px;
+        }
+
+        .page-header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 12px; padding-bottom: 12px; border-bottom: 2px solid var(--blue-ink);
+        }
+
+        .page-header-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .page-header h1 { font-size: 1.52rem; font-weight: 800; color: var(--blue-ink); letter-spacing: -0.02em; }
+        .page-header p { font-size: 0.83rem; font-weight: 600; color: var(--blue-muted); margin-top: 2px; }
+        .page-header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        /* 5 compteurs KPI */
+        .kpi-strip { display: grid; grid-template-columns: repeat(5, minmax(135px, 1fr)); gap: 11px; }
+
+        .kpi-card {
+            background: var(--yellow-surface); border: 1.5px solid var(--blue-ink); border-radius: var(--radius-md);
+            padding: 12px 13px; box-shadow: var(--shadow-sm);
+            display: flex; flex-direction: column; gap: 3px; cursor: pointer; text-align: left; font-family: inherit;
+            transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .kpi-card:hover { background: var(--yellow-hover); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .kpi-card.active-tab { background: var(--yellow-band); border-width: 2px; box-shadow: 0 4px 12px rgba(8, 37, 103, 0.18); }
+
+        .kpi-top-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+        .kpi-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--blue-strong); }
+        .kpi-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; border: 1.5px solid rgba(8, 37, 103, 0.42); }
+        .dot-total { background: var(--blue-ink); }
+        .dot-cloturee { background: #16A34A; }
+        .dot-encours { background: #EAB308; }
+        .dot-noncloturee { background: #DC2626; }
+        .dot-suivi { background: #1D4ED8; }
+        .kpi-value { font-size: 1.55rem; font-weight: 800; color: var(--blue-ink); line-height: 1.15; }
+        .kpi-sub { font-size: 0.71rem; color: var(--blue-muted); font-weight: 600; line-height: 1.3; }
+
+        /* Carte BDD & Multi-filtres croisés */
+        .table-card {
+            background: var(--yellow-surface);
+            border: 2px solid var(--blue-ink);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .table-header-bar {
+            background: var(--yellow-band);
+            border-bottom: 2px solid var(--blue-ink);
+            padding: 14px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .table-header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .table-header-top h2 {
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+        }
+
+        .table-header-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .count-badge {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            background: var(--yellow-surface-elevated);
+            border: 1.5px solid var(--blue-ink);
+            padding: 3px 11px;
+            border-radius: 999px;
+        }
+
+        .multi-filter-grid {
+            display: grid;
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .filter-group label {
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: var(--blue-ink);
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            width: 100%;
+            background: var(--yellow-input);
+            color: var(--blue-ink);
+            border: 1.5px solid var(--blue-strong);
+            border-radius: 6px;
+            padding: 7px 9px;
+            font-family: inherit;
+            font-size: 0.81rem;
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: var(--blue-ink);
+            box-shadow: 0 0 0 3px rgba(21, 84, 196, 0.18);
+        }
+
+        /* Tableau BDD des alertes (strictement les 11 colonnes métier demandées) */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            max-height: 62vh;
+            overflow-y: auto;
+        }
+
+        table.bdd-table {
+            width: 100%;
+            min-width: 1460px;
+            border-collapse: collapse;
+            font-size: 0.83rem;
+        }
+
+        table.bdd-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: linear-gradient(180deg, var(--yellow-sidebar) 0%, var(--yellow-band) 100%);
+            color: var(--blue-ink);
+            font-weight: 800;
+            text-align: left;
+            padding: 12px 11px;
+            border-bottom: 2px solid var(--blue-ink);
+            border-right: 1px solid var(--blue-border);
+            white-space: nowrap;
+        }
+
+        table.bdd-table thead th:last-child { border-right: none; }
+
+        table.bdd-table tbody td {
+            padding: 11px 11px;
+            border-bottom: 1px solid var(--blue-border);
+            border-right: 1px solid rgba(8, 37, 103, 0.14);
+            color: var(--blue-ink);
+            vertical-align: top;
+            line-height: 1.48;
+            word-break: break-word;
+        }
+
+        table.bdd-table tbody td:last-child { border-right: none; }
+
+        table.bdd-table tbody tr {
+            background: var(--yellow-input);
+            transition: background 0.14s ease;
+        }
+
+        table.bdd-table tbody tr:nth-child(even) {
+            background: var(--yellow-surface-elevated);
+        }
+
+        table.bdd-table tbody tr:hover {
+            background: var(--yellow-hover);
+        }
+
+        .col-date { min-width: 124px; white-space: nowrap; font-weight: 700; }
+        .col-region { min-width: 98px; white-space: nowrap; font-weight: 800; }
+        .col-centre { min-width: 175px; font-weight: 700; }
+        .col-ctrl { min-width: 125px; white-space: nowrap; font-weight: 700; }
+        .col-etat { min-width: 128px; white-space: nowrap; }
+        .col-objet { min-width: 195px; font-weight: 700; }
+        .col-text { min-width: 225px; white-space: pre-wrap; }
+        .col-niv-risque { min-width: 115px; white-space: nowrap; }
+        .col-avis { min-width: 195px; white-space: pre-wrap; }
+
+        .date-flags {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-top: 6px;
+        }
+
+        /* Logos FCI bien visibles dans la BDD : Suivi (branche bleue) & Modifié (stylo orange) */
+        .badge-suivi-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.71rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #DBEAFE;
+            color: #1E40AF;
+            border: 1.5px solid #60A5FA;
+            width: fit-content;
+            white-space: nowrap;
+        }
+
+        .badge-modifie-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.71rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #FFEDD5;
+            color: #C2410C;
+            border: 1.5px solid #FB923C;
+            width: fit-content;
+            white-space: nowrap;
+        }
+
+        .badge-svg {
+            width: 12px;
+            height: 12px;
+            flex-shrink: 0;
+            display: inline-block;
+        }
+
+        /* Badges colorés États & Risques (identiques à Feuille 1) */
+        .color-pill {
+            display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+            font-size: 0.75rem; font-weight: 800; border: 1.5px solid transparent; white-space: nowrap;
+        }
+
+        .tone-green { background: var(--color-green-bg); border-color: var(--color-green-border); color: var(--color-green-text); }
+        .tone-yellow { background: var(--color-yellow-bg); border-color: var(--color-yellow-border); color: var(--color-yellow-text); }
+        .tone-orange { background: var(--color-orange-bg); border-color: var(--color-orange-border); color: var(--color-orange-text); }
+        .tone-red { background: var(--color-red-bg); border-color: var(--color-red-border); color: var(--color-red-text); }
+
+        /* Colonne & journal Historique des actions */
+        .col-hist { min-width: 240px; max-width: 320px; }
+        .hist-list { display: flex; flex-direction: column; gap: 4px; }
+        .hist-entry { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 0.74rem; line-height: 1.35; color: var(--blue-ink); }
+        .hist-user { font-weight: 800; color: var(--blue-ink); }
+        .hist-date { font-size: 0.70rem; font-weight: 600; color: var(--blue-muted); }
+        .hist-action-tag { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 0.69rem; font-weight: 800; border: 1px solid transparent; white-space: nowrap; }
+        .hist-tag-create { background: #E0E7FF; color: #1E3A8A; border-color: #60A5FA; }
+        .hist-tag-modif  { background: #FFEDD5; color: #C2410C; border-color: #FB923C; }
+        .hist-tag-suivi  { background: #DBEAFE; color: #1E40AF; border-color: #3B82F6; }
+        .hist-tag-delete { background: #FEE2E2; color: #991B1B; border-color: #DC2626; }
+        .hist-tag-pub    { background: #FEF3C7; color: #92400E; border-color: #D97706; }
+
+        .hist-backdrop { position: fixed; inset: 0; background: rgba(8, 37, 103, 0.56); display: none; align-items: center; justify-content: center; z-index: 960; padding: 18px; }
+        .hist-backdrop.open { display: flex; }
+        .hist-panel { width: 100%; max-width: 880px; max-height: 85vh; background: var(--yellow-surface); border: 2.5px solid var(--blue-ink); border-radius: var(--radius-lg); box-shadow: 0 20px 48px rgba(8, 37, 103, 0.34); display: flex; flex-direction: column; overflow: hidden; }
+        .hist-head { background: linear-gradient(135deg, var(--yellow-sidebar) 0%, var(--yellow-band) 100%); border-bottom: 2px solid var(--blue-ink); padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .hist-head h3 { font-size: 1.05rem; font-weight: 800; color: var(--blue-ink); }
+        .hist-head p { font-size: 0.78rem; font-weight: 600; color: var(--blue-muted); margin-top: 2px; }
+        .hist-body { padding: 14px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; background: var(--yellow-input); flex: 1; }
+        .hist-card { background: var(--yellow-surface); border: 1.5px solid var(--blue-ink); border-left: 5px solid var(--blue-strong); border-radius: var(--radius-md); padding: 10px 14px; display: flex; flex-direction: column; gap: 5px; }
+        .hist-card.is-delete { border-left-color: #DC2626; background: #FFF5F5; }
+        .hist-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .hist-card-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.76rem; font-weight: 700; color: var(--blue-muted); }
+
+        .table-footer {
+            background: var(--yellow-surface-elevated);
+            border-top: 1.5px solid var(--blue-ink);
+            padding: 10px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--blue-muted);
+        }
+
+        .empty-row td {
+            text-align: center;
+            padding: 34px 16px !important;
+            font-weight: 700;
+            font-size: 0.92rem;
+            color: var(--blue-muted);
+        }
+
+        .toast {
+            position: fixed; bottom: 22px; right: 22px; max-width: 460px;
+            background: var(--blue-ink); color: var(--yellow-sidebar); border: 2px solid var(--yellow-sidebar);
+            border-radius: var(--radius-md); padding: 12px 17px; font-size: 0.86rem; font-weight: 700;
+            box-shadow: 0 12px 30px rgba(8, 37, 103, 0.30);
+            opacity: 0; transform: translateY(16px); pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease; z-index: 1000;
+        }
+
+        .toast.visible { opacity: 1; transform: translateY(0); }
+        .mobile-menu-btn { display: none; }
+
+        @media (max-width: 1380px) {
+            .multi-filter-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 1024px) {
+            .multi-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 860px) {
+            .sidebar { transform: translateX(-100%); transition: transform 0.22s ease; }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; width: 100%; padding: 14px; }
+            .mobile-menu-btn { display: inline-flex; }
+        }
+
+        @media (max-width: 640px) {
+            .kpi-strip, .multi-filter-grid { grid-template-columns: 1fr; }
+        }
+
+        @media print {
+            .sidebar, .page-header-actions, .multi-filter-grid { display: none !important; }
+            .main-content { margin-left: 0 !important; width: 100% !important; padding: 0 !important; }
+            .table-responsive { max-height: none !important; overflow: visible !important; }
+            table.bdd-table { min-width: 0 !important; font-size: 0.72rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- MENU LATÉRAL FIXE À GAUCHE (IDENTIQUE À FEUILLE 1) -->
+    <aside class="sidebar" id="app-sidebar" aria-label="Navigation des feuilles Gestion des alertes V2">
+        <div>
+            <div class="sidebar-header">
+                <h2>DIRECTION CONTRÔLE GÉNÉRALE<br>DIVISION CONTRÔLE PERMANENT<br>BARID AL-MAGHRIB</h2>
+                <div class="sidebar-app-title">Gestion Des Alertes (GA)</div>
+            </div>
+
+            <div class="sidebar-nav-title">Navigation Feuilles</div>
+            <ul class="sidebar-nav">
+                <li>
+                    <a href="FichesAlertes.html" id="nav-fiches">
+                        <span>1. Fiches des alertes</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li class="active">
+                    <a href="BDDAlertes.html" id="nav-bdd" aria-current="page">
+                        <span>2. BDD des alertes</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="AnalysePilotage.html" id="nav-analyse">
+                        <span>3. Analyse et pilotage</span>
+                        <span class="badge-status badge-active">Actif</span>
+                    </a>
+                    <ul class="sidebar-subnav" aria-label="Niveaux d'analyse GA">
+                        <li>
+                            <button type="button" class="sidebar-sublink" id="side-nav-centre" data-level="CENTRE">
+                                <svg class="sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="9" y1="6" x2="9" y2="6.01"/><line x1="15" y1="6" x2="15" y2="6.01"/><line x1="9" y1="10" x2="9" y2="10.01"/><line x1="15" y1="10" x2="15" y2="10.01"/><line x1="9" y1="14" x2="9" y2="14.01"/><line x1="15" y1="14" x2="15" y2="14.01"/><path d="M9 22v-4h6v4"/></svg>
+                                <span>Analyse par centre</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sidebar-sublink" id="side-nav-region" data-level="REGION">
+                                <svg class="sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                                <span>Analyse par région</span>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="sidebar-sublink" id="side-nav-national" data-level="NATIONAL">
+                                <svg class="sub-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                                <span>Analyse nationale</span>
+                            </button>
+                        </li>
+                    </ul>
+                </li>
+                <li id="nav-acces-item" style="display:none;">
+                    <a href="GestionAcces.html" id="nav-acces">
+                        <span>4. Gestion des accès</span>
+                        <span class="badge-status badge-admin">Admin</span>
+                    </a>
+                </li>
+                <li>
+                    <a href="GuideUtilisation.html" id="nav-guide">
+                        <span>5. Guide d'utilisation</span>
+                        <span class="badge-status badge-active">Guide</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-user-box">
+                <div class="sidebar-account-type" id="sidebar-account-type">Compte contrôleur</div>
+                <div class="sidebar-user-name" id="sidebar-user-name">RABAT-001</div>
+                <div class="sidebar-user-region" id="sidebar-user-region">Région RABAT</div>
+                <button type="button" id="btn-logout" class="btn btn-sidebar-logout">Déconnexion</button>
+            </div>
+
+            <div class="sidebar-footer">
+                Gestion des alertes V2<br>© 2026 - 2027
+            </div>
+        </div>
+    </aside>
+
+    <!-- CONTENU PRINCIPAL À DROITE -->
+    <main class="main-content">
+
+        <!-- 1. EN-TÊTE DE LA FEUILLE 2 -->
+        <header class="page-header">
+            <div class="page-header-left">
+                <button type="button" id="btn-mobile-menu" class="btn btn-sm mobile-menu-btn">☰ Feuilles</button>
+                <div>
+                    <h1>Feuille 2 : BDD des alertes</h1>
+                    <p>Gestion des alertes V2 — Base de données &amp; Archives des alertes | BARID AL-MAGHRIB</p>
+                    <div id="bdd-storage-status-line" style="font-size:0.74rem; color:var(--blue-strong); margin-top:4px; font-weight:700;"></div>
+                </div>
+            </div>
+            <div class="page-header-actions">
+                <button type="button" id="btn-refresh" class="btn btn-sm" title="Recharger et actualiser la page">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                    Actualiser
+                </button>
+                <button type="button" id="btn-archives-annee-mois" class="btn btn-sm" title="Dossier d'archivage haute capacité séparé par Année / Mois (archives/AAAA/MM/) — IndexedDB + GitHub">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+                    Archives Année/Mois
+                </button>
+                <button type="button" id="btn-historique-actions" class="btn btn-sm" title="Afficher l'historique complet des actions (Création, Modification, Suivi, Suppression, Partage, Publication) avec le nom d'utilisateur">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+                    Historique
+                </button>
+                <button type="button" id="btn-vider-bdd" class="btn btn-sm" title="Vider la BDD des alertes (snapshot automatique pour l'Admin ; masquage personnel sécurisé pour un collaborateur)">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    Vider BDD
+                </button>
+                <button type="button" id="btn-export-excel" class="btn btn-sm">Exporter Excel</button>
+                <button type="button" id="btn-print" class="btn btn-sm">Imprimer / PDF</button>
+                <button type="button" id="btn-reset-filters" class="btn btn-sm">Vider filtres</button>
+            </div>
+        </header>
+
+        <!-- 2. LES 5 COMPTEURS KPI (IDENTIQUES À FEUILLE 1, CLIQUABLES POUR FILTRER) -->
+        <section class="kpi-strip" aria-label="Synthèse de la BDD des alertes">
+            <button type="button" class="kpi-card active-tab" id="tab-total" data-tab="TOUTES">
+                <div class="kpi-top-row">
+                    <span class="kpi-label">Total des alertes</span>
+                    <span class="kpi-dot dot-total" aria-hidden="true"></span>
+                </div>
+                <span class="kpi-value" id="kpi-total">0</span>
+                <span class="kpi-sub">Toutes les alertes archivées</span>
+            </button>
+
+            <button type="button" class="kpi-card" id="tab-cloturees" data-tab="CLOTUREE">
+                <div class="kpi-top-row">
+                    <span class="kpi-label">Alertes clôturées</span>
+                    <span class="kpi-dot dot-cloturee" aria-hidden="true"></span>
+                </div>
+                <span class="kpi-value" id="kpi-cloturees">0</span>
+                <span class="kpi-sub">État : Clôturée (Vert)</span>
+            </button>
+
+            <button type="button" class="kpi-card" id="tab-encours" data-tab="EN_COURS">
+                <div class="kpi-top-row">
+                    <span class="kpi-label">Alertes en cours</span>
+                    <span class="kpi-dot dot-encours" aria-hidden="true"></span>
+                </div>
+                <span class="kpi-value" id="kpi-encours">0</span>
+                <span class="kpi-sub">État : En cours (Jaune)</span>
+            </button>
+
+            <button type="button" class="kpi-card" id="tab-noncloturees" data-tab="NON_CLOTUREE">
+                <div class="kpi-top-row">
+                    <span class="kpi-label">Alertes non clôturées</span>
+                    <span class="kpi-dot dot-noncloturee" aria-hidden="true"></span>
+                </div>
+                <span class="kpi-value" id="kpi-noncloturees">0</span>
+                <span class="kpi-sub">État : Non clôturée (Rouge)</span>
+            </button>
+
+            <button type="button" class="kpi-card" id="tab-suivi" data-tab="SUIVI">
+                <div class="kpi-top-row">
+                    <span class="kpi-label">Suivi des alertes</span>
+                    <span class="kpi-dot dot-suivi" aria-hidden="true"></span>
+                </div>
+                <span class="kpi-value" id="kpi-suivi">0</span>
+                <span class="kpi-sub">Alertes recontrôlées (2ᵉ contrôle)</span>
+            </button>
+        </section>
+
+        <!-- 3. TABLEAU CENTRALISÉ BDD DES ALERTES (11 COLONNES MÉTIER EXACTES, SANS BOUTONS OUVRIR/SUPPRIMER) -->
+        <section class="table-card" aria-labelledby="bdd-table-title">
+            <div class="table-header-bar">
+                <div class="table-header-top">
+                    <h2 id="bdd-table-title">Base de données &amp; Archives des alertes</h2>
+                    <div class="table-header-meta">
+                        <span class="badge-modifie-tag" title="Fiche modifiée depuis l'Espace de modification de la Feuille 1">
+                            <svg class="badge-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                            Modifié
+                        </span>
+                        <span class="badge-suivi-tag" title="Ligne de suivi (2ᵉ contrôle) créée depuis la Feuille 1 — fiche initiale conservée">
+                            <svg class="badge-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>
+                            Suivi
+                        </span>
+                        <span class="count-badge" id="filtered-count-badge">0 ligne(s) affichée(s)</span>
+                    </div>
+                </div>
+
+                <div class="multi-filter-grid">
+                    <div class="filter-group">
+                        <label for="f-date-debut">Date début</label>
+                        <input type="date" id="f-date-debut" title="Saisissez uniquement Date début pour une seule date, ou Date début + Date fin pour une période">
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-date-fin">Date fin</label>
+                        <input type="date" id="f-date-fin" title="Complétez avec Date début pour filtrer sur une période">
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-region">Région</label>
+                        <select id="f-region"><option value="">Toutes les régions</option></select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-centre">Centre</label>
+                        <select id="f-centre"><option value="">Tous les centres</option></select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-controleur">Nom contrôleur</label>
+                        <select id="f-controleur"><option value="">Tous les contrôleurs</option></select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-etat">État de l'alerte</label>
+                        <select id="f-etat">
+                            <option value="">Choisir un état</option>
+                            <option value="NON_CLOTUREE">Non clôturée</option>
+                            <option value="EN_COURS">En cours</option>
+                            <option value="CLOTUREE">Clôturée</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-risque">Niveau de risque</label>
+                        <select id="f-risque">
+                            <option value="">Choisir un risque</option>
+                            <option value="FAIBLE">Faible</option>
+                            <option value="MOYEN">Moyen</option>
+                            <option value="ELEVE">Élevé</option>
+                            <option value="CRITIQUE">Critique</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="f-search">Recherche</label>
+                        <input type="text" id="f-search" placeholder="Objet, alerte, risque...">
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="bdd-table" id="bdd-alertes-table">
+                    <thead>
+                        <tr>
+                            <th class="col-date">Date</th>
+                            <th class="col-region">Région</th>
+                            <th class="col-centre">Centre</th>
+                            <th class="col-ctrl">Nom contrôleur</th>
+                            <th class="col-etat">État de l'alerte</th>
+                            <th class="col-objet">Objet de l'alerte</th>
+                            <th class="col-text">Alerte</th>
+                            <th class="col-niv-risque">Niveau de risque</th>
+                            <th class="col-text">Risque</th>
+                            <th class="col-text">Recommandation</th>
+                            <th class="col-avis">Avis du responsable de l'entité contrôlée</th>
+                            <th class="col-hist">Historique des actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bdd-tbody">
+                        <tr class="empty-row"><td colspan="12">Chargement des alertes...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-footer">
+                <span id="bdd-footer-summary">0 alerte(s) affichée(s)</span>
+                <span>Modification, Suivi et Suppression : réservés au Siège, au créateur et à la région de l'alerte (via le bouton « Charger » de la Feuille 1).</span>
+            </div>
+        </section>
+    </main>
+
+    <!-- JOURNAL COMPLET DE L'HISTORIQUE DES ACTIONS (Y COMPRIS SUPPRESSIONS) -->
+    <div class="hist-backdrop" id="actions-history-modal" role="dialog" aria-modal="true" aria-labelledby="hist-modal-title">
+        <div class="hist-panel">
+            <div class="hist-head">
+                <div>
+                    <h3 id="hist-modal-title">Historique des actions — Traçabilité BDD des alertes</h3>
+                    <p>Journal des actions effectuées (Archivage, Modification, Suivi, Suppression, Partage, Publication) avec le nom d'utilisateur.</p>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="btn-refresh-history" class="btn btn-sm">Actualiser</button>
+                    <button type="button" id="btn-close-history" class="btn btn-sm">Fermer</button>
+                </div>
+            </div>
+            <div class="hist-body" id="actions-history-list">
+                <div style="text-align:center;padding:30px;font-weight:700;color:var(--blue-muted);">Chargement de l'historique...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANNEAU ARCHIVAGE HAUTE CAPACITÉ PAR ANNÉE / MOIS (PROCÉDURE FCI : archives/AAAA/MM/) -->
+    <div class="hist-backdrop" id="archives-modal" role="dialog" aria-modal="true" aria-labelledby="archives-modal-title">
+        <div class="hist-panel" style="max-width:980px;">
+            <div class="hist-head">
+                <div>
+                    <h3 id="archives-modal-title">Dossier d'archivage Haute Capacité — Année / Mois (archives/AAAA/MM/)</h3>
+                    <p>Stockage local haute capacité (IndexedDB + localStorage) &amp; Archivage automatique GitHub privé séparé par Année / Mois avec auto-partitionnement (&gt; 12 Mo).</p>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" id="btn-close-archives" class="btn btn-sm">Fermer</button>
+                </div>
+            </div>
+            <div class="hist-body" style="gap:12px;">
+                <div id="archives-config-summary" style="background:var(--yellow-surface-elevated);border:1.5px solid var(--blue-ink);border-radius:8px;padding:10px 12px;font-size:0.80rem;font-weight:700;color:var(--blue-ink);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;">
+                    <span>Chargement de la configuration d'archivage...</span>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+                    <div id="archives-siege-actions" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+                        <button type="button" id="btn-arch-push-all" class="btn btn-sm">Archiver toute la BDD (Année/Mois)</button>
+                        <button type="button" id="btn-arch-list-gh" class="btn btn-sm">Lister archives GitHub</button>
+                        <button type="button" id="btn-arch-restore-gh" class="btn btn-sm">Restaurer depuis GitHub</button>
+                        <button type="button" id="btn-arch-config-repo" class="btn btn-sm">Configurer Dépôt</button>
+                        <button type="button" id="btn-arch-config-token" class="btn btn-sm">Configurer Token GitHub</button>
+                    </div>
+                    <button type="button" id="btn-arch-export-json" class="btn btn-sm">Exporter Backup JSON (Année/Mois)</button>
+                </div>
+
+                <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--yellow-input);border:1px solid var(--blue-border-strong);border-radius:8px;padding:8px 10px;">
+                    <label for="arch-filter-year" style="font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--blue-ink);">Filtrer Année :</label>
+                    <select id="arch-filter-year" style="background:#FFF;border:1.5px solid var(--blue-strong);border-radius:6px;padding:4px 8px;font-family:inherit;font-size:0.78rem;font-weight:700;color:var(--blue-ink);">
+                        <option value="">Toutes les années</option>
+                    </select>
+                    <label for="arch-filter-month" style="font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--blue-ink);margin-left:6px;">Mois :</label>
+                    <select id="arch-filter-month" style="background:#FFF;border:1.5px solid var(--blue-strong);border-radius:6px;padding:4px 8px;font-family:inherit;font-size:0.78rem;font-weight:700;color:var(--blue-ink);">
+                        <option value="">Tous les mois</option>
+                        <option value="01">01 - Janvier</option>
+                        <option value="02">02 - Février</option>
+                        <option value="03">03 - Mars</option>
+                        <option value="04">04 - Avril</option>
+                        <option value="05">05 - Mai</option>
+                        <option value="06">06 - Juin</option>
+                        <option value="07">07 - Juillet</option>
+                        <option value="08">08 - Août</option>
+                        <option value="09">09 - Septembre</option>
+                        <option value="10">10 - Octobre</option>
+                        <option value="11">11 - Novembre</option>
+                        <option value="12">12 - Décembre</option>
+                    </select>
+                    <span id="archives-op-status" style="font-size:0.76rem;font-weight:800;color:var(--blue-strong);margin-left:auto;"></span>
+                </div>
+
+                <div>
+                    <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:var(--blue-ink);margin-bottom:6px;">1. Classement local actuel par Année / Mois (dossier <code>archives/AAAA/MM/</code>)</div>
+                    <div id="archives-local-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+                </div>
+
+                <div>
+                    <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:var(--blue-ink);margin-bottom:6px;">2. Volumes mensuels sur GitHub (<code>FCI-APP/Gestion-des-alertes-V2-archives</code>)</div>
+                    <div id="archives-github-list" style="display:flex;flex-direction:column;gap:6px;">
+                        <div style="padding:10px;border:1px dashed var(--blue-border-strong);border-radius:8px;font-size:0.78rem;font-weight:700;color:var(--blue-muted);">
+                            Cliquez sur « Lister archives GitHub » (après configuration du Token GitHub) pour explorer les fichiers mensuels archivés.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // Même clé de stockage partagée que Feuille 1 (FichesAlertes.html)
+            const STORAGE_KEY = 'ga_v2_bdd_alertes_store_v1';
+
+            const ETAT_META = {
+                NON_CLOTUREE: { label: 'Non clôturée', cls: 'tone-red' },
+                EN_COURS:     { label: 'En cours',     cls: 'tone-yellow' },
+                CLOTUREE:     { label: 'Clôturée',     cls: 'tone-green' }
+            };
+
+            const RISQUE_META = {
+                FAIBLE:   { label: 'Faible',   cls: 'tone-green' },
+                MOYEN:    { label: 'Moyen',    cls: 'tone-yellow' },
+                ELEVE:    { label: 'Élevé',    cls: 'tone-orange' },
+                CRITIQUE: { label: 'Critique', cls: 'tone-red' }
+            };
+
+            const sessionUser = window.GAAuth && window.GAAuth.getCurrentUser();
+            if (!sessionUser) {
+                window.location.replace('login.html');
+                return;
+            }
+            const currentUser = {
+                ...sessionUser,
+                accountLabel: window.GAAuth.getAccountDisplayLabel(sessionUser)
+            };
+
+            const SIEGE_ROLES = new Set(['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE']);
+            let alerts = [];
+            let activeTabFilter = 'TOUTES';
+
+            function normaliserRegion(val) {
+                let reg = String(val || '').toUpperCase().trim();
+                if (reg === 'OUJDA' || reg === 'OUJEDA') reg = 'OUEJDA';
+                if (reg === 'LAYOUNE') reg = 'LAAYOUNE';
+                if (reg === 'SIÈGE' || reg === 'SIÉGE') reg = 'SIEGE';
+                return reg;
+            }
+
+            function isSiegeUser(u) { return Boolean(u && (normaliserRegion(u.region) === 'SIEGE' || SIEGE_ROLES.has(u.role))); }
+            function isAdmin(u) { return Boolean(u && u.role === 'ADMIN'); }
+
+            function escapeHtml(s) {
+                return String(s ?? '')
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+
+            function formatDateFR(iso) {
+                if (!iso) return '';
+                const p = String(iso).split('-');
+                return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+            }
+
+            function normalizeEtat(val) {
+                const raw = String(val || '').toUpperCase().trim();
+                if (raw === 'CLOTUREE' || raw === 'CLÔTURÉE') return 'CLOTUREE';
+                if (raw === 'EN_COURS' || raw === 'EN COURS') return 'EN_COURS';
+                return 'NON_CLOTUREE';
+            }
+
+            function normalizeRisque(val) {
+                const raw = String(val || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+                if (raw === 'FAIBLE') return 'FAIBLE';
+                if (raw === 'MOYEN') return 'MOYEN';
+                if (raw === 'CRITIQUE') return 'CRITIQUE';
+                return 'ELEVE';
+            }
+
+            function canAccessAlert(a, u) {
+                if (!a || !u) return false;
+                if (isSiegeUser(u)) return true;
+                if (Boolean(a.estDiffuseeNationale) || a.bddAudienceKey === 'NATIONALE') return true;
+                if (a.creePar === u.username || a.controleur === u.username) return true;
+                if (a.espaceSaisie === 'SIEGE') return false;
+                const ur = normaliserRegion(u.region);
+                const tr = normaliserRegion(a.regionConcernee);
+                return Boolean(tr) && tr === ur;
+            }
+
+            function dateOffsetISO(daysOffset = 0) {
+                const d = new Date();
+                d.setDate(d.getDate() + daysOffset);
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            function createSeedAlerts() {
+                const now = new Date().toISOString();
+                return [
+                    {
+                        id: 'al-seed-1', reference: 'GA-2026-0001', dateAlerte: dateOffsetISO(0),
+                        creePar: 'RABAT-001', controleur: 'RABAT-001', regionCreateur: 'RABAT',
+                        regionConcernee: 'CASA', centreConcerne: 'CASA COMPLEXE MOHAMMED 5 CD',
+                        espaceSaisie: 'REGIONAL', etatAlerte: 'NON_CLOTUREE',
+                        objet: 'Écart critique d\'encaisse constaté lors d\'un contrôle inopiné',
+                        description: 'Lors d\'une intervention effectuée au centre CASA COMPLEXE MOHAMMED 5 CD, un écart significatif non justifié a été relevé entre le solde comptable journalier et l\'encaisse physique inventoriée.',
+                        niveauRisque: 'CRITIQUE',
+                        risqueIdentifie: 'Risque élevé de détournement de fonds et rupture de la piste d\'audit de caisse.',
+                        recommandation: 'Geler immédiatement les opérations de la caisse concernée et diligenter un inventaire contradictoire sous 24h.',
+                        avisResponsable: '', estModifiee: false, estSuivi: false, dateCreation: now, dateMaj: now
+                    },
+                    {
+                        id: 'al-seed-2', reference: 'GA-2026-0002', dateAlerte: dateOffsetISO(-1),
+                        creePar: 'RABAT-001', controleur: 'RABAT-001', regionCreateur: 'RABAT',
+                        regionConcernee: 'RABAT', centreConcerne: 'RABAT CTD',
+                        espaceSaisie: 'REGIONAL', etatAlerte: 'EN_COURS',
+                        objet: 'Retard persistant dans la justification des opérations de guichet',
+                        description: 'Recontrôle (2ᵉ passage) effectué à RABAT CTD : régularisation partielle constatée, 3 dossiers restent en attente de justificatifs.',
+                        niveauRisque: 'ELEVE',
+                        risqueIdentifie: 'Risque d\'anomalie comptable prolongée et de perte de traçabilité.',
+                        recommandation: 'Finaliser la collecte des pièces justificatives manquantes avant fin de semaine.',
+                        avisResponsable: 'Plan de rattrapage lancé avec le chef de centre ; clôture prévue sous 48h.',
+                        estModifiee: false, estSuivi: true, alerteParentRef: 'GA-2026-0000', dateCreation: now, dateMaj: now
+                    }
+                ];
+            }
+
+            function loadStore() {
+                try {
+                    const source = (window.GADatabase && typeof window.GADatabase.readLocalAlerts === 'function')
+                        ? window.GADatabase.readLocalAlerts()
+                        : JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+                    if (Array.isArray(source)) {
+                        alerts = source.map(a => ({
+                            ...a,
+                            regionConcernee: normaliserRegion(a.regionConcernee),
+                            etatAlerte: normalizeEtat(a.etatAlerte || a.statut),
+                            niveauRisque: normalizeRisque(a.niveauRisque)
+                        }));
+                        return;
+                    }
+                } catch (e) {}
+                alerts = [];
+            }
+
+            function saveStore() {
+                try {
+                    if (window.GADatabase && typeof window.GADatabase.writeLocalAlerts === 'function') {
+                        window.GADatabase.writeLocalAlerts(alerts);
+                    } else {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(alerts));
+                    }
+                    return true;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            const el = {
+                sidebar: document.getElementById('app-sidebar'),
+                btnMobileMenu: document.getElementById('btn-mobile-menu'),
+                btnRefresh: document.getElementById('btn-refresh'),
+                btnHistoriqueActions: document.getElementById('btn-historique-actions'),
+                btnViderBdd: document.getElementById('btn-vider-bdd'),
+                btnExportExcel: document.getElementById('btn-export-excel'),
+                btnPrint: document.getElementById('btn-print'),
+                btnResetFilters: document.getElementById('btn-reset-filters'),
+                sidebarAccountType: document.getElementById('sidebar-account-type'),
+                sidebarUserName: document.getElementById('sidebar-user-name'),
+                sidebarUserRegion: document.getElementById('sidebar-user-region'),
+                navAccesItem: document.getElementById('nav-acces-item'),
+                navAcces: document.getElementById('nav-acces'),
+                btnLogout: document.getElementById('btn-logout'),
+
+                tabTotal: document.getElementById('tab-total'),
+                tabCloturees: document.getElementById('tab-cloturees'),
+                tabEnCours: document.getElementById('tab-encours'),
+                tabNonCloturees: document.getElementById('tab-noncloturees'),
+                tabSuivi: document.getElementById('tab-suivi'),
+                kpiTotal: document.getElementById('kpi-total'),
+                kpiCloturees: document.getElementById('kpi-cloturees'),
+                kpiEnCours: document.getElementById('kpi-encours'),
+                kpiNonCloturees: document.getElementById('kpi-noncloturees'),
+                kpiSuivi: document.getElementById('kpi-suivi'),
+
+                fDateDebut: document.getElementById('f-date-debut'),
+                fDateFin: document.getElementById('f-date-fin'),
+                fRegion: document.getElementById('f-region'),
+                fCentre: document.getElementById('f-centre'),
+                fControleur: document.getElementById('f-controleur'),
+                fEtat: document.getElementById('f-etat'),
+                fRisque: document.getElementById('f-risque'),
+                fSearch: document.getElementById('f-search'),
+
+                filteredCountBadge: document.getElementById('filtered-count-badge'),
+                bddTbody: document.getElementById('bdd-tbody'),
+                bddFooterSummary: document.getElementById('bdd-footer-summary'),
+                actionsHistoryModal: document.getElementById('actions-history-modal'),
+                btnRefreshHistory: document.getElementById('btn-refresh-history'),
+                btnCloseHistory: document.getElementById('btn-close-history'),
+                actionsHistoryList: document.getElementById('actions-history-list'),
+                toast: document.getElementById('toast')
+            };
+
+            let toastTimer = null;
+            function showToast(msg) {
+                el.toast.textContent = msg;
+                el.toast.classList.add('visible');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.toast.classList.remove('visible'), 3800);
+            }
+
+            function getVisibleAlerts() { return alerts.filter(a => canAccessAlert(a, currentUser)); }
+
+            function getTabBaseAlerts() {
+                const v = getVisibleAlerts();
+                if (activeTabFilter === 'CLOTUREE') return v.filter(a => a.etatAlerte === 'CLOTUREE');
+                if (activeTabFilter === 'EN_COURS') return v.filter(a => a.etatAlerte === 'EN_COURS');
+                if (activeTabFilter === 'NON_CLOTUREE') return v.filter(a => a.etatAlerte === 'NON_CLOTUREE');
+                if (activeTabFilter === 'SUIVI') return v.filter(a => Boolean(a.estSuivi));
+                return v;
+            }
+
+            // Filtrage date :
+            // - Date début seule -> filtre exactement sur cette seule date
+            // - Date début + Date fin -> filtre sur toute la période [début .. fin]
+            // - Date fin seule -> filtre jusqu'à Date fin incluse
+            function matchesDateFilter(dateVal, dateDebut, dateFin) {
+                const d = String(dateVal || '').trim();
+                const start = String(dateDebut || '').trim();
+                const end = String(dateFin || '').trim();
+                if (!start && !end) return true;
+                if (!d) return false;
+                if (start && !end) return d === start;
+                if (!start && end) return d <= end;
+                const lo = start <= end ? start : end;
+                const hi = start <= end ? end : start;
+                return d >= lo && d <= hi;
+            }
+
+            // Filtres croisés en liaison dynamique sur la BDD
+            function syncLinkedBddFilters() {
+                const base = getTabBaseAlerts();
+                const vdDebut = el.fDateDebut.value, vdFin = el.fDateFin.value;
+                let vr = el.fRegion.value, vc = el.fCentre.value, vu = el.fControleur.value, ve = el.fEtat.value, vn = el.fRisque.value;
+
+                const regions = [...new Set(base.filter(a =>
+                    matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
+                    (!vc || a.centreConcerne === vc) &&
+                    (!vu || (a.controleur || a.creePar) === vu) &&
+                    (!ve || a.etatAlerte === ve) &&
+                    (!vn || a.niveauRisque === vn)
+                ).map(a => normaliserRegion(a.regionConcernee)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+                if (vr && !regions.includes(normaliserRegion(vr))) vr = '';
+
+                const centres = [...new Set(base.filter(a =>
+                    matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
+                    (!vr || normaliserRegion(a.regionConcernee) === normaliserRegion(vr)) &&
+                    (!vu || (a.controleur || a.creePar) === vu) &&
+                    (!ve || a.etatAlerte === ve) &&
+                    (!vn || a.niveauRisque === vn)
+                ).map(a => a.centreConcerne).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+                if (vc && !centres.includes(vc)) vc = '';
+
+                const ctrls = [...new Set(base.filter(a =>
+                    matchesDateFilter(a.dateAlerte, vdDebut, vdFin) &&
+                    (!vr || normaliserRegion(a.regionConcernee) === normaliserRegion(vr)) &&
+                    (!vc || a.centreConcerne === vc) &&
+                    (!ve || a.etatAlerte === ve) &&
+                    (!vn || a.niveauRisque === vn)
+                ).map(a => a.controleur || a.creePar).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+                if (vu && !ctrls.includes(vu)) vu = '';
+
+                el.fRegion.innerHTML = ['<option value="">Toutes les régions</option>'].concat(regions.map(r => `<option value="${escapeHtml(r)}"${r === normaliserRegion(vr) ? ' selected' : ''}>${escapeHtml(r)}</option>`)).join('');
+                el.fCentre.innerHTML = ['<option value="">Tous les centres</option>'].concat(centres.map(c => `<option value="${escapeHtml(c)}"${c === vc ? ' selected' : ''}>${escapeHtml(c)}</option>`)).join('');
+                el.fControleur.innerHTML = ['<option value="">Tous les contrôleurs</option>'].concat(ctrls.map(u => `<option value="${escapeHtml(u)}"${u === vu ? ' selected' : ''}>${escapeHtml(u)}</option>`)).join('');
+            }
+
+            function getFilteredRows() {
+                const vdDebut = el.fDateDebut.value, vdFin = el.fDateFin.value;
+                const vr = normaliserRegion(el.fRegion.value), vc = el.fCentre.value, vu = el.fControleur.value, ve = el.fEtat.value, vn = el.fRisque.value;
+                const q = el.fSearch.value.trim().toLowerCase();
+
+                return getTabBaseAlerts().filter(a => {
+                    if (!matchesDateFilter(a.dateAlerte, vdDebut, vdFin)) return false;
+                    if (vr && normaliserRegion(a.regionConcernee) !== vr) return false;
+                    if (vc && a.centreConcerne !== vc) return false;
+                    if (vu && (a.controleur || a.creePar) !== vu) return false;
+                    if (ve && a.etatAlerte !== ve) return false;
+                    if (vn && a.niveauRisque !== vn) return false;
+                    if (q) {
+                        const histTxt = formatAlertHistoryPlainText(a);
+                        const hay = `${a.dateAlerte} ${a.regionConcernee} ${a.centreConcerne} ${a.controleur || a.creePar} ${a.objet} ${a.description} ${a.risqueIdentifie} ${a.recommandation} ${a.avisResponsable || ''} ${histTxt}`.toLowerCase();
+                        if (!hay.includes(q)) return false;
+                    }
+                    return true;
+                }).sort((a, b) => {
+                    // Classement chronologique : du plus ancien (en haut) au plus récent (en bas)
+                    const cmpDate = String(a.dateAlerte || '').localeCompare(String(b.dateAlerte || ''));
+                    if (cmpDate !== 0) return cmpDate;
+                    return String(a.dateCreation || '').localeCompare(String(b.dateCreation || ''));
+                });
+            }
+
+            function formatDateTimeFR(iso) {
+                if (!iso) return '';
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return String(iso);
+                return d.toLocaleString('fr-FR', {
+                    day: '2-digit', month: '2-digit', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
+                });
+            }
+
+            function getActionTagClass(action) {
+                const raw = String(action || '').toLowerCase();
+                if (raw.includes('supprim')) return 'hist-tag-delete';
+                if (raw.includes('modifi')) return 'hist-tag-modif';
+                if (raw.includes('suivi')) return 'hist-tag-suivi';
+                if (raw.includes('publi')) return 'hist-tag-pub';
+                return 'hist-tag-create';
+            }
+
+            function getAlertHistoryList(a) {
+                if (a && Array.isArray(a.historiqueActions) && a.historiqueActions.length > 0) {
+                    return a.historiqueActions;
+                }
+                const fallback = [];
+                if (a && (a.creePar || a.controleur)) {
+                    fallback.push({
+                        action: a.estSuivi ? 'Suivi (2ᵉ contrôle)' : 'Archivée',
+                        par: a.suiviPar || a.creePar || a.controleur || '—',
+                        date: a.dateCreation || a.dateAlerte || ''
+                    });
+                }
+                if (a && a.estModifiee) {
+                    fallback.push({
+                        action: 'Modifiée',
+                        par: a.modifiePar || a.derniereActionPar || a.creePar || '—',
+                        date: a.dateMaj || ''
+                    });
+                }
+                if (a && a.estDiffuseeNationale) {
+                    fallback.push({
+                        action: 'Publiée au réseau',
+                        par: a.publiePar || 'Siège',
+                        date: a.dateMaj || ''
+                    });
+                }
+                return fallback;
+            }
+
+            function formatAlertHistoryPlainText(a) {
+                return getAlertHistoryList(a)
+                    .map(h => `${h.action} par ${h.par}${h.date ? ' (' + formatDateTimeFR(h.date) + ')' : ''}`)
+                    .join(' | ');
+            }
+
+            function renderAlertHistoryCell(a) {
+                const list = getAlertHistoryList(a);
+                if (!list.length) return '<span class="hist-date">—</span>';
+                return `<div class="hist-list">${list.map(h => {
+                    const cls = getActionTagClass(h.action);
+                    const dt = h.date ? `<span class="hist-date">(${escapeHtml(formatDateTimeFR(h.date))})</span>` : '';
+                    return `<div class="hist-entry">
+                        <span class="hist-action-tag ${cls}">${escapeHtml(h.action)}</span>
+                        <span>par <span class="hist-user">${escapeHtml(h.par || '—')}</span></span>
+                        ${dt}
+                    </div>`;
+                }).join('')}</div>`;
+            }
+
+            function renderKpisAndSidebar() {
+                el.sidebarAccountType.textContent = currentUser.accountLabel;
+                el.sidebarUserName.textContent = currentUser.username;
+                el.sidebarUserRegion.textContent = isSiegeUser(currentUser) ? 'Espace Siège' : `Région ${currentUser.region}`;
+                el.navAccesItem.style.display = isAdmin(currentUser) ? 'block' : 'none';
+
+                const visible = getVisibleAlerts();
+                el.kpiTotal.textContent = visible.length;
+                el.kpiCloturees.textContent = visible.filter(a => a.etatAlerte === 'CLOTUREE').length;
+                el.kpiEnCours.textContent = visible.filter(a => a.etatAlerte === 'EN_COURS').length;
+                el.kpiNonCloturees.textContent = visible.filter(a => a.etatAlerte === 'NON_CLOTUREE').length;
+                el.kpiSuivi.textContent = visible.filter(a => Boolean(a.estSuivi)).length;
+
+                [el.tabTotal, el.tabCloturees, el.tabEnCours, el.tabNonCloturees, el.tabSuivi].forEach(btn => {
+                    btn.classList.toggle('active-tab', btn.dataset.tab === activeTabFilter);
+                });
+            }
+
+            const SVG_SUIVI_ICON = '<svg class="badge-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/></svg>';
+            const SVG_MODIF_ICON = '<svg class="badge-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+
+            function renderTable() {
+                const rows = getFilteredRows();
+                const totalVisible = getVisibleAlerts().length;
+                el.filteredCountBadge.textContent = `${rows.length} ligne(s) affichée(s)`;
+                el.bddFooterSummary.textContent = `${rows.length} alerte(s) affichée(s) sur ${totalVisible} en BDD`;
+
+                if (rows.length === 0) {
+                    el.bddTbody.innerHTML = '<tr class="empty-row"><td colspan="12">Aucune alerte enregistrée ne correspond aux filtres sélectionnés.</td></tr>';
+                    return;
+                }
+
+                el.bddTbody.innerHTML = rows.map(a => {
+                    const etatMeta = ETAT_META[normalizeEtat(a.etatAlerte)] || ETAT_META.NON_CLOTUREE;
+                    const risqueMeta = RISQUE_META[normalizeRisque(a.niveauRisque)] || RISQUE_META.ELEVE;
+                    const avisCell = (a.avisResponsable && String(a.avisResponsable).trim()) ? escapeHtml(a.avisResponsable.trim()) : '';
+
+                    const flags = [];
+                    if (a.estSuivi) {
+                        flags.push(`<span class="badge-suivi-tag" title="Ligne de suivi (2ᵉ contrôle) — fiche initiale conservée">${SVG_SUIVI_ICON} Suivi</span>`);
+                    }
+                    if (a.estModifiee) {
+                        flags.push(`<span class="badge-modifie-tag" title="Fiche modifiée depuis l'Espace de modification">${SVG_MODIF_ICON} Modifié</span>`);
+                    }
+                    const flagsHtml = flags.length ? `<div class="date-flags">${flags.join('')}</div>` : '';
+
+                    return `
+                        <tr data-id="${escapeHtml(a.id)}">
+                            <td class="col-date">${escapeHtml(formatDateFR(a.dateAlerte))}${flagsHtml}</td>
+                            <td class="col-region">${escapeHtml(a.regionConcernee)}</td>
+                            <td class="col-centre">${escapeHtml(a.centreConcerne)}</td>
+                            <td class="col-ctrl">${escapeHtml(a.controleur || a.creePar)}</td>
+                            <td class="col-etat"><span class="color-pill ${etatMeta.cls}">● ${escapeHtml(etatMeta.label)}</span></td>
+                            <td class="col-objet">${escapeHtml(a.objet)}</td>
+                            <td class="col-text">${escapeHtml(a.description)}</td>
+                            <td class="col-niv-risque"><span class="color-pill ${risqueMeta.cls}">▲ ${escapeHtml(risqueMeta.label)}</span></td>
+                            <td class="col-text">${escapeHtml(a.risqueIdentifie)}</td>
+                            <td class="col-text">${escapeHtml(a.recommandation)}</td>
+                            <td class="col-avis">${avisCell}</td>
+                            <td class="col-hist">${renderAlertHistoryCell(a)}</td>
+                        </tr>`;
+                }).join('');
+            }
+
+            // Export Excel (.xlsx via SheetJS avec fallback CSV) — avec colonne Historique des actions
+            function exporterExcel() {
+                const rows = getFilteredRows();
+                if (rows.length === 0) {
+                    showToast('Aucune alerte à exporter avec les filtres actuels.');
+                    return;
+                }
+                const exportData = rows.map(a => {
+                    const etatMeta = ETAT_META[normalizeEtat(a.etatAlerte)] || ETAT_META.NON_CLOTUREE;
+                    const risqueMeta = RISQUE_META[normalizeRisque(a.niveauRisque)] || RISQUE_META.ELEVE;
+                    return {
+                        'Date': formatDateFR(a.dateAlerte),
+                        'Région': a.regionConcernee || '',
+                        'Centre': a.centreConcerne || '',
+                        'Nom contrôleur': a.controleur || a.creePar || '',
+                        "État de l'alerte": etatMeta.label,
+                        "Objet de l'alerte": a.objet || '',
+                        'Alerte': a.description || '',
+                        'Niveau de risque': risqueMeta.label,
+                        'Risque': a.risqueIdentifie || '',
+                        'Recommandation': a.recommandation || '',
+                        "Avis du responsable de l'entité contrôlée": (a.avisResponsable && String(a.avisResponsable).trim()) ? String(a.avisResponsable).trim() : '',
+                        'Historique des actions': formatAlertHistoryPlainText(a)
+                    };
+                });
+
+                const stamp = new Date().toISOString().slice(0, 10);
+                if (window.XLSX && typeof window.XLSX.utils !== 'undefined') {
+                    const ws = window.XLSX.utils.json_to_sheet(exportData);
+                    const wb = window.XLSX.utils.book_new();
+                    window.XLSX.utils.book_append_sheet(wb, ws, 'BDD des alertes');
+                    window.XLSX.writeFile(wb, `GA_BDD_des_alertes_${stamp}.xlsx`);
+                    showToast(`Export Excel généré (${rows.length} alerte(s)).`);
+                } else {
+                    const headers = Object.keys(exportData[0]);
+                    const csv = [headers.join(';')]
+                        .concat(exportData.map(r => headers.map(h => `"${String(r[h]).replace(/"/g, '""')}"`).join(';')))
+                        .join('\r\n');
+                    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = `GA_BDD_des_alertes_${stamp}.csv`;
+                    link.click();
+                    URL.revokeObjectURL(url);
+                    showToast(`Export CSV généré (${rows.length} alerte(s)).`);
+                }
+            }
+
+            function renderActionsHistoryModal() {
+                if (!el.actionsHistoryList) return;
+                const raw = (window.GADatabase && typeof window.GADatabase.readLocalActionsLog === 'function')
+                    ? window.GADatabase.readLocalActionsLog()
+                    : [];
+                const siege = isSiegeUser(currentUser);
+                const uReg = normaliserRegion(currentUser.region);
+                const uName = String(currentUser.username || '').toLowerCase();
+                const visibleLog = raw.filter(item => {
+                    if (!item) return false;
+                    if (siege) return true;
+                    return String(item.par || '').toLowerCase() === uName ||
+                           (uReg && normaliserRegion(item.regionConcernee) === uReg);
+                }).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+
+                if (visibleLog.length === 0) {
+                    el.actionsHistoryList.innerHTML = '<div style="text-align:center;padding:30px;font-weight:700;color:var(--blue-muted);">Aucune action enregistrée dans l\'historique pour le moment.</div>';
+                    return;
+                }
+
+                el.actionsHistoryList.innerHTML = visibleLog.map(item => {
+                    const cls = getActionTagClass(item.action);
+                    const isDelete = String(item.action || '').toLowerCase().includes('supprim');
+                    return `<div class="hist-card ${isDelete ? 'is-delete' : ''}">
+                        <div class="hist-card-top">
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span class="hist-action-tag ${cls}">${escapeHtml(item.action || 'Action')}</span>
+                                <strong style="color:var(--blue-ink);font-size:0.88rem;">${escapeHtml(item.objet || item.reference || 'Alerte')}</strong>
+                            </div>
+                            <span class="hist-date">${escapeHtml(formatDateTimeFR(item.date))}</span>
+                        </div>
+                        <div class="hist-card-meta">
+                            <span><strong>Utilisateur :</strong> ${escapeHtml(item.par || '—')}</span>
+                            <span><strong>Région :</strong> ${escapeHtml(item.regionConcernee || '—')}</span>
+                            <span><strong>Centre :</strong> ${escapeHtml(item.centreConcerne || '—')}</span>
+                            ${item.reference ? `<span><strong>Réf. :</strong> ${escapeHtml(item.reference)}</span>` : ''}
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            function renderAll() {
+                renderKpisAndSidebar();
+                syncLinkedBddFilters();
+                renderTable();
+                if (el.actionsHistoryModal && el.actionsHistoryModal.classList.contains('open')) {
+                    renderActionsHistoryModal();
+                }
+            }
+
+            async function viderBddAction() {
+                const visible = getVisibleAlerts();
+                if (visible.length === 0) {
+                    showToast('La BDD des alertes est déjà vide pour votre espace.');
+                    return;
+                }
+
+                const adminMode = isAdmin(currentUser);
+                const confirmMsg = adminMode
+                    ? `Voulez-vous vraiment vider la BDD des alertes (${visible.length} alerte(s)) ?\n\n• Un point de sauvegarde automatique (snapshot) sera d'abord enregistré dans Cloud Firestore.\n• Vous pourrez restaurer la BDD à tout moment depuis la Feuille 4 (Gestion des accès).`
+                    : `Voulez-vous vraiment vider votre affichage BDD (${visible.length} alerte(s)) ?\n\n• Seule la vue de votre compte (${currentUser.username}) est vidée.\n• Les données réelles des autres utilisateurs restent protégées dans Cloud Firestore et restaurables par l'Administrateur.`;
+
+                if (!window.confirm(confirmMsg)) return;
+
+                el.btnViderBdd.disabled = true;
+                try {
+                    if (adminMode && window.GADatabase && typeof window.GADatabase.viderBaseDonneesAdmin === 'function') {
+                        const snap = await window.GADatabase.viderBaseDonneesAdmin();
+                        showToast(`BDD des alertes vidée (${snap.count} alerte(s) archivées dans un snapshot automatique).`);
+                    } else if (window.GADatabase && typeof window.GADatabase.masquerAlertesUtilisateurActuel === 'function') {
+                        const res = await window.GADatabase.masquerAlertesUtilisateurActuel();
+                        showToast(`Votre affichage BDD a été vidé (${res.newlyMasked} alerte(s) masquée(s) pour votre compte).`);
+                    } else {
+                        alerts = [];
+                        saveStore();
+                        showToast('BDD locale vidée.');
+                    }
+
+                    activeTabFilter = 'TOUTES';
+                    el.fDateDebut.value = '';
+                    el.fDateFin.value = '';
+                    el.fRegion.value = '';
+                    el.fCentre.value = '';
+                    el.fControleur.value = '';
+                    el.fEtat.value = '';
+                    el.fRisque.value = '';
+                    el.fSearch.value = '';
+                    loadStore();
+                    renderAll();
+                } catch (err) {
+                    showToast(err && err.message ? err.message : 'Erreur lors du vidage de la BDD.');
+                } finally {
+                    el.btnViderBdd.disabled = false;
+                }
+            }
+
+            // Événements
+            el.btnMobileMenu.addEventListener('click', () => el.sidebar.classList.toggle('open'));
+            el.btnRefresh.addEventListener('click', () => window.location.reload());
+            el.btnHistoriqueActions.addEventListener('click', async () => {
+                el.actionsHistoryModal.classList.add('open');
+                renderActionsHistoryModal();
+                if (window.GADatabase && typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                    await window.GADatabase.syncActionsLogFromFirestore(true);
+                    renderActionsHistoryModal();
+                }
+            });
+            el.btnCloseHistory.addEventListener('click', () => el.actionsHistoryModal.classList.remove('open'));
+            el.actionsHistoryModal.addEventListener('click', (e) => {
+                if (e.target === el.actionsHistoryModal) el.actionsHistoryModal.classList.remove('open');
+            });
+            el.btnRefreshHistory.addEventListener('click', async () => {
+                if (window.GADatabase && typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                    await window.GADatabase.syncActionsLogFromFirestore(false);
+                }
+                renderActionsHistoryModal();
+                showToast('Historique des actions actualisé.');
+            });
+            el.btnViderBdd.addEventListener('click', viderBddAction);
+            el.btnExportExcel.addEventListener('click', exporterExcel);
+            el.btnPrint.addEventListener('click', () => window.print());
+
+            el.btnResetFilters.addEventListener('click', () => {
+                activeTabFilter = 'TOUTES';
+                el.fDateDebut.value = '';
+                el.fDateFin.value = '';
+                el.fRegion.value = '';
+                el.fCentre.value = '';
+                el.fControleur.value = '';
+                el.fEtat.value = '';
+                el.fRisque.value = '';
+                el.fSearch.value = '';
+                renderAll();
+                showToast('Filtres de la BDD réinitialisés.');
+            });
+
+            [el.tabTotal, el.tabCloturees, el.tabEnCours, el.tabNonCloturees, el.tabSuivi].forEach(tabBtn => {
+                tabBtn.addEventListener('click', () => {
+                    activeTabFilter = tabBtn.dataset.tab;
+                    renderAll();
+                });
+            });
+
+            [el.fDateDebut, el.fDateFin].forEach(inp => {
+                const onDateFilterChange = () => {
+                    syncLinkedBddFilters();
+                    renderTable();
+                };
+                inp.addEventListener('change', onDateFilterChange);
+                inp.addEventListener('input', onDateFilterChange);
+            });
+
+            [el.fRegion, el.fCentre, el.fControleur, el.fEtat, el.fRisque].forEach(sel => {
+                sel.addEventListener('change', () => {
+                    syncLinkedBddFilters();
+                    renderTable();
+                });
+            });
+            el.fSearch.addEventListener('input', renderTable);
+
+            el.navAcces.addEventListener('click', () => {
+                el.sidebar.classList.remove('open');
+            });
+            el.btnLogout.addEventListener('click', () => window.GAAuth.logout());
+
+            // Synchronisation automatique (Cloud Firestore, multi-onglets, retour navigateur & changement d'onglet)
+            window.addEventListener('ga-db-synced', () => {
+                loadStore();
+                renderAll();
+            });
+
+            window.addEventListener('ga-actions-synced', () => {
+                if (el.actionsHistoryModal && el.actionsHistoryModal.classList.contains('open')) {
+                    renderActionsHistoryModal();
+                }
+            });
+
+            window.addEventListener('storage', (evt) => {
+                if (evt.key === STORAGE_KEY) {
+                    loadStore();
+                    renderAll();
+                } else if (window.GADatabase && evt.key === window.GADatabase.ACTIONS_LOG_STORAGE_KEY) {
+                    if (el.actionsHistoryModal && el.actionsHistoryModal.classList.contains('open')) {
+                        renderActionsHistoryModal();
+                    }
+                }
+            });
+
+            window.addEventListener('pageshow', () => {
+                loadStore();
+                renderAll();
+                if (window.GADatabase) {
+                    window.GADatabase.syncFromFirestore(true);
+                    if (typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                        window.GADatabase.syncActionsLogFromFirestore(true);
+                    }
+                }
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) {
+                    loadStore();
+                    renderAll();
+                    if (window.GADatabase) {
+                        window.GADatabase.syncFromFirestore(true);
+                        if (typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                            window.GADatabase.syncActionsLogFromFirestore(true);
+                        }
+                    }
+                }
+            });
+
+            // Sous-onglets permanents sous « 3. Analyse et pilotage »
+            (function initAnalyseSubnav() {
+                const siege = isSiegeUser(currentUser);
+                const btnCentre = document.getElementById('side-nav-centre');
+                const btnRegion = document.getElementById('side-nav-region');
+                const btnNational = document.getElementById('side-nav-national');
+                if (btnNational && !siege) {
+                    btnNational.disabled = true;
+                    btnNational.title = 'Accès réservé à l\'Espace Siège (Admin, Directeur, Chefs de service)';
+                }
+                if (btnCentre) btnCentre.addEventListener('click', () => { window.location.href = 'AnalysePilotage.html#centre'; });
+                if (btnRegion) btnRegion.addEventListener('click', () => { window.location.href = 'AnalysePilotage.html#region'; });
+                if (btnNational) {
+                    btnNational.addEventListener('click', () => {
+                        if (!siege) {
+                            showToast('L\'Analyse nationale est réservée aux comptes du Siège.');
+                            return;
+                        }
+                        window.location.href = 'AnalysePilotage.html#national';
+                    });
+                }
+            })();
+
+            // =========================================================================
+            // STATUT STOCKAGE HAUTE CAPACITÉ & MODALE ARCHIVES ANNÉE / MOIS (PROCÉDURE FCI)
+            // =========================================================================
+            const archEl = {
+                statusLine: document.getElementById('bdd-storage-status-line'),
+                btnOpen: document.getElementById('btn-archives-annee-mois'),
+                modal: document.getElementById('archives-modal'),
+                btnClose: document.getElementById('btn-close-archives'),
+                configSummary: document.getElementById('archives-config-summary'),
+                siegeActions: document.getElementById('archives-siege-actions'),
+                btnPushAll: document.getElementById('btn-arch-push-all'),
+                btnListGh: document.getElementById('btn-arch-list-gh'),
+                btnRestoreGh: document.getElementById('btn-arch-restore-gh'),
+                btnConfigRepo: document.getElementById('btn-arch-config-repo'),
+                btnConfigToken: document.getElementById('btn-arch-config-token'),
+                btnExportJson: document.getElementById('btn-arch-export-json'),
+                filterYear: document.getElementById('arch-filter-year'),
+                filterMonth: document.getElementById('arch-filter-month'),
+                opStatus: document.getElementById('archives-op-status'),
+                localList: document.getElementById('archives-local-list'),
+                githubList: document.getElementById('archives-github-list')
+            };
+
+            async function afficherStatutStockageBDD() {
+                if (!archEl.statusLine || !window.GADatabase || typeof window.GADatabase.getStorageStats !== 'function') return;
+                try {
+                    const stats = await window.GADatabase.getStorageStats();
+                    const tailleKo = (stats.bytesApprox / 1024).toFixed(1);
+                    const quotaMo = stats.quotaBytes ? `${Math.round(stats.quotaBytes / (1024 * 1024))} Mo` : 'Haute capacité';
+                    const ghTag = stats.githubConfigured
+                        ? `<span style="color:#15803D;">● Auto-archivage GitHub actif (${escapeHtml(stats.githubRepo)}/${escapeHtml(stats.archiveFolder)}/AAAA/MM/)</span>`
+                        : `<span style="color:#0D3B8E;">● Dépôt d'archives : ${escapeHtml(stats.githubRepo)}/${escapeHtml(stats.archiveFolder)}/AAAA/MM/</span>`;
+                    archEl.statusLine.innerHTML =
+                        `Stockage local : <strong>${escapeHtml(stats.engine)}</strong> (${tailleKo} Ko utilisés / quota ${quotaMo}) &nbsp;•&nbsp; ` +
+                        `<span style="color:#15803D;">Cloud Firestore actif</span> &nbsp;•&nbsp; ${ghTag}`;
+                } catch (e) {}
+            }
+
+            async function renderArchivesModal() {
+                if (!window.GADatabase) return;
+                const siege = isSiegeUser(currentUser);
+                if (archEl.siegeActions) {
+                    archEl.siegeActions.style.display = siege ? 'flex' : 'none';
+                }
+
+                const stats = await window.GADatabase.getStorageStats();
+                const tailleKo = (stats.bytesApprox / 1024).toFixed(1);
+                const quotaMo = stats.quotaBytes ? `${Math.round(stats.quotaBytes / (1024 * 1024))} Mo` : 'Haute capacité';
+                archEl.configSummary.innerHTML = `
+                    <span>Moteur local : <strong>${escapeHtml(stats.engine)}</strong> (${tailleKo} Ko / ${quotaMo})</span>
+                    <span>Dépôt GitHub : <strong>${escapeHtml(stats.githubRepo)}</strong> (branche <strong>${escapeHtml(stats.githubBranch)}</strong> · dossier <strong>${escapeHtml(stats.archiveFolder)}/AAAA/MM/</strong>)</span>
+                    <span class="color-pill ${stats.githubConfigured ? 'tone-green' : 'tone-yellow'}">${stats.githubConfigured ? '✓ Token GitHub configuré' : 'Token GitHub non configuré'}</span>
+                `;
+
+                const rows = window.GADatabase.construireResumeArchivesLocales();
+                const years = [...new Set(rows.map(r => r.annee).concat([String(new Date().getFullYear())]))].sort((a, b) => b.localeCompare(a));
+                const curYear = archEl.filterYear.value;
+                archEl.filterYear.innerHTML = ['<option value="">Toutes les années</option>']
+                    .concat(years.map(y => `<option value="${escapeHtml(y)}"${y === curYear ? ' selected' : ''}>${escapeHtml(y)}</option>`)).join('');
+
+                const fy = archEl.filterYear.value;
+                const fm = archEl.filterMonth.value;
+                const filtered = rows.filter(r => (!fy || r.annee === fy) && (!fm || r.mois === fm));
+
+                if (filtered.length === 0) {
+                    archEl.localList.innerHTML = '<div style="padding:12px;border:1px dashed var(--blue-border-strong);border-radius:8px;font-size:0.78rem;font-weight:700;color:var(--blue-muted);">Aucune alerte locale pour cette période Année/Mois.</div>';
+                } else {
+                    archEl.localList.innerHTML = filtered.map(r => `
+                        <div class="hist-card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+                            <div>
+                                <strong style="color:var(--blue-ink);">📁 ${escapeHtml(stats.archiveFolder)}/${escapeHtml(r.dossier)}/</strong>
+                                <span style="font-size:0.74rem;color:var(--blue-muted);margin-left:8px;">GA_ALERTES_${escapeHtml(r.tag)}.json &amp; GA_HISTORIQUE_${escapeHtml(r.tag)}.json</span>
+                            </div>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                                <span class="color-pill tone-blue">${r.alertes} alerte(s)</span>
+                                <span class="color-pill tone-green">${r.cloturees} clôturée(s)</span>
+                                <span class="color-pill ${r.ouvertes > 0 ? 'tone-red' : 'tone-green'}">${r.ouvertes} ouverte(s)</span>
+                                <span class="color-pill tone-yellow">${r.historique} action(s)</span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            if (archEl.btnOpen) {
+                archEl.btnOpen.addEventListener('click', () => {
+                    archEl.opStatus.textContent = '';
+                    archEl.modal.classList.add('open');
+                    renderArchivesModal();
+                });
+            }
+            if (archEl.btnClose) {
+                archEl.btnClose.addEventListener('click', () => archEl.modal.classList.remove('open'));
+            }
+            if (archEl.modal) {
+                archEl.modal.addEventListener('click', (e) => {
+                    if (e.target === archEl.modal) archEl.modal.classList.remove('open');
+                });
+            }
+            if (archEl.filterYear) archEl.filterYear.addEventListener('change', renderArchivesModal);
+            if (archEl.filterMonth) archEl.filterMonth.addEventListener('change', renderArchivesModal);
+
+            if (archEl.btnConfigRepo) {
+                archEl.btnConfigRepo.addEventListener('click', () => {
+                    if (!isSiegeUser(currentUser)) return;
+                    const cfg = window.GADatabase.configurerStockageGitHub();
+                    renderArchivesModal();
+                    afficherStatutStockageBDD();
+                    showToast(`Dépôt d'archives configuré : ${cfg.owner}/${cfg.repo} (${cfg.branch}).`);
+                });
+            }
+            if (archEl.btnConfigToken) {
+                archEl.btnConfigToken.addEventListener('click', () => {
+                    if (!isSiegeUser(currentUser)) return;
+                    const tok = window.GADatabase.configurerGitHubToken();
+                    renderArchivesModal();
+                    afficherStatutStockageBDD();
+                    showToast(tok ? 'Token GitHub enregistré pour l\'archivage automatique Année/Mois.' : 'Token GitHub supprimé.');
+                });
+            }
+            if (archEl.btnPushAll) {
+                archEl.btnPushAll.addEventListener('click', async () => {
+                    if (!isSiegeUser(currentUser)) return;
+                    archEl.btnPushAll.disabled = true;
+                    archEl.opStatus.textContent = 'Archivage en cours vers GitHub...';
+                    try {
+                        const res = await window.GADatabase.archiverTouteLaBDDSurGitHub((done, total, path) => {
+                            archEl.opStatus.textContent = `Archivage ${done}/${total} : ${path}`;
+                        });
+                        archEl.opStatus.textContent = res.message || '';
+                        showToast(res.message || 'Archivage terminé.');
+                        renderArchivesModal();
+                        afficherStatutStockageBDD();
+                    } catch (err) {
+                        archEl.opStatus.textContent = err.message || 'Erreur lors de l\'archivage.';
+                        showToast(archEl.opStatus.textContent);
+                    } finally {
+                        archEl.btnPushAll.disabled = false;
+                    }
+                });
+            }
+            if (archEl.btnListGh) {
+                archEl.btnListGh.addEventListener('click', async () => {
+                    if (!isSiegeUser(currentUser)) return;
+                    if (!window.GADatabase.getGitHubToken()) {
+                        window.GADatabase.configurerGitHubToken();
+                        if (!window.GADatabase.getGitHubToken()) {
+                            showToast('Token GitHub requis pour lister les archives.');
+                            return;
+                        }
+                    }
+                    archEl.btnListGh.disabled = true;
+                    archEl.opStatus.textContent = 'Lecture de l\'arborescence GitHub archives/AAAA/MM/...';
+                    try {
+                        const files = await window.GADatabase.listerArchivesGitHub({
+                            annee: archEl.filterYear.value,
+                            mois: archEl.filterMonth.value
+                        });
+                        if (files.length === 0) {
+                            archEl.githubList.innerHTML = '<div style="padding:10px;border:1px dashed var(--blue-border-strong);border-radius:8px;font-size:0.78rem;font-weight:700;color:var(--blue-muted);">Aucun fichier JSON archivé trouvé sur GitHub pour ce filtre.</div>';
+                        } else {
+                            archEl.githubList.innerHTML = files.map(f => `
+                                <div class="hist-card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;">
+                                    <div>
+                                        <strong>📄 ${escapeHtml(f.path)}</strong>
+                                    </div>
+                                    <div style="display:flex;gap:6px;align-items:center;">
+                                        <span class="color-pill tone-blue">Période ${escapeHtml(f.periode)}</span>
+                                        <span class="color-pill tone-green">${(f.size / 1024).toFixed(1)} Ko</span>
+                                    </div>
+                                </div>
+                            `).join('');
+                        }
+                        archEl.opStatus.textContent = `${files.length} volume(s) mensuel(s) trouvé(s) sur GitHub.`;
+                        renderArchivesModal();
+                    } catch (err) {
+                        archEl.opStatus.textContent = err.message || 'Erreur lecture GitHub.';
+                        showToast(archEl.opStatus.textContent);
+                    } finally {
+                        archEl.btnListGh.disabled = false;
+                    }
+                });
+            }
+            if (archEl.btnRestoreGh) {
+                archEl.btnRestoreGh.addEventListener('click', async () => {
+                    if (!isSiegeUser(currentUser)) return;
+                    const fy = archEl.filterYear.value;
+                    const fm = archEl.filterMonth.value;
+                    const labelPer = fy ? (fm ? `${fy}/${fm}` : `année ${fy}`) : 'TOUTES les années et mois';
+                    if (!window.confirm(`Restaurer les archives GitHub (${labelPer}) dans votre base locale haute capacité (IndexedDB) ?`)) return;
+                    const pushCloud = isAdmin(currentUser) && window.confirm('Voulez-vous également resynchroniser ces alertes restaurées dans Cloud Firestore (Mode Administrateur) ?');
+                    archEl.btnRestoreGh.disabled = true;
+                    archEl.opStatus.textContent = 'Restauration des archives GitHub en cours...';
+                    try {
+                        const res = await window.GADatabase.restaurerDepuisGitHub({
+                            annee: fy,
+                            mois: fm,
+                            pushToFirestore: pushCloud
+                        });
+                        archEl.opStatus.textContent = res.message || '';
+                        loadStore();
+                        renderAll();
+                        renderArchivesModal();
+                        afficherStatutStockageBDD();
+                        showToast(res.message || 'Restauration terminée.');
+                    } catch (err) {
+                        archEl.opStatus.textContent = err.message || 'Erreur lors de la restauration.';
+                        showToast(archEl.opStatus.textContent);
+                    } finally {
+                        archEl.btnRestoreGh.disabled = false;
+                    }
+                });
+            }
+            if (archEl.btnExportJson) {
+                archEl.btnExportJson.addEventListener('click', () => {
+                    const tot = window.GADatabase.exporterBackupJsonParMois();
+                    showToast(`Archive JSON générée par Année/Mois (${tot.alertes} alerte(s), ${tot.periodes} période(s)).`);
+                });
+            }
+
+            loadStore();
+            renderAll();
+            afficherStatutStockageBDD();
+            if (window.GADatabase) {
+                window.GADatabase.syncFromFirestore(false).finally(() => afficherStatutStockageBDD());
+                if (typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                    window.GADatabase.syncActionsLogFromFirestore(true);
+                }
+                setInterval(() => {
+                    if (!document.hidden) {
+                        window.GADatabase.syncFromFirestore(true);
+                        if (typeof window.GADatabase.syncActionsLogFromFirestore === 'function') {
+                            window.GADatabase.syncActionsLogFromFirestore(true);
+                        }
+                    }
+                }, 10000);
+            }
+        })();
+    </script>
+</body>
+</html>

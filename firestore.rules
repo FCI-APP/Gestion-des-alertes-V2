@@ -1,0 +1,251 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasUserProfile() {
+      return isSignedIn() && exists(/databases/$(database)/documents/utilisateurs/$(request.auth.uid));
+    }
+
+    function userProfile() {
+      return get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data;
+    }
+
+    function isAdminGA() {
+      return isSignedIn() && (
+        request.auth.uid == 'CzJ0Rweahke8AZmqN4GXvOS6BWD3' ||
+        (hasUserProfile() && userProfile().role == 'ADMIN' && userProfile().actif == true)
+      );
+    }
+
+    function isActiveCollaborator() {
+      return hasUserProfile() &&
+        userProfile().actif == true &&
+        userProfile().licenseDocId is string &&
+        exists(/databases/$(database)/documents/access_licenses/$(userProfile().licenseDocId)) &&
+        get(/databases/$(database)/documents/access_licenses/$(userProfile().licenseDocId)).data.active == true;
+    }
+
+    function isSiegeGA() {
+      return hasUserProfile() && (
+        userProfile().role in ['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE'] ||
+        userProfile().region == 'SIEGE'
+      );
+    }
+
+    function userRegion() {
+      return userProfile().region;
+    }
+
+    function userUsername() {
+      return userProfile().username;
+    }
+
+    // =========================================================================
+    // COLLECTIONS PARTAGÉES (41 COMPTES COMMUNS GA V1 & GA V2)
+    // =========================================================================
+
+    // 1. Profils utilisateurs GA (zéro mot de passe stocké)
+    match /utilisateurs/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdminGA());
+      allow list, create, update, delete: if isAdminGA();
+    }
+
+    // 2. Licences d'accès des 40 collaborateurs GA (gestion exclusive Administrateur)
+    match /access_licenses/{accountId} {
+      allow get: if isSignedIn();
+      allow list, create, update, delete: if isAdminGA();
+    }
+
+    // =========================================================================
+    // COLLECTIONS GA V1 (PRODUCTION — CONSERVÉES 100 % INTACTES)
+    // =========================================================================
+
+    // 3. Collection métier centrale GA V1 : Alertes
+    match /ga_alertes/{docId} {
+      allow read: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.bddAudienceKey == 'NATIONALE' ||
+          resource.data.bddAudienceKey == ('REGION_' + userRegion()) ||
+          (resource.data.regionConcernee == userRegion() && resource.data.espaceSaisie == 'REGIONAL') ||
+          resource.data.creePar == userUsername() ||
+          resource.data.controleur == userUsername()
+        )
+      );
+      allow create: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          request.resource.data.creePar == userUsername() ||
+          request.resource.data.controleur == userUsername() ||
+          request.resource.data.regionConcernee == userRegion()
+        )
+      );
+      allow update, delete: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.creePar == userUsername() ||
+          resource.data.controleur == userUsername() ||
+          (resource.data.regionConcernee == userRegion() && resource.data.espaceSaisie != 'SIEGE')
+        )
+      );
+    }
+
+    // 4. Masques individuels « Vider » par utilisateur (GA V1)
+    match /ga_user_hidden/{uid} {
+      allow read, write: if isAdminGA() || (isActiveCollaborator() && request.auth.uid == uid);
+    }
+
+    // 5. Points de sauvegarde (Snapshots) & Journal d'audit GA V1 — exclusivement Administrateur
+    match /ga_backups/{backupId} {
+      allow read, write: if isAdminGA();
+    }
+
+    match /ga_audit_logs/{logId} {
+      allow read, write: if isAdminGA();
+    }
+
+    // 6. Alertes transmises (partage ciblé) & Diffusions nationales (GA V1)
+    match /ga_alertes_partagees/{shareId} {
+      allow read: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.audienceKey == 'NATIONALE' ||
+          resource.data.audienceKey == ('REGION_' + userRegion()) ||
+          resource.data.emetteur == userUsername()
+        )
+      );
+      allow create: if isAdminGA() || (
+        isActiveCollaborator() && (
+          (isSiegeGA() && request.resource.data.audienceKey in ['SIEGE_ONLY', 'NATIONALE']) ||
+          (!isSiegeGA() && request.resource.data.audienceKey == ('REGION_' + userRegion()))
+        )
+      );
+      allow update, delete: if isAdminGA();
+    }
+
+    // 7. Suivi individuel Lu / Non lu par compte utilisateur (GA V1)
+    match /ga_alertes_lues/{uid} {
+      allow read, write: if isAdminGA() || (isActiveCollaborator() && request.auth.uid == uid);
+    }
+
+    // 8. Historique des actions BDD (GA V1)
+    match /ga_actions_historique/{entryId} {
+      allow read: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.par == userUsername() ||
+          resource.data.regionConcernee == userRegion()
+        )
+      );
+      allow create: if isAdminGA() || (
+        isActiveCollaborator() && request.resource.data.par == userUsername()
+      );
+      allow update, delete: if isAdminGA();
+    }
+
+    // =========================================================================
+    // COLLECTIONS GA V2 DÉDIÉES (ISOLÉES DE GA V1 — AVEC AGENT CONTRÔLEUR IA)
+    // =========================================================================
+
+    // 9. Collection métier centrale GA V2 : Alertes
+    match /ga_v2_alertes/{docId} {
+      allow read: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.bddAudienceKey == 'NATIONALE' ||
+          resource.data.bddAudienceKey == ('REGION_' + userRegion()) ||
+          (resource.data.regionConcernee == userRegion() && resource.data.espaceSaisie == 'REGIONAL') ||
+          resource.data.creePar == userUsername() ||
+          resource.data.controleur == userUsername()
+        )
+      );
+      allow create: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          request.resource.data.creePar == userUsername() ||
+          request.resource.data.controleur == userUsername() ||
+          request.resource.data.regionConcernee == userRegion()
+        )
+      );
+      allow update, delete: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.creePar == userUsername() ||
+          resource.data.controleur == userUsername() ||
+          (resource.data.regionConcernee == userRegion() && resource.data.espaceSaisie != 'SIEGE')
+        )
+      );
+    }
+
+    // 10. Masques individuels « Vider » par utilisateur (GA V2)
+    match /ga_v2_user_hidden/{uid} {
+      allow read, write: if isAdminGA() || (isActiveCollaborator() && request.auth.uid == uid);
+    }
+
+    // 11. Points de sauvegarde (Snapshots) & Journal d'audit GA V2 — exclusivement Administrateur
+    match /ga_v2_backups/{backupId} {
+      allow read, write: if isAdminGA();
+    }
+
+    match /ga_v2_audit_logs/{logId} {
+      allow read, write: if isAdminGA();
+    }
+
+    // 12. Alertes transmises (partage ciblé) & Diffusions nationales (GA V2)
+    match /ga_v2_alertes_partagees/{shareId} {
+      allow read: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.audienceKey == 'NATIONALE' ||
+          resource.data.audienceKey == ('REGION_' + userRegion()) ||
+          resource.data.emetteur == userUsername()
+        )
+      );
+      allow create: if isAdminGA() || (
+        isActiveCollaborator() && (
+          (isSiegeGA() && request.resource.data.audienceKey in ['SIEGE_ONLY', 'NATIONALE']) ||
+          (!isSiegeGA() && request.resource.data.audienceKey == ('REGION_' + userRegion()))
+        )
+      );
+      allow update, delete: if isAdminGA();
+    }
+
+    // 13. Suivi individuel Lu / Non lu par compte utilisateur (GA V2)
+    match /ga_v2_alertes_lues/{uid} {
+      allow read, write: if isAdminGA() || (isActiveCollaborator() && request.auth.uid == uid);
+    }
+
+    // 14. Historique des actions BDD & Rapports validés AC (GA V2)
+    match /ga_v2_actions_historique/{entryId} {
+      allow read: if isAdminGA() || (
+        isActiveCollaborator() && (
+          isSiegeGA() ||
+          resource.data.par == userUsername() ||
+          resource.data.regionConcernee == userRegion()
+        )
+      );
+      allow create: if isAdminGA() || (
+        isActiveCollaborator() && request.resource.data.par == userUsername()
+      );
+      allow update, delete: if isAdminGA();
+    }
+
+    // 15. Configuration Mode Hybride Agent Contrôleur IA (AC)
+    //     - Écriture exclusivement Administrateur
+    //     - Document 'runtime' lisible par les collaborateurs actifs (paramètres IA publiés par l'Admin)
+    //     - Autres documents (ex: 'admin') strictement réservés à l'Administrateur
+    match /ga_v2_ia_config/{docId} {
+      allow read: if isAdminGA() || (isActiveCollaborator() && docId == 'runtime');
+      allow write: if isAdminGA();
+    }
+
+    // Fermeture par défaut
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

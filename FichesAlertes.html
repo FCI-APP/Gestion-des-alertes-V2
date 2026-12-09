@@ -10,9 +10,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- Authentification & Base Cloud Firestore GA V1 (gestion-des-alertes-8f5ef) -->
+    <!-- Authentification & Base Cloud Firestore GA V2 (gestion-des-alertes-8f5ef) -->
     <script src="ga-auth.js"></script>
     <script src="ga-db-manager.js"></script>
+    <!-- Noyau Universel Agent Contrôleur IA (AC) — Plug & Play -->
+    <link rel="stylesheet" href="agent-controleur-ui.css">
+    <script src="agent-controleur-ia.js"></script>
+    <script src="agent-controleur-livrables.js"></script>
     <style>
         html, :root, body {
             color-scheme: light only !important;
@@ -1068,6 +1072,85 @@
                         <span class="modif-status-text" id="modif-status-text">Sélectionnez vos critères puis cliquez sur Charger.</span>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <!-- 3 BIS. COPILOTE UNIVERSEL AGENT CONTRÔLEUR IA (AC) — DE A À Z -->
+        <section class="ac-panel" id="ac-copilot-panel" aria-label="Agent Contrôleur IA (AC) — Copilote de rédaction et contrôle qualité">
+            <div class="ac-panel-header">
+                <div class="ac-panel-brand">
+                    <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="Avatar officiel Agent Contrôleur IA (AC) — Barid Al-Maghrib" class="ac-avatar">
+                    <div>
+                        <div class="ac-panel-title">Agent Contrôleur IA (AC) — Copilote Contrôle Permanent de A à Z</div>
+                        <div class="ac-panel-subtitle">Saisissez votre brouillon en tirets (ou dictez au micro) : AC remplit les 11 champs, qualifie le risque, propose les recommandations SMART et contrôle la qualité.</div>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="ac-engine-pill" id="ac-engine-badge">Moteur Expert Barid (Intégré)</span>
+                    <button type="button" class="ac-btn ac-btn-ghost" id="ac-toggle-body" style="padding:5px 10px;font-size:0.76rem;">Réduire ▲</button>
+                </div>
+            </div>
+
+            <div class="ac-panel-body" id="ac-copilot-body">
+                <div class="ac-brouillon-wrap">
+                    <div class="ac-brouillon-label">
+                        <span>Brouillon rapide en tirets (ou dictée vocale en français)</span>
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-demo-brouillon" style="padding:4px 10px;font-size:0.75rem;" title="Charger l'exemple officiel en 4 tirets du Cahier des Charges (Marrakech CTD · 14 850 DH)">Exemple 4 tirets</button>
+                            <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-clear-brouillon" style="padding:4px 10px;font-size:0.75rem;">Effacer</button>
+                        </div>
+                    </div>
+                    <textarea id="ac-brouillon-input" class="ac-textarea" rows="4" placeholder="Exemple :&#10;- Marrakech CTD, contrôle inopiné caisse principale le 09/12/2026&#10;- Déficit caisse constaté de 14 850 DH sans justificatif ni bordereau&#10;- Absence de double signature sur plusieurs versements guichet&#10;- PV contradictoire signé avec le chef de centre, vérification en cours"></textarea>
+                    <div id="ac-mic-status" class="ac-hint" style="margin-top:4px;min-height:16px;"></div>
+
+                    <div class="ac-actions-bar">
+                        <button type="button" class="ac-btn ac-btn-primary" id="ac-btn-generate-all">
+                            ⚡ Générer la Fiche de A à Z (11 champs)
+                        </button>
+                        <button type="button" class="ac-btn ac-btn-mic" id="ac-btn-mic" title="Dicter vos constats au microphone en français">
+                            🎤 Dictée vocale
+                        </button>
+                        <button type="button" class="ac-btn ac-btn-outline" id="ac-btn-risk" title="Tâche 2 : Qualifier le niveau de risque et rédiger le Risque identifié">
+                            Qualifier risque
+                        </button>
+                        <button type="button" class="ac-btn ac-btn-outline" id="ac-btn-reco" title="Tâche 3 : Proposer une recommandation SMART avec délai de 2e contrôle">
+                            Recommandation SMART
+                        </button>
+                        <button type="button" class="ac-btn ac-btn-outline" id="ac-btn-quality" title="Tâche 4 : Auditer la complétude et la cohérence de la fiche avant Partager / Archiver">
+                            Contrôle qualité IA
+                        </button>
+                        <button type="button" class="ac-btn ac-btn-outline" id="ac-btn-duplicates" title="Tâche 5 : Vérifier les doublons et récurrences 90 jours sur l'historique BDD">
+                            Doublons &amp; Récurrences
+                        </button>
+                        <button type="button" class="ac-btn ac-btn-outline" id="ac-btn-suivi" title="Tâche 6 : Évaluer l'avis du responsable (2e contrôle) et rédiger une note de suivi/relance">
+                            Aide suivi (2e contrôle)
+                        </button>
+                        <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-coach-toggle" title="Tâche 8 : Poser une question métier à Agent Contrôleur IA">
+                            Coach Q&amp;R
+                        </button>
+                        <button type="button" class="ac-btn ac-btn-gold" id="ac-btn-dossier" title="Tâche 9 : Générer le Dossier d'Alerte Individuel (Word / PDF / Mini-PPT) avec validation obligatoire">
+                            📄 Dossier Individuel (Word / PDF / PPT)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Zone Coach Métier Q&R (pliable) -->
+                <div class="ac-coach-box" id="ac-coach-panel" style="display:none;">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <input type="text" id="ac-coach-input" class="ac-input" style="flex:1;min-width:220px;" placeholder="Posez une question métier (ex : grille de criticité, recommandation SMART, suivi 2e contrôle, mode hybride)...">
+                        <button type="button" class="ac-btn ac-btn-primary" id="ac-coach-ask">Demander à AC</button>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px;">
+                        <button type="button" class="ac-btn ac-btn-ghost ac-coach-chip" style="padding:3px 9px;font-size:0.74rem;" data-q="Quelle est la grille de qualification des risques ?">Grille de criticité</button>
+                        <button type="button" class="ac-btn ac-btn-ghost ac-coach-chip" style="padding:3px 9px;font-size:0.74rem;" data-q="Comment rédiger une recommandation SMART ?">Recommandation SMART</button>
+                        <button type="button" class="ac-btn ac-btn-ghost ac-coach-chip" style="padding:3px 9px;font-size:0.74rem;" data-q="Comment décider la clôture au 2e contrôle ?">Aide suivi 2e contrôle</button>
+                        <button type="button" class="ac-btn ac-btn-ghost ac-coach-chip" style="padding:3px 9px;font-size:0.74rem;" data-q="Comment fonctionnent les rapports Word PDF PPT et la validation ?">Rapports Word / PDF / PPT</button>
+                    </div>
+                    <div id="ac-coach-reply" class="ac-coach-reply" style="display:none;"></div>
+                </div>
+
+                <!-- Zone dynamique de retours AC (Génération, Contrôle Qualité + Auto-fix, Doublons/Récurrences, Suivi 2e contrôle) -->
+                <div class="ac-feedback-zone" id="ac-feedback-zone"></div>
             </div>
         </section>
 
@@ -3755,6 +3838,474 @@
                     }
                 }, 10000);
             }
+        })();
+    </script>
+
+    <!-- PONT D'INTÉGRATION AGENT CONTRÔLEUR IA (AC) — FEUILLE 1 (GA V2) -->
+    <script>
+        (function () {
+            'use strict';
+
+            const IA = window.AgentControleurIA;
+            const LIV = window.AgentControleurLivrables;
+            if (!IA) return;
+
+            IA.configure({ profile: 'GA_V2' });
+
+            const $ = (id) => document.getElementById(id);
+            const esc = (s) => String(s || '')
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+            const fieldIds = {
+                dateAlerte: 'ga-date',
+                regionConcernee: 'ga-region-concernee',
+                centreConcerne: 'ga-centre',
+                controleur: 'ga-controleur',
+                etatAlerte: 'ga-etat',
+                objet: 'ga-objet',
+                description: 'ga-description',
+                niveauRisque: 'ga-niveau-risque',
+                risqueIdentifie: 'ga-risque',
+                recommandation: 'ga-recommandation',
+                avisResponsable: 'ga-avis-responsable'
+            };
+
+            function getCurrentUserSafe() {
+                try { return window.GAAuth && window.GAAuth.getCurrentUser ? window.GAAuth.getCurrentUser() : null; }
+                catch (e) { return null; }
+            }
+
+            function getHistoriqueBdd() {
+                try {
+                    if (window.GADatabase && typeof window.GADatabase.readLocalAlerts === 'function') {
+                        return window.GADatabase.readLocalAlerts() || [];
+                    }
+                    const raw = localStorage.getItem('ga_v2_bdd_alertes_store_v1');
+                    return raw ? (JSON.parse(raw) || []) : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function readFormSnapshot() {
+                const snap = {};
+                Object.keys(fieldIds).forEach((k) => {
+                    const node = $(fieldIds[k]);
+                    snap[k] = node ? String(node.value || '').trim() : '';
+                });
+                return snap;
+            }
+
+            function setFieldValue(domId, val) {
+                const node = $(domId);
+                if (!node || val === undefined || val === null) return false;
+                if (node.disabled) return false;
+                if (node.tagName === 'SELECT') {
+                    const exists = Array.from(node.options).some((o) => o.value === val);
+                    if (!exists && val !== '') return false;
+                }
+                node.value = val;
+                node.dispatchEvent(new Event('change', { bubbles: true }));
+                node.dispatchEvent(new Event('input', { bubbles: true }));
+                return true;
+            }
+
+            function applyPatchToForm(patch) {
+                if (!patch || typeof patch !== 'object') return;
+                // 1. D'abord la région pour déclencher le remplissage dynamique de la liste des centres
+                if (patch.regionConcernee) {
+                    setFieldValue(fieldIds.regionConcernee, patch.regionConcernee);
+                }
+                // 2. Ensuite le centre et le contrôleur
+                if (patch.centreConcerne) {
+                    setFieldValue(fieldIds.centreConcerne, patch.centreConcerne);
+                }
+                if (patch.controleur) {
+                    setFieldValue(fieldIds.controleur, patch.controleur);
+                }
+                // 3. Tous les autres champs
+                Object.keys(patch).forEach((k) => {
+                    if (k === 'regionConcernee' || k === 'centreConcerne' || k === 'controleur' || k === '_meta') return;
+                    if (fieldIds[k] && patch[k] !== undefined && patch[k] !== '') {
+                        setFieldValue(fieldIds[k], patch[k]);
+                    }
+                });
+            }
+
+            function updateEngineBadge() {
+                const badge = $('ac-engine-badge');
+                if (!badge) return;
+                const cfg = IA.getHybridConfig();
+                if (IA.isCloudModeReady()) {
+                    badge.textContent = `Mode Hybride (${cfg.provider} · ${cfg.model}) + Expert Barid`;
+                } else {
+                    badge.textContent = 'Moteur Expert Barid (Intégré · 0 clé API)';
+                }
+            }
+
+            // Charger discrètement la config hybride Firestore (ga_v2_ia_config) si publiée par l'Admin
+            IA.loadHybridConfigFromCloud().then(updateEngineBadge).catch(updateEngineBadge);
+            updateEngineBadge();
+
+            // Replier / Déplier le panneau copilote
+            const toggleBtn = $('ac-toggle-body');
+            const bodyDiv = $('ac-copilot-body');
+            if (toggleBtn && bodyDiv) {
+                toggleBtn.addEventListener('click', () => {
+                    const hidden = bodyDiv.style.display === 'none';
+                    bodyDiv.style.display = hidden ? '' : 'none';
+                    toggleBtn.textContent = hidden ? 'Réduire ▲' : 'Déplier ▼';
+                });
+            }
+
+            // Exemple 4 tirets (Section 4.3 du Cahier des Charges) & Effacer
+            const brouillonEl = $('ac-brouillon-input');
+            const feedbackEl = $('ac-feedback-zone');
+            const demoBtn = $('ac-btn-demo-brouillon');
+            if (demoBtn && brouillonEl) {
+                demoBtn.addEventListener('click', () => {
+                    brouillonEl.value = [
+                        '- Marrakech CTD, contrôle inopiné caisse principale le 09/12/2026',
+                        '- Déficit caisse constaté de 14 850 DH sans justificatif ni bordereau',
+                        '- Absence de double signature sur plusieurs versements guichet',
+                        '- PV contradictoire signé avec le chef de centre, vérification en cours'
+                    ].join('\n');
+                    brouillonEl.focus();
+                });
+            }
+            const clearBtn = $('ac-btn-clear-brouillon');
+            if (clearBtn && brouillonEl) {
+                clearBtn.addEventListener('click', () => {
+                    brouillonEl.value = '';
+                    if (feedbackEl) feedbackEl.innerHTML = '';
+                });
+            }
+
+            // Rendu des cartes de retour AC
+            function renderQualityCard(qc) {
+                const lvlClass = qc.niveau === 'BLOQUANT' ? 'ac-lvl-critique' : (qc.anomalies.length ? 'ac-lvl-warning' : 'ac-lvl-ok');
+                let rowsHtml = '';
+                if (qc.anomalies.length === 0) {
+                    rowsHtml = '<div style="margin-top:4px;">✓ Tous les contrôles de complétude et de cohérence (risque, délai SMART, état/avis, doublons) sont conformes.</div>';
+                } else {
+                    rowsHtml = qc.anomalies.map((an, idx) => `
+                        <div class="ac-alert-row">
+                            <div>
+                                <strong>[${esc(an.gravite)}] ${esc(an.titre)}</strong><br>
+                                <span>${esc(an.detail)}</span>
+                            </div>
+                            ${an.autoFix ? `<button type="button" class="ac-btn ac-btn-primary ac-autofix-btn" data-fix-idx="${idx}" style="padding:4px 10px;font-size:0.74rem;white-space:nowrap;">Corriger en 1 clic</button>` : ''}
+                        </div>`).join('');
+                }
+                const card = document.createElement('div');
+                card.className = `ac-alert-card ${lvlClass}`;
+                card.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                        <strong>Contrôle Qualité Agent Contrôleur IA — Score : ${qc.score}/100 (${esc(qc.niveau)})</strong>
+                        <span style="font-size:0.75rem;font-weight:700;">${qc.pretPourDiffusion ? 'Prêt pour relecture & diffusion' : 'Corrections recommandées avant diffusion'}</span>
+                    </div>
+                    ${rowsHtml}`;
+                card.querySelectorAll('.ac-autofix-btn').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const i = Number(btn.getAttribute('data-fix-idx'));
+                        const fix = qc.anomalies[i] && qc.anomalies[i].autoFix;
+                        if (fix) {
+                            applyPatchToForm(fix);
+                            runQualityAudit(false);
+                        }
+                    });
+                });
+                return card;
+            }
+
+            function renderDuplicatesCard(dup) {
+                const hasIssue = dup.doublons.length > 0 || Boolean(dup.recurrences);
+                const card = document.createElement('div');
+                card.className = `ac-alert-card ${dup.recurrences && dup.recurrences.niveau === 'CRITIQUE' ? 'ac-lvl-critique' : (hasIssue ? 'ac-lvl-warning' : 'ac-lvl-ok')}`;
+                let html = `<strong>Détection Doublons &amp; Récurrences — ${esc(dup.statsCentre.centre || 'Centre non sélectionné')}</strong>`;
+                html += `<div style="margin-top:4px;">Historique BDD sur ce centre : <strong>${dup.statsCentre.totalHistorique}</strong> alerte(s) au total, dont <strong>${dup.statsCentre.sur90Jours}</strong> sur les 90 derniers jours.</div>`;
+                if (dup.recurrences) {
+                    html += `<div style="margin-top:6px;font-weight:800;">⚠ Récurrence détectée : ${esc(dup.recurrences.message)}</div>`;
+                }
+                if (dup.doublons.length > 0) {
+                    html += '<div style="margin-top:6px;"><strong>Doublons potentiels :</strong><ul style="margin:4px 0 0 18px;">' +
+                        dup.doublons.slice(0, 3).map((d) => `<li>${esc(d.reference)} (${esc(IA.utils.formatDateFR(d.dateAlerte))}) — ${esc(d.objet)} (similarité ${d.similarite} %)</li>`).join('') +
+                        '</ul></div>';
+                }
+                if (!hasIssue) {
+                    html += '<div style="margin-top:4px;">✓ Aucun doublon récent ni récurrence critique détecté sur ce centre.</div>';
+                }
+                card.innerHTML = html;
+                return card;
+            }
+
+            function runQualityAudit(appendOnly) {
+                if (!feedbackEl) return null;
+                const snap = readFormSnapshot();
+                const hist = getHistoriqueBdd();
+                const qc = IA.controlerQualiteFiche(snap, hist);
+                if (!appendOnly) feedbackEl.innerHTML = '';
+                feedbackEl.appendChild(renderQualityCard(qc));
+                return qc;
+            }
+
+            // TÂCHE 1 : Générer la Fiche de A à Z depuis le brouillon en tirets
+            const btnGenAll = $('ac-btn-generate-all');
+            if (btnGenAll && brouillonEl) {
+                btnGenAll.addEventListener('click', async () => {
+                    const txt = brouillonEl.value.trim();
+                    if (!txt) {
+                        feedbackEl.innerHTML = '<div class="ac-alert-card ac-lvl-warning">Saisissez quelques tirets dans le brouillon (ou cliquez sur « Exemple 4 tirets » / « Dictée vocale ») avant de générer la fiche.</div>';
+                        brouillonEl.focus();
+                        return;
+                    }
+                    const origLabel = btnGenAll.textContent;
+                    btnGenAll.disabled = true;
+                    btnGenAll.textContent = '⏳ Agent Contrôleur IA rédige la fiche...';
+                    try {
+                        const user = getCurrentUserSafe() || {};
+                        const generated = await IA.genererFicheDepuisBrouillon(txt, {
+                            controleur: user.username || '',
+                            regionUtilisateur: user.region && user.region !== 'SIEGE' ? user.region : ''
+                        });
+
+                        // Respecter la restriction régionale : si le champ région est verrouillé, conserver sa valeur
+                        const regNode = $(fieldIds.regionConcernee);
+                        if (regNode && regNode.disabled && regNode.value) {
+                            generated.regionConcernee = regNode.value;
+                        }
+
+                        applyPatchToForm(generated);
+
+                        feedbackEl.innerHTML = '';
+                        const meta = generated._meta || {};
+                        const summaryCard = document.createElement('div');
+                        summaryCard.className = 'ac-alert-card ac-lvl-ok';
+                        summaryCard.innerHTML = `
+                            <strong>✓ Fiche générée de A à Z par Agent Contrôleur IA (${esc(meta.moteurLabel || 'Moteur Expert Barid')})</strong>
+                            <div style="margin-top:4px;">
+                                Domaine : <strong>${esc(meta.domaine || 'Contrôle Permanent')}</strong> ·
+                                Criticité : <strong>${esc(generated.niveauRisque)}</strong> (score ${meta.scoreRisque || '—'}/100) ·
+                                Suivi conseillé : <strong>${esc(meta.delaiSuivi || '7 jours')}</strong>
+                                ${meta.fallbackReason ? `<br><span style="color:#B45309;">Note : bascule automatique sur le Moteur Expert (${esc(meta.fallbackReason)}).</span>` : ''}
+                            </div>
+                            <div style="margin-top:4px;font-size:0.78rem;">Relisez et ajustez librement les 11 champs ci-dessous avant de cliquer sur Partager puis Archiver.</div>`;
+                        feedbackEl.appendChild(summaryCard);
+
+                        // Enchaîner automatiquement Contrôle Qualité + Doublons/Récurrences
+                        const snap = readFormSnapshot();
+                        const hist = getHistoriqueBdd();
+                        const dup = IA.detecterDoublonsEtRecurrences(snap, hist);
+                        if (dup.doublons.length > 0 || dup.recurrences) {
+                            feedbackEl.appendChild(renderDuplicatesCard(dup));
+                        }
+                        runQualityAudit(true);
+                    } finally {
+                        btnGenAll.disabled = false;
+                        btnGenAll.textContent = origLabel;
+                        updateEngineBadge();
+                    }
+                });
+            }
+
+            // TÂCHE 2 : Qualifier le risque
+            const btnRisk = $('ac-btn-risk');
+            if (btnRisk) {
+                btnRisk.addEventListener('click', () => {
+                    const snap = readFormSnapshot();
+                    const src = Object.assign({}, snap, { brouillon: brouillonEl ? brouillonEl.value : '' });
+                    const q = IA.qualifierRisque(src);
+                    applyPatchToForm({ niveauRisque: q.niveauRisque, risqueIdentifie: q.risqueIdentifie });
+                    feedbackEl.innerHTML = `<div class="ac-alert-card ac-lvl-ok"><strong>Qualification des risques appliquée : ${esc(q.niveauRisque)} (score ${q.score}/100)</strong><div style="margin-top:4px;">Domaine : ${esc(q.domaineLabel)} · Familles : ${esc(q.familles.join(', '))}${q.facteurs.length ? ` · Facteurs : ${esc(q.facteurs.join(' ; '))}` : ''}.</div></div>`;
+                });
+            }
+
+            // TÂCHE 3 : Recommandation SMART
+            const btnReco = $('ac-btn-reco');
+            if (btnReco) {
+                btnReco.addEventListener('click', () => {
+                    const snap = readFormSnapshot();
+                    const src = Object.assign({}, snap, { brouillon: brouillonEl ? brouillonEl.value : '' });
+                    const r = IA.genererRecommandationSMART(src);
+                    applyPatchToForm({ recommandation: r.recommandation });
+                    feedbackEl.innerHTML = `<div class="ac-alert-card ac-lvl-ok"><strong>Recommandation SMART insérée (suivi 2e contrôle : ${esc(r.delaiSuivi)})</strong><div style="margin-top:4px;">Responsable cible : ${esc(r.responsableCible)}. Vous pouvez la personnaliser librement dans le champ Recommandation.</div></div>`;
+                });
+            }
+
+            // TÂCHE 4 : Contrôle Qualité IA
+            const btnQuality = $('ac-btn-quality');
+            if (btnQuality) {
+                btnQuality.addEventListener('click', () => runQualityAudit(false));
+            }
+
+            // TÂCHE 5 : Détection Doublons & Récurrences
+            const btnDup = $('ac-btn-duplicates');
+            if (btnDup) {
+                btnDup.addEventListener('click', () => {
+                    const snap = readFormSnapshot();
+                    const dup = IA.detecterDoublonsEtRecurrences(snap, getHistoriqueBdd());
+                    feedbackEl.innerHTML = '';
+                    feedbackEl.appendChild(renderDuplicatesCard(dup));
+                });
+            }
+
+            // TÂCHE 6 : Aide au Suivi (2e contrôle) & Avis entité
+            const btnSuivi = $('ac-btn-suivi');
+            if (btnSuivi) {
+                btnSuivi.addEventListener('click', () => {
+                    const snap = readFormSnapshot();
+                    const evalSuivi = IA.evaluerSuiviDeuxiemeControle(snap, snap.avisResponsable);
+                    const lvl = evalSuivi.statutConseille === 'CLOTUREE' ? 'ac-lvl-ok' : (evalSuivi.statutConseille === 'NON_CLOTUREE' ? 'ac-lvl-critique' : 'ac-lvl-warning');
+                    feedbackEl.innerHTML = '';
+                    const card = document.createElement('div');
+                    card.className = `ac-alert-card ${lvl}`;
+                    card.innerHTML = `
+                        <strong>Aide au Suivi (2e contrôle) — ${esc(evalSuivi.decisionLabel)}</strong>
+                        <div style="margin-top:4px;">Taux de couverture de la recommandation : <strong>${evalSuivi.tauxCouverture} %</strong> · Statut conseillé : <strong>${esc(evalSuivi.statutConseille)}</strong></div>
+                        <div style="margin-top:6px;background:rgba(255,255,255,0.75);padding:7px 9px;border-radius:6px;">${esc(evalSuivi.noteSuivi)}</div>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                            <button type="button" class="ac-btn ac-btn-primary" id="ac-apply-suivi-status" style="padding:5px 10px;font-size:0.76rem;">Appliquer le statut conseillé (${esc(evalSuivi.statutConseille)})</button>
+                            <button type="button" class="ac-btn ac-btn-outline" id="ac-insert-suivi-note" style="padding:5px 10px;font-size:0.76rem;">Insérer la note de suivi dans Avis responsable</button>
+                        </div>`;
+                    feedbackEl.appendChild(card);
+
+                    card.querySelector('#ac-apply-suivi-status').addEventListener('click', () => {
+                        setFieldValue(fieldIds.etatAlerte, evalSuivi.statutConseille);
+                    });
+                    card.querySelector('#ac-insert-suivi-note').addEventListener('click', () => {
+                        const curAvis = $(fieldIds.avisResponsable).value.trim();
+                        const nextVal = curAvis ? `${curAvis}\n\n${evalSuivi.noteSuivi}` : evalSuivi.noteSuivi;
+                        setFieldValue(fieldIds.avisResponsable, nextVal);
+                    });
+                });
+            }
+
+            // TÂCHE 8A : Dictée vocale Web Speech API (fr-FR)
+            const btnMic = $('ac-btn-mic');
+            const micStatus = $('ac-mic-status');
+            if (btnMic && brouillonEl) {
+                const dictee = IA.creerDicteeVocale({
+                    lang: 'fr-FR',
+                    onStart: () => {
+                        btnMic.classList.add('ac-mic-active');
+                        btnMic.textContent = '⏹ Arrêter la dictée';
+                        if (micStatus) micStatus.textContent = '🎙 Écoute active en français... Parlez clairement puis cliquez sur Arrêter.';
+                    },
+                    onResult: ({ finalText, interimText }) => {
+                        if (finalText) {
+                            const prefix = brouillonEl.value.trim() ? '\n- ' : '- ';
+                            brouillonEl.value += prefix + finalText;
+                        }
+                        if (micStatus) {
+                            micStatus.textContent = interimText ? `🎙 Transcription en cours : « ${interimText} »` : '🎙 Écoute active en français...';
+                        }
+                    },
+                    onError: (msg) => {
+                        btnMic.classList.remove('ac-mic-active');
+                        btnMic.textContent = '🎤 Dictée vocale';
+                        if (micStatus) micStatus.textContent = `⚠ ${msg}`;
+                    },
+                    onEnd: () => {
+                        btnMic.classList.remove('ac-mic-active');
+                        btnMic.textContent = '🎤 Dictée vocale';
+                        if (micStatus && micStatus.textContent.startsWith('🎙')) {
+                            micStatus.textContent = '✓ Dictée terminée. Cliquez sur « Générer la Fiche de A à Z » pour produire les 11 champs.';
+                        }
+                    }
+                });
+
+                btnMic.addEventListener('click', () => {
+                    if (!dictee.supported) {
+                        if (micStatus) micStatus.textContent = '⚠ La dictée vocale nécessite Google Chrome ou Microsoft Edge (Web Speech API).';
+                        return;
+                    }
+                    if (dictee.isRunning()) dictee.stop();
+                    else dictee.start();
+                });
+            }
+
+            // TÂCHE 8B : Coach Métier Q&R
+            const btnCoachToggle = $('ac-btn-coach-toggle');
+            const coachPanel = $('ac-coach-panel');
+            const coachInput = $('ac-coach-input');
+            const coachReply = $('ac-coach-reply');
+            if (btnCoachToggle && coachPanel) {
+                btnCoachToggle.addEventListener('click', () => {
+                    coachPanel.style.display = coachPanel.style.display === 'none' ? '' : 'none';
+                    if (coachPanel.style.display !== 'none' && coachInput) coachInput.focus();
+                });
+            }
+            function askCoach(q) {
+                if (!coachReply) return;
+                const answer = IA.repondreCoachQuestion(q, readFormSnapshot());
+                coachReply.textContent = answer;
+                coachReply.style.display = '';
+            }
+            const btnCoachAsk = $('ac-coach-ask');
+            if (btnCoachAsk && coachInput) {
+                btnCoachAsk.addEventListener('click', () => askCoach(coachInput.value));
+                coachInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); askCoach(coachInput.value); }
+                });
+            }
+            document.querySelectorAll('.ac-coach-chip').forEach((chip) => {
+                chip.addEventListener('click', () => {
+                    const q = chip.getAttribute('data-q') || '';
+                    if (coachInput) coachInput.value = q;
+                    askCoach(q);
+                });
+            });
+
+            // TÂCHE 9 (Accès Feuille 1) : Dossier d'Alerte Individuel (Word / PDF / PPT) avec validation obligatoire
+            const btnDossier = $('ac-btn-dossier');
+            if (btnDossier && LIV) {
+                btnDossier.addEventListener('click', () => {
+                    const snap = readFormSnapshot();
+                    if (!snap.objet && !snap.description) {
+                        feedbackEl.innerHTML = '<div class="ac-alert-card ac-lvl-warning">Remplissez ou générez d\'abord la fiche ci-dessous pour produire son Dossier d\'Alerte Individuel.</div>';
+                        return;
+                    }
+                    LIV.ouvrirStudioRapports({
+                        type: 'DOSSIER_INDIVIDUEL',
+                        fiche: snap,
+                        alertes: getHistoriqueBdd(),
+                        user: getCurrentUserSafe(),
+                        autoCompile: true
+                    });
+                });
+            }
+
+            // GARDE QUALITÉ NON DESTRUCTIVE AVANT PARTAGER / ARCHIVER
+            // AC signale toute incohérence critique (ex. risque sous-évalué ou contradiction État/Avis)
+            // tout en laissant la décision finale 100 % souveraine à l'utilisateur.
+            ['btn-transmettre', 'btn-archiver'].forEach((btnId) => {
+                const actionBtn = $(btnId);
+                if (!actionBtn) return;
+                actionBtn.addEventListener('click', (evt) => {
+                    const snap = readFormSnapshot();
+                    if (!snap.objet && !snap.description) return;
+                    const qc = IA.controlerQualiteFiche(snap, getHistoriqueBdd());
+                    const critiques = qc.anomalies.filter((a) => a.gravite === 'CRITIQUE' && a.autoFix);
+                    if (critiques.length > 0) {
+                        if (bodyDiv) bodyDiv.style.display = '';
+                        if (feedbackEl) {
+                            feedbackEl.innerHTML = '';
+                            feedbackEl.appendChild(renderQualityCard(qc));
+                        }
+                        const msg = [
+                            `Agent Contrôleur IA (AC) — Alerte Qualité (Score ${qc.score}/100) :`,
+                            ...critiques.map((c) => `• ${c.titre} : ${c.detail}`),
+                            '',
+                            'Cliquez sur « Annuler » pour appliquer la correction en 1 clic dans le panneau AC, ou « OK » pour continuer tel quel.'
+                        ].join('\n');
+                        if (!window.confirm(msg)) {
+                            evt.stopImmediatePropagation();
+                            evt.preventDefault();
+                        }
+                    }
+                }, true);
+            });
         })();
     </script>
 </body>

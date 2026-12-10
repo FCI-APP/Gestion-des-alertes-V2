@@ -1,23 +1,24 @@
 /**
  * ============================================================================
- * AGENT CONTRÔLEUR IA (AC) — MOTEUR UNIVERSEL DE RAPPORTS & PRÉSENTATIONS
+ * AGENT CONTRÔLEUR IA (AC) — MOTEUR UNIVERSEL DE RAPPORTS & PRÉSENTATIONS V2.1
  * ============================================================================
- * Module autonome (Tâche 9 & Section 4 du Cahier des Charges) réutilisable dans :
- *   - GA V2 (Fiches + BDD + Analyse), FCI et futures applications Audit / Inspection
- *
- * Fonctionnalités embarquées :
- *   - 7 types de livrables : Journalier (J vs J-1), Hebdomadaire (S vs S-1),
- *     Mensuel (M vs M-1), Trimestriel/Semestriel/Annuel (N vs N-1),
- *     Période personnalisée, Dossier d'Alerte Individuel, Présentation Comité (.pptx)
- *   - Agrégation multi-feuilles avec respect strict du périmètre utilisateur
- *   - Circuit obligatoire de Prévisualisation, Édition libre & Visa de Validation
- *   - Génération native Word (.doc), PDF (A4 vectoriel) et PowerPoint modifiable (.pptx via PptxGenJS)
+ * Module autonome (Tâche 9 & Section 4 du Cahier des Charges + Types_de_Rapports_Professionnels) :
+ *   - 7 périodicités / types de livrables (Journalier, Hebdomadaire, Mensuel,
+ *     Trimestriel/Semestriel/Annuel, Personnalisé, Dossier Individuel, Présentation Comité)
+ *   - 7 Modèles de Rapports Professionnels selon l'objectif (Descriptif, Analytique,
+ *     Comparatif, De contrôle/d'audit, D'incident/d'enquête, De recommandation, Prévisionnel)
+ *   - 3 Formes Destinataires (Synthèse / Exécutif, Détaillé / Technique, Suivi / Avancement)
+ *   - Téléchargement de Modèles Types vierges (Word .doc / PDF / PowerPoint .pptx)
+ *   - Import d'un Modèle officiel de la Direction (.docx, .doc, .html, .txt, .json)
+ *     avec extraction native .docx côté navigateur et application dans Word / PDF / PPTX
+ *   - Circuit obligatoire de Prévisualisation, Édition libre & Visa de Validation Humaine
  * ============================================================================
  */
 (function (globalScope) {
     'use strict';
 
     const PPTXGEN_CDN_URL = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+    const DIRECTION_TEMPLATE_STORAGE_KEY = 'ga_v2_ac_direction_template_v1';
 
     const REPORT_TYPES = Object.freeze({
         JOURNALIER: {
@@ -39,7 +40,7 @@
             label: '3. Rapport Mensuel (AAAA-MM)',
             shortLabel: 'Rapport Mensuel',
             comparaisonDesc: 'Mois M vs Mois M-1',
-            usage: 'Comité mensuel régional ou national : classements, causes racines, plan d\'action.'
+            usage: "Comité mensuel régional ou national : classements, causes racines, plan d'action."
         },
         TRIMESTRIEL: {
             id: 'TRIMESTRIEL',
@@ -73,7 +74,7 @@
             id: 'DOSSIER_INDIVIDUEL',
             label: "6. Dossier d'Alerte Individuel",
             shortLabel: "Dossier d'Alerte Individuel",
-            comparaisonDesc: 'Comparatif vs historique du même centre (récurrences)',
+            comparaisonDesc: 'Comparatif vs historique multi-années du même centre (récurrences)',
             usage: "Dossier complet d'instruction d'une anomalie critique ou d'un recontrôle."
         },
         PRESENTATION_COMITE: {
@@ -85,73 +86,270 @@
         }
     });
 
-    const ETAT_LABELS = {
-        NON_CLOTUREE: 'Non clôturée',
-        EN_COURS: 'En cours',
-        CLOTUREE: 'Clôturée'
-    };
+    // 7 Modèles de Rapports Professionnels (Guide Types_de_Rapports_Professionnels.docx)
+    const REPORT_MODELS = Object.freeze({
+        CONTROLE_AUDIT: {
+            id: 'CONTROLE_AUDIT',
+            label: "De contrôle / d'audit (Conformité & Risques)",
+            shortLabel: 'Contrôle / Audit',
+            objectif: 'Vérifie le respect des procédures et réglementations, relève les écarts (anomalies) et évalue le niveau de risque.',
+            defaultSections: { kpiComparatif: true, matrice: true, domaines: true, topZones: true, tableauAlertes: true, recommandations: true },
+            trameSections: ['1. Synthèse Exécutive de Conformité', '2. Indicateurs & Comparatif N vs N-1', '3. Matrice État × Niveau de Risque', '4. Non-conformités par Processus', '5. Plan de Remédiation & Délais de 2e Contrôle']
+        },
+        DESCRIPTIF: {
+            id: 'DESCRIPTIF',
+            label: 'Descriptif (Informatif / Déclaratif)',
+            shortLabel: 'Descriptif',
+            objectif: 'Présente les faits, les chiffres et la situation tels quels, de manière objective et neutre, sans interprétation ni jugement.',
+            defaultSections: { kpiComparatif: true, matrice: true, domaines: false, topZones: true, tableauAlertes: true, recommandations: false },
+            trameSections: ['1. Situation Factuelle & Volumétrie', '2. État Descriptif des Alertes par Statut', '3. Répartition Géographique & Centres', '4. Registre Déclaratif des Alertes de la Période']
+        },
+        ANALYTIQUE: {
+            id: 'ANALYTIQUE',
+            label: 'Analytique (Causes racines & Tendances)',
+            shortLabel: 'Analytique',
+            objectif: 'Explique les causes profondes de la situation, interprète les données chiffrées et dégage les tendances majeures.',
+            defaultSections: { kpiComparatif: true, matrice: true, domaines: true, topZones: true, tableauAlertes: false, recommandations: true },
+            trameSections: ['1. Synthèse Analytique & Interprétation', '2. Évolution des Indicateurs (N vs N-1)', '3. Analyse des Causes Racines par Processus', '4. Foyers d\'Exposition & Facteurs Explicatifs', '5. Pistes d\'Amélioration Structurelles']
+        },
+        COMPARATIF: {
+            id: 'COMPARATIF',
+            label: 'Comparatif (N vs N-1 & Benchmark Entités)',
+            shortLabel: 'Comparatif',
+            objectif: 'Met en parallèle plusieurs périodes, régions ou centres à partir de critères identiques pour mesurer les écarts.',
+            defaultSections: { kpiComparatif: true, matrice: true, domaines: true, topZones: true, tableauAlertes: false, recommandations: true },
+            trameSections: ['1. Synthèse Comparative N vs N-1', '2. Tableau Comparatif des KPIs Clés', '3. Benchmark Inter-Centres / Inter-Régions', '4. Écarts de Performance & Taux de Clôture', '5. Recommandations d\'Harmonisation']
+        },
+        INCIDENT_ENQUETE: {
+            id: 'INCIDENT_ENQUETE',
+            label: "D'incident (ou d'Enquête)",
+            shortLabel: 'Incident / Enquête',
+            objectif: "Retrace chronologiquement un événement anormal précis, détermine sa cause racine, mesure son impact et établit les responsabilités.",
+            defaultSections: { kpiComparatif: true, matrice: false, domaines: true, topZones: true, tableauAlertes: true, recommandations: true },
+            trameSections: ['1. Chronologie & Faits Établis', '2. Cause Racine & Failles de Contrôle', '3. Évaluation des Impacts (Financier, Opérationnel, Sûreté)', '4. Historique Multi-Années & Responsabilités', '5. Mesures Conservatoires & Actions Correctives']
+        },
+        RECOMMANDATION: {
+            id: 'RECOMMANDATION',
+            label: 'De recommandation (Décisionnel & Arbitrage)',
+            shortLabel: 'Recommandation / Décisionnel',
+            objectif: "Évalue les priorités d'action et formule un plan d'action chiffré et arbitré pour aider la Direction à trancher.",
+            defaultSections: { kpiComparatif: true, matrice: true, domaines: true, topZones: true, tableauAlertes: false, recommandations: true },
+            trameSections: ['1. Note d\'Arbitrage Exécutive', '2. Diagnostic Chiffré des Enjeux Prioritaires', '3. Scénarios & Options de Remédiation', '4. Plan d\'Action S.M.A.R.T. Priorisé (Court / Moyen Terme)', '5. Décisions Attendues de la Direction']
+        },
+        PREVISIONNEL: {
+            id: 'PREVISIONNEL',
+            label: 'Prévisionnel (ou Prospectif — Cartographie Risques)',
+            shortLabel: 'Prévisionnel / Prospectif',
+            objectif: "Projette l'évolution des volumes d'anomalies et des risques futurs à partir de l'historique multi-années.",
+            defaultSections: { kpiComparatif: true, matrice: true, domaines: true, topZones: true, tableauAlertes: false, recommandations: true },
+            trameSections: ['1. Tendances Historiques & Projection', '2. Cartographie Prospective des Zones à Risque', '3. Processus sous Surveillance Renforcée', '4. Programme Prévisionnel de Missions & 2e Contrôles', '5. Mesures Préventives Anticipées']
+        }
+    });
 
-    const RISQUE_LABELS = {
-        CRITIQUE: 'Critique',
-        ELEVE: 'Élevé',
-        MOYEN: 'Moyen',
-        FAIBLE: 'Faible'
-    };
+    // 3 Formes selon le destinataire (Section 03 de Types_de_Rapports_Professionnels.docx)
+    const REPORT_FORMS = Object.freeze({
+        SYNTHESE: {
+            id: 'SYNTHESE',
+            label: 'Rapport de synthèse / Exécutif (1–2 pages · Direction Générale / Comité)',
+            shortLabel: 'Synthèse Exécutive',
+            defaultPpt: 'FLASH',
+            maxAlertsInTable: 10
+        },
+        DETAILLE: {
+            id: 'DETAILLE',
+            label: 'Rapport détaillé / Technique (Complet + tableaux & annexes · Chefs de service)',
+            shortLabel: 'Détaillé Technique',
+            defaultPpt: 'COMPLET',
+            maxAlertsInTable: 100
+        },
+        SUIVI: {
+            id: 'SUIVI',
+            label: "Rapport de suivi / d'Avancement (Clôtures, En cours, En retard & Échéances)",
+            shortLabel: 'Suivi & Avancement',
+            defaultPpt: 'STANDARD',
+            maxAlertsInTable: 40
+        }
+    });
+
+    const ETAT_LABELS = { NON_CLOTUREE: 'Non clôturée', EN_COURS: 'En cours', CLOTUREE: 'Clôturée' };
+    const RISQUE_LABELS = { CRITIQUE: 'Critique', ELEVE: 'Élevé', MOYEN: 'Moyen', FAIBLE: 'Faible' };
 
     // =========================================================================
-    // 1. UTILITAIRES DATES & CALCUL AUTOMATIQUE DES PÉRIODES N vs N-1
+    // 1. GESTION DES MODÈLES DE LA DIRECTION (IMPORT .docx/.html/.txt + STOCKAGE)
+    // =========================================================================
+
+    function getSavedDirectionTemplate() {
+        try {
+            if (typeof localStorage === 'undefined') return null;
+            const raw = localStorage.getItem(DIRECTION_TEMPLATE_STORAGE_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function saveDirectionTemplate(tpl) {
+        try {
+            if (typeof localStorage === 'undefined') return;
+            if (tpl) localStorage.setItem(DIRECTION_TEMPLATE_STORAGE_KEY, JSON.stringify(tpl));
+            else localStorage.removeItem(DIRECTION_TEMPLATE_STORAGE_KEY);
+        } catch (e) {}
+    }
+
+    // Extracteur ZIP/DOCX natif 100 % navigateur (zéro dépendance externe) via DecompressionStream
+    async function extractDocxTextAndHeadings(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+        const view = new DataView(arrayBuffer);
+        // Recherche du End of Central Directory (0x06054b50)
+        let eocdOffset = -1;
+        for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+            if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+        }
+        if (eocdOffset < 0) throw new Error('Fichier .docx invalide (signature ZIP absente).');
+
+        const cdSize = view.getUint32(eocdOffset + 12, true);
+        const cdOffset = view.getUint32(eocdOffset + 16, true);
+        const dec = new TextDecoder('utf-8');
+        let ptr = cdOffset;
+        let docEntry = null;
+
+        while (ptr < cdOffset + cdSize) {
+            if (view.getUint32(ptr, true) !== 0x02014b50) break;
+            const compMethod = view.getUint16(ptr + 10, true);
+            const compSize = view.getUint32(ptr + 20, true);
+            const nameLen = view.getUint16(ptr + 28, true);
+            const extraLen = view.getUint16(ptr + 30, true);
+            const commentLen = view.getUint16(ptr + 32, true);
+            const localHeaderOffset = view.getUint32(ptr + 42, true);
+            const fileName = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+            if (fileName === 'word/document.xml') {
+                docEntry = { compMethod, compSize, localHeaderOffset };
+                break;
+            }
+            ptr += 46 + nameLen + extraLen + commentLen;
+        }
+        if (!docEntry) throw new Error('Contenu word/document.xml introuvable dans le fichier .docx.');
+
+        const lh = docEntry.localHeaderOffset;
+        const lhNameLen = view.getUint16(lh + 26, true);
+        const lhExtraLen = view.getUint16(lh + 28, true);
+        const dataStart = lh + 30 + lhNameLen + lhExtraLen;
+        const compressed = bytes.subarray(dataStart, dataStart + docEntry.compSize);
+
+        let xmlText = '';
+        if (docEntry.compMethod === 0) {
+            xmlText = dec.decode(compressed);
+        } else if (docEntry.compMethod === 8 && typeof DecompressionStream !== 'undefined') {
+            const ds = new DecompressionStream('deflate-raw');
+            const writer = ds.writable.getWriter();
+            writer.write(compressed);
+            writer.close();
+            const outBuf = await new Response(ds.readable).arrayBuffer();
+            xmlText = dec.decode(new Uint8Array(outBuf));
+        } else {
+            throw new Error('Navigateur non compatible avec la décompression .docx native (utilisez Chrome ou Edge).');
+        }
+
+        // Extraire paragraphes et rubriques du XML Word
+        const paras = [];
+        const pMatches = xmlText.match(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g) || [];
+        pMatches.forEach((pXml) => {
+            const texts = (pXml.match(/<w:t[^>]*>([\s\S]*?)<\/w:t>/g) || [])
+                .map((t) => t.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'))
+                .join('')
+                .trim();
+            if (texts) paras.push(texts);
+        });
+        return paras;
+    }
+
+    async function importerModeleDirection(file) {
+        if (!file) throw new Error('Aucun fichier sélectionné.');
+        const name = file.name || 'Modele_Direction';
+        const lower = name.toLowerCase();
+        let lignes = [];
+
+        if (lower.endsWith('.docx')) {
+            const buf = await file.arrayBuffer();
+            lignes = await extractDocxTextAndHeadings(buf);
+        } else if (lower.endsWith('.json')) {
+            const txt = await file.text();
+            const parsed = JSON.parse(txt);
+            const tpl = {
+                nom: parsed.nom || name,
+                entete: parsed.entete || '',
+                sections: Array.isArray(parsed.sections) ? parsed.sections : [],
+                notesPied: parsed.notesPied || '',
+                importedAt: new Date().toISOString()
+            };
+            saveDirectionTemplate(tpl);
+            return tpl;
+        } else {
+            const rawText = await file.text();
+            const stripped = rawText.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<[^>]+>/g, '\n');
+            lignes = stripped.split(/\r?\n+/).map((l) => l.trim()).filter((l) => l.length >= 3);
+        }
+
+        // Détecter automatiquement l'en-tête institutionnel et les rubriques / sections numérotées
+        const entete = lignes.slice(0, 2).join(' — ').slice(0, 180);
+        const sections = lignes
+            .filter((l) => l.length >= 4 && l.length <= 120 && (/^(?:[0-9]{1,2}[.)\-\s]|[IVX]+\.|SECTION|CHAPITRE|PARTIE|ANNEXE)/i.test(l) || l === l.toUpperCase()))
+            .slice(0, 12);
+
+        const finalSections = sections.length >= 2
+            ? sections
+            : lignes.slice(0, 8).map((l, i) => `${i + 1}. ${l.slice(0, 90)}`);
+
+        const tpl = {
+            nom: name,
+            entete: entete || 'Modèle Officiel Direction Contrôle Générale — Barid Al-Maghrib',
+            sections: finalSections,
+            extraitBrut: lignes.slice(0, 15).join('\n'),
+            importedAt: new Date().toISOString()
+        };
+        saveDirectionTemplate(tpl);
+        return tpl;
+    }
+
+    // =========================================================================
+    // 2. UTILITAIRES DATES & PÉRIODES N vs N-1
     // =========================================================================
 
     function pad2(n) { return String(n).padStart(2, '0'); }
-
-    function toISO(dateObj) {
-        return `${dateObj.getFullYear()}-${pad2(dateObj.getMonth() + 1)}-${pad2(dateObj.getDate())}`;
-    }
-
+    function toISO(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
     function parseISO(iso) {
         if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return new Date();
         const [y, m, d] = iso.split('-').map(Number);
         return new Date(y, m - 1, d);
     }
-
-    function addDays(dateObj, days) {
-        const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-        d.setDate(d.getDate() + days);
-        return d;
+    function addDays(d, days) {
+        const out = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        out.setDate(out.getDate() + days);
+        return out;
     }
-
     function formatDateFR(iso) {
         if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
         const [y, m, d] = iso.split('-');
         return `${d}/${m}/${y}`;
     }
-
-    function formatDateTimeFR(dateObj) {
-        const d = dateObj instanceof Date ? dateObj : new Date();
+    function formatDateTimeFR(dObj) {
+        const d = dObj instanceof Date ? dObj : new Date();
         return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} à ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
     }
-
     function escapeHtml(str) {
-        return String(str || '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function calculerPeriodes(type, params) {
         const p = params || {};
         const refDate = parseISO(p.dateRef || toISO(new Date()));
         const y = Number(p.annee || refDate.getFullYear());
-        const m = Number(p.mois || (refDate.getMonth() + 1)); // 1..12
-
+        const m = Number(p.mois || (refDate.getMonth() + 1));
         let startN, endN, startN1, endN1, labelN, labelN1;
 
         if (type === 'JOURNALIER') {
             startN = endN = toISO(refDate);
-            const prev = addDays(refDate, -1);
-            startN1 = endN1 = toISO(prev);
+            startN1 = endN1 = toISO(addDays(refDate, -1));
             labelN = `Journée du ${formatDateFR(startN)}`;
             labelN1 = `Jour J-1 (${formatDateFR(startN1)})`;
         } else if (type === 'HEBDOMADAIRE') {
@@ -159,8 +357,7 @@
             const sN = addDays(refDate, -6);
             startN = toISO(sN);
             const eN1 = addDays(sN, -1);
-            const sN1 = addDays(eN1, -6);
-            startN1 = toISO(sN1);
+            startN1 = toISO(addDays(eN1, -6));
             endN1 = toISO(eN1);
             labelN = `Semaine du ${formatDateFR(startN)} au ${formatDateFR(endN)}`;
             labelN1 = `Semaine S-1 (${formatDateFR(startN1)} au ${formatDateFR(endN1)})`;
@@ -169,82 +366,67 @@
             const last = new Date(y, m, 0);
             const prevFirst = new Date(y, m - 2, 1);
             const prevLast = new Date(y, m - 1, 0);
-            startN = toISO(first);
-            endN = toISO(last);
-            startN1 = toISO(prevFirst);
-            endN1 = toISO(prevLast);
+            startN = toISO(first); endN = toISO(last);
+            startN1 = toISO(prevFirst); endN1 = toISO(prevLast);
             labelN = `Mois ${pad2(m)}/${y}`;
             labelN1 = `Mois M-1 (${pad2(prevFirst.getMonth() + 1)}/${prevFirst.getFullYear()})`;
         } else if (type === 'TRIMESTRIEL') {
-            const trim = Number(p.trimestre || Math.ceil(m / 3)); // 1..4
-            const startMonth = (trim - 1) * 3;
-            startN = toISO(new Date(y, startMonth, 1));
-            endN = toISO(new Date(y, startMonth + 3, 0));
-            const prevTrimYear = trim === 1 ? y - 1 : y;
-            const prevTrim = trim === 1 ? 4 : trim - 1;
-            const prevStartMonth = (prevTrim - 1) * 3;
-            startN1 = toISO(new Date(prevTrimYear, prevStartMonth, 1));
-            endN1 = toISO(new Date(prevTrimYear, prevStartMonth + 3, 0));
+            const trim = Number(p.trimestre || Math.ceil(m / 3));
+            const sm = (trim - 1) * 3;
+            startN = toISO(new Date(y, sm, 1));
+            endN = toISO(new Date(y, sm + 3, 0));
+            const py = trim === 1 ? y - 1 : y;
+            const pt = trim === 1 ? 4 : trim - 1;
+            const psm = (pt - 1) * 3;
+            startN1 = toISO(new Date(py, psm, 1));
+            endN1 = toISO(new Date(py, psm + 3, 0));
             labelN = `T${trim} ${y}`;
-            labelN1 = `T${prevTrim} ${prevTrimYear}`;
+            labelN1 = `T${pt} ${py}`;
         } else if (type === 'SEMESTRIEL') {
-            const sem = Number(p.semestre || (m <= 6 ? 1 : 2)); // 1..2
-            const startMonth = sem === 1 ? 0 : 6;
-            startN = toISO(new Date(y, startMonth, 1));
-            endN = toISO(new Date(y, startMonth + 6, 0));
-            const prevYear = sem === 1 ? y - 1 : y;
-            const prevSem = sem === 1 ? 2 : 1;
-            const prevStart = prevSem === 1 ? 0 : 6;
-            startN1 = toISO(new Date(prevYear, prevStart, 1));
-            endN1 = toISO(new Date(prevYear, prevStart + 6, 0));
+            const sem = Number(p.semestre || (m <= 6 ? 1 : 2));
+            const sm = sem === 1 ? 0 : 6;
+            startN = toISO(new Date(y, sm, 1));
+            endN = toISO(new Date(y, sm + 6, 0));
+            const py = sem === 1 ? y - 1 : y;
+            const ps = sem === 1 ? 2 : 1;
+            const psm = ps === 1 ? 0 : 6;
+            startN1 = toISO(new Date(py, psm, 1));
+            endN1 = toISO(new Date(py, psm + 6, 0));
             labelN = `S${sem} ${y}`;
-            labelN1 = `S${prevSem} ${prevYear}`;
+            labelN1 = `S${ps} ${py}`;
         } else if (type === 'ANNUEL') {
-            startN = `${y}-01-01`;
-            endN = `${y}-12-31`;
-            startN1 = `${y - 1}-01-01`;
-            endN1 = `${y - 1}-12-31`;
+            startN = `${y}-01-01`; endN = `${y}-12-31`;
+            startN1 = `${y - 1}-01-01`; endN1 = `${y - 1}-12-31`;
             labelN = `Année ${y}`;
             labelN1 = `Année ${y - 1}`;
         } else {
-            // PERSONNALISE ou PRESENTATION_COMITE
             const d1 = parseISO(p.dateDebut || toISO(addDays(new Date(), -29)));
             const d2 = parseISO(p.dateFin || toISO(new Date()));
-            const orderedStart = d1 <= d2 ? d1 : d2;
-            const orderedEnd = d1 <= d2 ? d2 : d1;
-            const durationDays = Math.max(1, Math.round((orderedEnd - orderedStart) / 86400000) + 1);
-            const prevEnd = addDays(orderedStart, -1);
-            const prevStart = addDays(prevEnd, -(durationDays - 1));
-            startN = toISO(orderedStart);
-            endN = toISO(orderedEnd);
-            startN1 = toISO(prevStart);
-            endN1 = toISO(prevEnd);
+            const s = d1 <= d2 ? d1 : d2;
+            const e = d1 <= d2 ? d2 : d1;
+            const dur = Math.max(1, Math.round((e - s) / 86400000) + 1);
+            const pe = addDays(s, -1);
+            const ps = addDays(pe, -(dur - 1));
+            startN = toISO(s); endN = toISO(e);
+            startN1 = toISO(ps); endN1 = toISO(pe);
             labelN = `Du ${formatDateFR(startN)} au ${formatDateFR(endN)}`;
             labelN1 = `Période précédente (${formatDateFR(startN1)} au ${formatDateFR(endN1)})`;
         }
-
         return { startN, endN, startN1, endN1, labelN, labelN1 };
     }
 
     // =========================================================================
-    // 2. AGRÉGATION MULTI-FEUILLES & CONTRÔLE STRICT DES PÉRIMÈTRES
+    // 3. AGRÉGATION MULTI-FEUILLES & CONTRÔLE STRICT DES PÉRIMÈTRES
     // =========================================================================
 
     function getCurrentUserSafe() {
-        try {
-            if (globalScope.GAAuth && typeof globalScope.GAAuth.getCurrentUser === 'function') {
-                return globalScope.GAAuth.getCurrentUser();
-            }
-        } catch (e) {}
-        return null;
+        try { return globalScope.GAAuth && globalScope.GAAuth.getCurrentUser ? globalScope.GAAuth.getCurrentUser() : null; }
+        catch (e) { return null; }
     }
 
     function isSiegeUserSafe(user) {
-        try {
-            if (globalScope.GAAuth && typeof globalScope.GAAuth.isSiegeUser === 'function') {
-                return globalScope.GAAuth.isSiegeUser(user);
-            }
-        } catch (e) {}
+        try { if (globalScope.GAAuth && globalScope.GAAuth.isSiegeUser) return globalScope.GAAuth.isSiegeUser(user); }
+        catch (e) {}
         return Boolean(user && (user.region === 'SIEGE' || ['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE'].includes(user.role)));
     }
 
@@ -253,9 +435,6 @@
         try {
             if (globalScope.GADatabase && typeof globalScope.GADatabase.readLocalAlerts === 'function') {
                 return globalScope.GADatabase.readLocalAlerts() || [];
-            }
-            if (globalScope.GADBManager && typeof globalScope.GADBManager.lireAlertesLocales === 'function') {
-                return globalScope.GADBManager.lireAlertesLocales() || [];
             }
             if (typeof localStorage !== 'undefined') {
                 const raw = localStorage.getItem('ga_v2_bdd_alertes_store_v1');
@@ -269,12 +448,10 @@
         const opts = scopeOpts || {};
         const isSiege = isSiegeUserSafe(user);
         const userRegion = (user && user.region) || '';
-
         let niveau = opts.niveau || (isSiege ? 'NATIONAL' : 'REGION');
         let region = opts.region || (!isSiege ? userRegion : '');
         let centre = opts.centre || '';
 
-        // Sécurité absolue : un utilisateur régional ne peut jamais sortir de sa région
         if (!isSiege && userRegion) {
             if (niveau === 'NATIONAL') niveau = 'REGION';
             region = userRegion;
@@ -282,12 +459,8 @@
 
         const filtered = (alertes || []).filter((a) => {
             if (!a) return false;
-            if (niveau === 'CENTRE' && centre) {
-                return String(a.centreConcerne || '').toUpperCase() === String(centre).toUpperCase();
-            }
-            if (niveau === 'REGION' && region) {
-                return String(a.regionConcernee || '').toUpperCase() === String(region).toUpperCase();
-            }
+            if (niveau === 'CENTRE' && centre) return String(a.centreConcerne || '').toUpperCase() === String(centre).toUpperCase();
+            if (niveau === 'REGION' && region) return String(a.regionConcernee || '').toUpperCase() === String(region).toUpperCase();
             return true;
         });
 
@@ -303,25 +476,45 @@
     function filterByDateRange(alertes, startISO, endISO) {
         return (alertes || []).filter((a) => {
             const d = String((a && a.dateAlerte) || '').slice(0, 10);
-            if (!d) return false;
-            return d >= startISO && d <= endISO;
+            return Boolean(d && d >= startISO && d <= endISO);
         });
     }
 
+    // Adaptation du discours rédactionnel selon le Modèle Professionnel & la Forme choisis
+    function adapterSyntheseAuModele(baseSynthese, modelInfo, formInfo, perimetreLabel, periodeLabel, periodePrevLabel) {
+        const k = baseSynthese.kpi;
+        const c = baseSynthese.comparatif;
+        const prefixes = {
+            DESCRIPTIF: `[Rapport Descriptif — ${formInfo.shortLabel}] État factuel et objectif sur le périmètre « ${perimetreLabel} » (${periodeLabel}) : ${k.total} alerte(s) enregistrée(s) (${k.parEtat.CLOTUREE} clôturée(s), ${k.parEtat.EN_COURS} en cours, ${k.parEtat.NON_CLOTUREE} non clôturée(s)) réparties sur ${k.centresUniques} centre(s).`,
+            ANALYTIQUE: `[Rapport Analytique — ${formInfo.shortLabel}] Analyse des causes racines et tendances sur « ${perimetreLabel} » (${periodeLabel}) : ${baseSynthese.syntheseExecutive}`,
+            COMPARATIF: `[Rapport Comparatif — ${formInfo.shortLabel}] Mise en parallèle ${periodeLabel} vs ${periodePrevLabel} sur « ${perimetreLabel} » : Volume ${c ? c.volume.formatted : k.total}, Alertes critiques ${c ? c.critiques.formatted : k.parRisque.CRITIQUE}, Taux de clôture ${k.tauxCloture} % (${c ? c.tauxCloture.formatted : 'base initiale'}).`,
+            CONTROLE_AUDIT: `[Rapport de Contrôle / Audit — ${formInfo.shortLabel}] ${baseSynthese.syntheseExecutive}`,
+            INCIDENT_ENQUETE: `[Rapport d'Incident / d'Enquête — ${formInfo.shortLabel}] Instruction factuelle des anomalies majeures sur « ${perimetreLabel} » (${periodeLabel}) : ${k.parRisque.CRITIQUE} événement(s) Critique(s) dont ${k.critiquesOuvertes} encore ouvert(s), nécessitant analyse de cause racine et mesures conservatoires.`,
+            RECOMMANDATION: `[Note Décisionnelle & Recommandations — ${formInfo.shortLabel}] En vue d'arbitrage par la Direction sur « ${perimetreLabel} » (${periodeLabel}) : ${baseSynthese.syntheseExecutive}`,
+            PREVISIONNEL: `[Rapport Prévisionnel / Prospectif — ${formInfo.shortLabel}] Projection des tendances de risque à partir des données observées sur « ${perimetreLabel} » (${periodeLabel}) : ${k.topDomaines.length ? `le processus « ${k.topDomaines[0].domaine} » (${k.topDomaines[0].part} %) constitue le principal axe de vigilance prospective` : 'surveillance préventive recommandée sur les zones sensibles'}, avec ${k.critiquesOuvertes} dossier(s) critique(s) à solder prioritairement.`
+        };
+        return prefixes[modelInfo.id] || baseSynthese.syntheseExecutive;
+    }
+
     // =========================================================================
-    // 3. COMPILATION COMPLÈTE D'UN LIVRABLE (DONNÉES + N vs N-1 + RÉDACTION AC)
+    // 4. COMPILATION COMPLÈTE D'UN LIVRABLE
     // =========================================================================
 
     function compilerLivrable(config) {
         const IA = globalScope.AgentControleurIA;
-        if (!IA) throw new Error('Le noyau AgentControleurIA (agent-controleur-ia.js) doit être chargé avant agent-controleur-livrables.js.');
+        if (!IA) throw new Error('AgentControleurIA (agent-controleur-ia.js) doit être chargé avant agent-controleur-livrables.js.');
 
         const cfg = config || {};
         const type = REPORT_TYPES[cfg.type] ? cfg.type : 'MENSUEL';
+        const modeleRapport = REPORT_MODELS[cfg.modeleRapport] ? cfg.modeleRapport : 'CONTROLE_AUDIT';
+        const formeRapport = REPORT_FORMS[cfg.formeRapport] ? cfg.formeRapport : 'DETAILLE';
+        const modelInfo = REPORT_MODELS[modeleRapport];
+        const formInfo = REPORT_FORMS[formeRapport];
+        const directionTemplate = cfg.useDirectionTemplate !== false ? (cfg.directionTemplate || getSavedDirectionTemplate()) : null;
+
         const user = cfg.user || getCurrentUserSafe() || { username: 'utilisateur', fonction: 'Contrôleur Permanent', region: 'SIEGE', role: 'CONTROLEUR' };
         const allAlerts = chargerAlertesDisponibles(cfg.alertes);
 
-        // Cas spécial : Dossier d'Alerte Individuel
         if (type === 'DOSSIER_INDIVIDUEL') {
             const fiche = cfg.fiche || allAlerts[0] || {};
             const dupInfo = IA.detecterDoublonsEtRecurrences(fiche, allAlerts);
@@ -330,39 +523,35 @@
             const historiqueCentre = allAlerts
                 .filter((a) => a && a.centreConcerne === fiche.centreConcerne && a.id !== fiche.id)
                 .sort((a, b) => String(b.dateAlerte || '').localeCompare(String(a.dateAlerte || '')))
-                .slice(0, 10);
+                .slice(0, 15);
 
-            const titre = cfg.titre || `Dossier d'Instruction d'Alerte — ${fiche.centreConcerne || 'Centre'} (${formatDateFR(fiche.dateAlerte)})`;
-            const sousTitre = `${fiche.reference || 'Fiche en cours'} · Criticité : ${RISQUE_LABELS[fiche.niveauRisque] || fiche.niveauRisque || 'N/A'} · État : ${ETAT_LABELS[fiche.etatAlerte] || fiche.etatAlerte || 'N/A'}`;
-            const syntheseExecutive = `Dossier individuel relatif à l'anomalie « ${fiche.objet || 'Non précisé'} » relevée au centre ${fiche.centreConcerne || 'N/A'} (Région ${fiche.regionConcernee || 'N/A'}) le ${formatDateFR(fiche.dateAlerte)}. Niveau de risque évalué : ${RISQUE_LABELS[fiche.niveauRisque] || fiche.niveauRisque}. Score de contrôle qualité AC : ${qualite.score}/100. Historique du centre : ${dupInfo.statsCentre.totalHistorique} autre(s) alerte(s) recensée(s) dont ${dupInfo.statsCentre.sur90Jours} sur les 90 derniers jours.`;
+            const titre = cfg.titre || `${modelInfo.shortLabel} · Dossier d'Alerte — ${fiche.centreConcerne || 'Centre'} (${formatDateFR(fiche.dateAlerte)})`;
+            const sousTitre = `${fiche.reference || 'Fiche en cours'} · Modèle : ${modelInfo.shortLabel} (${formInfo.shortLabel}) · Criticité : ${RISQUE_LABELS[fiche.niveauRisque] || fiche.niveauRisque || 'N/A'}`;
+            const syntheseExecutive = `[${modelInfo.label}] Dossier individuel relatif à l'anomalie « ${fiche.objet || 'Non précisé'} » relevée au centre ${fiche.centreConcerne || 'N/A'} (Région ${fiche.regionConcernee || 'N/A'}) le ${formatDateFR(fiche.dateAlerte)}. Criticité : ${RISQUE_LABELS[fiche.niveauRisque] || fiche.niveauRisque}. Score qualité AC : ${qualite.score}/100. Historique multi-années du centre : ${dupInfo.statsCentre.totalHistorique} autre(s) alerte(s) enregistrée(s) en BDD.`;
 
             const pointsVigilance = [];
             if (dupInfo.recurrences) pointsVigilance.push(dupInfo.recurrences.message);
-            if (dupInfo.doublons.length) pointsVigilance.push(`${dupInfo.doublons.length} doublon(s) potentiel(s) détecté(s) dans l'historique récent.`);
+            if (dupInfo.doublons.length) pointsVigilance.push(`${dupInfo.doublons.length} doublon(s) potentiel(s) détecté(s) sur l'historique multi-années.`);
             qualite.anomalies.forEach((a) => pointsVigilance.push(`[Qualité ${a.gravite}] ${a.titre} : ${a.detail}`));
-            if (pointsVigilance.length === 0) pointsVigilance.push('Fiche conforme aux standards rédactionnels et de cohérence Barid Al-Maghrib.');
+            if (!pointsVigilance.length) pointsVigilance.push('Fiche conforme aux standards rédactionnels et de cohérence Barid Al-Maghrib.');
 
             const recommandations = [
                 fiche.recommandation || 'Recommandation à compléter.',
-                `Aide au suivi (2e contrôle) — ${suivi.decisionLabel} : ${suivi.noteSuivi}`
+                `Analyse suivi (2e contrôle) — ${suivi.decisionLabel} : ${suivi.noteSuivi}`
             ];
 
             return {
-                type,
-                typeInfo: REPORT_TYPES[type],
-                modePpt: cfg.modePpt || 'FLASH',
-                titre,
-                sousTitre,
+                type, typeInfo: REPORT_TYPES[type],
+                modeleRapport, modelInfo,
+                formeRapport, formInfo,
+                directionTemplate,
+                modePpt: cfg.modePpt || formInfo.defaultPpt || 'FLASH',
+                titre, sousTitre,
                 perimetreLabel: `Centre ${fiche.centreConcerne || 'N/A'} (Région ${fiche.regionConcernee || 'N/A'})`,
                 periodeLabel: `Date d'alerte : ${formatDateFR(fiche.dateAlerte)}`,
-                periodePrecedenteLabel: `Historique centre (${dupInfo.statsCentre.totalHistorique} alerte(s))`,
-                fiche,
-                historiqueCentre,
-                dupInfo,
-                qualite,
-                suivi,
-                alertesN: [fiche],
-                alertesN1: historiqueCentre,
+                periodePrecedenteLabel: `Historique multi-années (${dupInfo.statsCentre.totalHistorique} alerte(s))`,
+                fiche, historiqueCentre, dupInfo, qualite, suivi,
+                alertesN: [fiche], alertesN1: historiqueCentre,
                 synthese: {
                     kpi: IA.utils.computeKpis([fiche]),
                     comparatif: null,
@@ -370,24 +559,11 @@
                     pointsVigilance,
                     prioritesManageriales: recommandations
                 },
-                sections: Object.assign({
-                    kpiComparatif: true,
-                    matrice: false,
-                    topZones: false,
-                    domaines: false,
-                    tableauAlertes: true,
-                    recommandations: true
-                }, cfg.sections || {}),
-                validateur: {
-                    username: user.username || 'utilisateur',
-                    fonction: user.fonction || user.role || 'Contrôleur Permanent',
-                    region: user.region || 'SIEGE',
-                    dateValidation: ''
-                }
+                sections: Object.assign({}, modelInfo.defaultSections, { matrice: false, topZones: false, domaines: false, tableauAlertes: true }, cfg.sections || {}),
+                validateur: { username: user.username || 'utilisateur', fonction: user.fonction || user.role || 'Contrôleur Permanent', region: user.region || 'SIEGE', dateValidation: '' }
             };
         }
 
-        // Rapports périodiques & Présentation Comité
         const periodes = calculerPeriodes(type, cfg);
         const scoped = filtrerParPerimetre(allAlerts, user, cfg);
         const alertesN = filterByDateRange(scoped.alertes, periodes.startN, periodes.endN);
@@ -400,43 +576,149 @@
             periodePrecedenteLabel: periodes.labelN1,
             alertesPrecedentes: alertesN1
         });
+        synthese.syntheseExecutive = adapterSyntheseAuModele(synthese, modelInfo, formInfo, scoped.perimetreLabel, periodes.labelN, periodes.labelN1);
 
         const typeInfo = REPORT_TYPES[type];
-        const titre = cfg.titre || `${typeInfo.shortLabel} — ${scoped.perimetreLabel}`;
-        const sousTitre = `${periodes.labelN} · Comparatif automatique vs ${periodes.labelN1}`;
+        const titre = cfg.titre || `${typeInfo.shortLabel} (${modelInfo.shortLabel}) — ${scoped.perimetreLabel}`;
+        const sousTitre = `${periodes.labelN} · Comparatif vs ${periodes.labelN1} · Forme : ${formInfo.shortLabel}`;
 
         return {
-            type,
-            typeInfo,
-            modePpt: cfg.modePpt || (type === 'JOURNALIER' ? 'FLASH' : type === 'MENSUEL' || type === 'ANNUEL' ? 'COMPLET' : 'STANDARD'),
-            titre,
-            sousTitre,
+            type, typeInfo,
+            modeleRapport, modelInfo,
+            formeRapport, formInfo,
+            directionTemplate,
+            modePpt: cfg.modePpt || formInfo.defaultPpt || 'STANDARD',
+            titre, sousTitre,
             perimetreLabel: scoped.perimetreLabel,
             periodeLabel: periodes.labelN,
             periodePrecedenteLabel: periodes.labelN1,
-            periodes,
-            alertesN,
-            alertesN1,
-            synthese,
-            sections: Object.assign({
-                kpiComparatif: true,
-                matrice: true,
-                topZones: true,
-                domaines: true,
-                tableauAlertes: true,
-                recommandations: true
-            }, cfg.sections || {}),
-            validateur: {
-                username: user.username || 'utilisateur',
-                fonction: user.fonction || user.role || 'Contrôleur Permanent',
-                region: user.region || 'SIEGE',
-                dateValidation: ''
-            }
+            periodes, alertesN, alertesN1, synthese,
+            sections: Object.assign({}, modelInfo.defaultSections, cfg.sections || {}),
+            validateur: { username: user.username || 'utilisateur', fonction: user.fonction || user.role || 'Contrôleur Permanent', region: user.region || 'SIEGE', dateValidation: '' }
         };
     }
 
     // =========================================================================
-    // 4. RENDU HTML INSTITUTIONNEL UNIFIÉ (UTILISÉ POUR WORD .doc ET PDF A4)
+    // 5. GÉNÉRATEUR DE MODÈLES TYPES VIERGES (TRAMES DIRECTION WORD / PDF / PPTX)
+    // =========================================================================
+
+    function buildBlankTemplateHtml(modeleId, formeId, forWord) {
+        const mInfo = REPORT_MODELS[modeleId] || REPORT_MODELS.CONTROLE_AUDIT;
+        const fInfo = REPORT_FORMS[formeId] || REPORT_FORMS.DETAILLE;
+        const sectionsHtml = mInfo.trameSections.map((secTitle) => `
+            <div class="doc-section">
+                <h2>${escapeHtml(secTitle)}</h2>
+                <div class="placeholder-box">
+                    [Saisissez ici le contenu correspondant à cette rubrique selon les directives de la Direction Contrôle Générale — ou laissez Agent Contrôleur IA (AC) le pré-remplir automatiquement depuis vos données GA V2.]
+                </div>
+            </div>`).join('');
+
+        const wordXmlHead = forWord
+            ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
+            : `<html lang="fr">`;
+
+        return `<!DOCTYPE html>
+${wordXmlHead}
+<head>
+<meta charset="UTF-8">
+<title>Modèle Type — ${escapeHtml(mInfo.shortLabel)} (${escapeHtml(fInfo.shortLabel)})</title>
+<style>
+    @page { size: A4 portrait; margin: 16mm 14mm; }
+    body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; color: #1E293B; font-size: 10.5pt; line-height: 1.45; margin: 0; padding: ${forWord ? '0' : '18px'}; background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .doc-banner { background: #1B365D; color: #FFFFFF; padding: 16px 20px; border-bottom: 4px solid #D4A017; margin-bottom: 16px; }
+    .doc-org { font-size: 8.5pt; font-weight: 700; color: #F6E05E; text-transform: uppercase; margin-bottom: 4px; }
+    .doc-title { font-size: 16pt; font-weight: 800; margin: 2px 0; }
+    .doc-sub { font-size: 9.8pt; color: #E2E8F0; }
+    .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 9.5pt; }
+    .meta-table td, .meta-table th { border: 1px solid #CBD5E1; padding: 6px 8px; }
+    .meta-table th { background: #F1F5F9; color: #1B365D; width: 25%; text-align: left; }
+    h2 { font-size: 12pt; color: #1B365D; border-bottom: 2px solid #D4A017; padding-bottom: 3px; margin: 14px 0 8px; }
+    .placeholder-box { border: 1.5px dashed #94A3B8; background: #F8FAFC; padding: 12px 14px; color: #475569; min-height: 55px; }
+    .visa-box { margin-top: 20px; border: 2px solid #1B365D; background: #FFFBEB; padding: 10px 12px; }
+</style>
+</head>
+<body>
+    <div class="doc-banner">
+        <div class="doc-org">BARID AL-MAGHRIB — DIRECTION CONTRÔLE GÉNÉRALE — DIVISION CONTRÔLE PERMANENT</div>
+        <div class="doc-title">MODÈLE TYPE OFFICIEL : RAPPORT ${escapeHtml(mInfo.shortLabel.toUpperCase())}</div>
+        <div class="doc-sub">Forme : ${escapeHtml(fInfo.label)} · Objectif : ${escapeHtml(mInfo.objectif)}</div>
+    </div>
+    <table class="meta-table">
+        <tr><th>Entité / Périmètre</th><td>[Centre / Direction Régionale / National]</td><th>Période analysée</th><td>[Du JJ/MM/AAAA au JJ/MM/AAAA]</td></tr>
+        <tr><th>Contrôleur / Rédacteur</th><td>[Nom &amp; Fonction]</td><th>Période comparée (N-1)</th><td>[Période N-1]</td></tr>
+    </table>
+    ${sectionsHtml}
+    <div class="visa-box">
+        <strong>VISA &amp; VALIDATION HIÉRARCHIQUE :</strong><br>
+        Rédigé par : ______________________ &nbsp;|&nbsp; Validé par : ______________________ &nbsp;|&nbsp; Date : ____ / ____ / 2026
+    </div>
+</body>
+</html>`;
+    }
+
+    async function telechargerModeleType(format, modeleId, formeId) {
+        const mInfo = REPORT_MODELS[modeleId] || REPORT_MODELS.CONTROLE_AUDIT;
+        const fInfo = REPORT_FORMS[formeId] || REPORT_FORMS.DETAILLE;
+        const baseName = sanitizeFilename(`Modele_Type_${mInfo.shortLabel}_${fInfo.shortLabel}_Barid`);
+
+        if (format === 'WORD') {
+            const html = '\ufeff' + buildBlankTemplateHtml(modeleId, formeId, true);
+            const blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${baseName}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            return { success: true, filename: a.download };
+        }
+
+        if (format === 'PDF') {
+            const html = buildBlankTemplateHtml(modeleId, formeId, false);
+            const win = globalScope.open('', '_blank', 'width=940,height=760');
+            if (!win) return { success: false, message: "Autorisez les pop-ups pour ouvrir le modèle PDF." };
+            win.document.open(); win.document.write(html); win.document.close(); win.focus();
+            setTimeout(() => { try { win.print(); } catch (e) {} }, 400);
+            return { success: true };
+        }
+
+        if (format === 'PPTX') {
+            const PptxGenJS = await ensurePptxGenJS();
+            const pptx = new PptxGenJS();
+            pptx.layout = 'LAYOUT_16x9';
+            pptx.company = 'Barid Al-Maghrib — Direction Contrôle Générale';
+            pptx.title = `Modèle Type — ${mInfo.shortLabel}`;
+            const NAVY = '1B365D';
+            const GOLD = 'D4A017';
+
+            const s1 = pptx.addSlide();
+            s1.background = { color: NAVY };
+            s1.addShape(pptx.ShapeType.rect, { x: 0, y: 4.95, w: 10, h: 0.12, fill: { color: GOLD } });
+            s1.addText('BARID AL-MAGHRIB — DIRECTION CONTRÔLE GÉNÉRALE\nMODÈLE TYPE DE PRÉSENTATION', { x: 0.6, y: 0.6, w: 8.8, h: 0.7, fontSize: 12, bold: true, color: 'F6E05E' });
+            s1.addText(`RAPPORT ${mInfo.shortLabel.toUpperCase()}`, { x: 0.6, y: 1.7, w: 8.8, h: 1.0, fontSize: 28, bold: true, color: 'FFFFFF' });
+            s1.addText(`${fInfo.label}\n${mInfo.objectif}`, { x: 0.6, y: 2.9, w: 8.8, h: 1.1, fontSize: 13, color: 'E2E8F0' });
+
+            mInfo.trameSections.forEach((secTitle) => {
+                const sl = pptx.addSlide();
+                sl.background = { color: 'FFFFFF' };
+                sl.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.78, fill: { color: NAVY } });
+                sl.addShape(pptx.ShapeType.rect, { x: 0, y: 0.78, w: 10, h: 0.06, fill: { color: GOLD } });
+                sl.addText(secTitle, { x: 0.4, y: 0.16, w: 8.2, h: 0.45, fontSize: 16, bold: true, color: 'FFFFFF' });
+                sl.addShape(pptx.ShapeType.roundRect, { x: 0.5, y: 1.15, w: 9.0, h: 3.8, fill: { color: 'F8FAFC' }, line: { color: '94A3B8', pt: 1, dashType: 'dash' } });
+                sl.addText('[Zone modifiable — Saisissez vos indicateurs, analyses et graphiques selon le modèle de la Direction]', { x: 0.8, y: 2.4, w: 8.4, h: 1.0, fontSize: 13, color: '475569', align: 'center' });
+            });
+
+            const filename = `${baseName}.pptx`;
+            await pptx.writeFile({ fileName: filename });
+            return { success: true, filename };
+        }
+        return { success: false, message: 'Format non supporté' };
+    }
+
+    // =========================================================================
+    // 6. RENDU HTML INSTITUTIONNEL (WORD .doc & PDF A4) + INTÉGRATION MODÈLE DIRECTION
     // =========================================================================
 
     function buildInstitutionalHtml(model, forWord) {
@@ -446,7 +728,9 @@
         const sec = model.sections;
         const v = model.validateur;
         const IA = globalScope.AgentControleurIA;
-        const entite = (IA && IA.IDENTITY.entite) || 'Barid Al-Maghrib — Direction Contrôle Générale — Division Contrôle Permanent';
+        const entite = (model.directionTemplate && model.directionTemplate.entete)
+            || (IA && IA.IDENTITY.entite)
+            || 'Barid Al-Maghrib — Direction Contrôle Générale — Division Contrôle Permanent';
 
         const kpiRow = (label, valN, valN1, deltaStr) => `
             <tr>
@@ -458,14 +742,24 @@
 
         let bodySections = '';
 
+        // Si un modèle officiel de la Direction a été importé, afficher sa référence & structure
+        if (model.directionTemplate) {
+            const tplSections = (model.directionTemplate.sections || []).map((st) => `<li>${escapeHtml(st)}</li>`).join('');
+            bodySections += `
+            <div class="doc-section" style="background:#EFF6FF;border:1px solid #93C5FD;padding:8px 12px;">
+                <strong style="color:#1B365D;">Trame de référence Direction appliquée :</strong> ${escapeHtml(model.directionTemplate.nom)}
+                ${tplSections ? `<ul style="margin:4px 0 0 18px;font-size:9pt;">${tplSections}</ul>` : ''}
+            </div>`;
+        }
+
         // 1. Synthèse Exécutive
         bodySections += `
             <div class="doc-section">
-                <h2>1. Synthèse Exécutive</h2>
+                <h2>1. Synthèse Exécutive — ${escapeHtml(model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle Permanent')}</h2>
                 <div class="exec-box">${escapeHtml(s.syntheseExecutive).replace(/\n/g, '<br>')}</div>
             </div>`;
 
-        // 2. Cas Dossier Individuel : Fiche complète
+        // 2. Dossier Individuel ou KPIs N vs N-1
         if (model.type === 'DOSSIER_INDIVIDUEL' && model.fiche) {
             const f = model.fiche;
             bodySections += `
@@ -479,11 +773,10 @@
                     <tr><th>Constat détaillé</th><td>${escapeHtml(f.description || '').replace(/\n/g, '<br>')}</td></tr>
                     <tr><th>Risque identifié</th><td>${escapeHtml(f.risqueIdentifie || '')}</td></tr>
                     <tr><th>Recommandation SMART</th><td>${escapeHtml(f.recommandation || '')}</td></tr>
-                    <tr><th>Avis du responsable</th><td>${escapeHtml(f.avisResponsable || 'Aucun avis renseigné à ce stade.')}</td></tr>
+                    <tr><th>Avis du chef de centre (facultatif)</th><td>${escapeHtml(f.avisResponsable || 'Réservé à la saisie du chef de centre (non renseigné).')}</td></tr>
                 </table>
             </div>`;
         } else if (sec.kpiComparatif) {
-            // 2. Tableau KPIs & Comparatifs N vs N-1
             const prev = c ? c.precedent : null;
             bodySections += `
             <div class="doc-section">
@@ -503,14 +796,13 @@
                         ${kpiRow('Alertes Critiques encore ouvertes', k.critiquesOuvertes, prev ? prev.critiquesOuvertes : '—', prev ? `${k.critiquesOuvertes - prev.critiquesOuvertes >= 0 ? '+' : ''}${k.critiquesOuvertes - prev.critiquesOuvertes}` : '—')}
                         ${kpiRow('Alertes Clôturées', k.parEtat.CLOTUREE, prev ? prev.parEtat.CLOTUREE : '—', c ? c.cloturees.formatted : '—')}
                         ${kpiRow('Taux de clôture (%)', `${k.tauxCloture} %`, prev ? `${prev.tauxCloture} %` : '—', c ? c.tauxCloture.formatted : '—')}
-                        ${kpiRow('Alertes ouvertes sans avis responsable', k.sansAvis, prev ? prev.sansAvis : '—', c ? c.sansAvis.formatted : '—')}
+                        ${kpiRow('Alertes ouvertes sans avis chef de centre', k.sansAvis, prev ? prev.sansAvis : '—', c ? c.sansAvis.formatted : '—')}
                         ${kpiRow('Centres contrôlés / Couverture parc (140)', `${k.centresUniques} (${k.couvertureParc} %)`, prev ? `${prev.centresUniques} (${prev.couvertureParc} %)` : '—', prev ? `${k.centresUniques - prev.centresUniques >= 0 ? '+' : ''}${k.centresUniques - prev.centresUniques} centre(s)` : '—')}
                     </tbody>
                 </table>
             </div>`;
         }
 
-        // 3. Matrice État x Risque
         if (sec.matrice && model.type !== 'DOSSIER_INDIVIDUEL') {
             const m = k.matrice;
             bodySections += `
@@ -528,60 +820,28 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td><strong>Non clôturée</strong></td>
-                            <td style="text-align:center;font-weight:800;color:#991B1B;">${m.NON_CLOTUREE.CRITIQUE}</td>
-                            <td style="text-align:center;">${m.NON_CLOTUREE.ELEVE}</td>
-                            <td style="text-align:center;">${m.NON_CLOTUREE.MOYEN}</td>
-                            <td style="text-align:center;">${m.NON_CLOTUREE.FAIBLE}</td>
-                            <td style="text-align:center;font-weight:800;">${k.parEtat.NON_CLOTUREE}</td>
-                        </tr>
-                        <tr>
-                            <td><strong>En cours</strong></td>
-                            <td style="text-align:center;font-weight:800;color:#991B1B;">${m.EN_COURS.CRITIQUE}</td>
-                            <td style="text-align:center;">${m.EN_COURS.ELEVE}</td>
-                            <td style="text-align:center;">${m.EN_COURS.MOYEN}</td>
-                            <td style="text-align:center;">${m.EN_COURS.FAIBLE}</td>
-                            <td style="text-align:center;font-weight:800;">${k.parEtat.EN_COURS}</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Clôturée</strong></td>
-                            <td style="text-align:center;">${m.CLOTUREE.CRITIQUE}</td>
-                            <td style="text-align:center;">${m.CLOTUREE.ELEVE}</td>
-                            <td style="text-align:center;">${m.CLOTUREE.MOYEN}</td>
-                            <td style="text-align:center;">${m.CLOTUREE.FAIBLE}</td>
-                            <td style="text-align:center;font-weight:800;">${k.parEtat.CLOTUREE}</td>
-                        </tr>
+                        <tr><td><strong>Non clôturée</strong></td><td style="text-align:center;font-weight:800;color:#991B1B;">${m.NON_CLOTUREE.CRITIQUE}</td><td style="text-align:center;">${m.NON_CLOTUREE.ELEVE}</td><td style="text-align:center;">${m.NON_CLOTUREE.MOYEN}</td><td style="text-align:center;">${m.NON_CLOTUREE.FAIBLE}</td><td style="text-align:center;font-weight:800;">${k.parEtat.NON_CLOTUREE}</td></tr>
+                        <tr><td><strong>En cours</strong></td><td style="text-align:center;font-weight:800;color:#991B1B;">${m.EN_COURS.CRITIQUE}</td><td style="text-align:center;">${m.EN_COURS.ELEVE}</td><td style="text-align:center;">${m.EN_COURS.MOYEN}</td><td style="text-align:center;">${m.EN_COURS.FAIBLE}</td><td style="text-align:center;font-weight:800;">${k.parEtat.EN_COURS}</td></tr>
+                        <tr><td><strong>Clôturée</strong></td><td style="text-align:center;">${m.CLOTUREE.CRITIQUE}</td><td style="text-align:center;">${m.CLOTUREE.ELEVE}</td><td style="text-align:center;">${m.CLOTUREE.MOYEN}</td><td style="text-align:center;">${m.CLOTUREE.FAIBLE}</td><td style="text-align:center;font-weight:800;">${k.parEtat.CLOTUREE}</td></tr>
                     </tbody>
                 </table>
             </div>`;
         }
 
-        // 4. Causes racines / Domaines & Top entités exposées
         if (sec.domaines && k.topDomaines.length > 0 && model.type !== 'DOSSIER_INDIVIDUEL') {
-            const rows = k.topDomaines.map((d) => `
-                <tr><td>${escapeHtml(d.domaine)}</td><td style="text-align:center;font-weight:700;">${d.total}</td><td style="text-align:center;">${d.part} %</td></tr>
-            `).join('');
+            const rows = k.topDomaines.map((d) => `<tr><td>${escapeHtml(d.domaine)}</td><td style="text-align:center;font-weight:700;">${d.total}</td><td style="text-align:center;">${d.part} %</td></tr>`).join('');
             bodySections += `
             <div class="doc-section">
-                <h2>4. Analyse des Causes Racines (Familles Métier)</h2>
+                <h2>4. Analyse des Causes Racines (Processus Barid Al-Maghrib)</h2>
                 <table class="doc-table">
-                    <thead><tr><th>Domaine métier Barid Al-Maghrib</th><th style="text-align:center;">Nb alertes</th><th style="text-align:center;">Part (%)</th></tr></thead>
+                    <thead><tr><th>Processus / Domaine métier</th><th style="text-align:center;">Nb alertes</th><th style="text-align:center;">Part (%)</th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
             </div>`;
         }
 
         if (sec.topZones && k.topCentres.length > 0 && model.type !== 'DOSSIER_INDIVIDUEL') {
-            const rows = k.topCentres.map((cItem, idx) => `
-                <tr>
-                    <td style="text-align:center;font-weight:700;">#${idx + 1}</td>
-                    <td><strong>${escapeHtml(cItem.centre)}</strong></td>
-                    <td>${escapeHtml(cItem.region)}</td>
-                    <td style="text-align:center;font-weight:700;">${cItem.total}</td>
-                    <td style="text-align:center;color:#991B1B;font-weight:700;">${cItem.critiques}</td>
-                    <td style="text-align:center;">${cItem.ouvertes}</td>
-                </tr>`).join('');
+            const rows = k.topCentres.map((ct, idx) => `<tr><td style="text-align:center;font-weight:700;">#${idx + 1}</td><td><strong>${escapeHtml(ct.centre)}</strong></td><td>${escapeHtml(ct.region)}</td><td style="text-align:center;font-weight:700;">${ct.total}</td><td style="text-align:center;color:#991B1B;font-weight:700;">${ct.critiques}</td><td style="text-align:center;">${ct.ouvertes}</td></tr>`).join('');
             bodySections += `
             <div class="doc-section">
                 <h2>5. Top Entités Exposées</h2>
@@ -592,27 +852,24 @@
             </div>`;
         }
 
-        // 5. Points de vigilance & Recommandations / Plan d'action
         if (sec.recommandations) {
             const vigHtml = (s.pointsVigilance || []).map((x) => `<li>${escapeHtml(x)}</li>`).join('');
             const prioHtml = (s.prioritesManageriales || []).map((x) => `<li>${escapeHtml(x)}</li>`).join('');
             bodySections += `
             <div class="doc-section">
                 <h2>Points de Vigilance &amp; Plan d'Action Recommandé</h2>
-                <h3 style="color:#991B1B;margin:8px 0 4px;">Points de vigilance</h3>
-                <ul>${vigHtml}</ul>
-                <h3 style="color:#1B365D;margin:10px 0 4px;">Recommandations &amp; priorités managériales</h3>
-                <ul>${prioHtml}</ul>
+                <h3 style="color:#991B1B;margin:8px 0 4px;">Points de vigilance</h3><ul>${vigHtml}</ul>
+                <h3 style="color:#1B365D;margin:10px 0 4px;">Recommandations &amp; priorités managériales</h3><ul>${prioHtml}</ul>
             </div>`;
         }
 
-        // 6. Tableau détaillé des alertes (ou historique du centre pour Dossier Individuel)
+        const maxRows = (model.formInfo && model.formInfo.maxAlertsInTable) || 60;
         const listTable = model.type === 'DOSSIER_INDIVIDUEL' ? (model.historiqueCentre || []) : (model.alertesN || []);
         if (sec.tableauAlertes && listTable.length > 0) {
             const tableTitle = model.type === 'DOSSIER_INDIVIDUEL'
-                ? 'Historique des Alertes du Même Centre (Analyse de Récurrence)'
-                : `Registre Détaillé des Alertes de la Période (${listTable.length})`;
-            const rows = listTable.slice(0, 80).map((a) => `
+                ? 'Historique Multi-Années du Même Centre (Analyse de Récurrence)'
+                : `Registre Détaillé des Alertes de la Période (${Math.min(maxRows, listTable.length)} / ${listTable.length})`;
+            const rows = listTable.slice(0, maxRows).map((a) => `
                 <tr>
                     <td>${escapeHtml(formatDateFR(a.dateAlerte))}</td>
                     <td>${escapeHtml(a.regionConcernee || '')}</td>
@@ -631,22 +888,13 @@
             </div>`;
         }
 
-        // Cartouche Visa & Traçabilité officielle obligatoire
         const visaBlock = `
             <div class="visa-box">
                 <div class="visa-title">VISA DE VALIDATION HUMAINE &amp; TRAÇABILITÉ OFFICIELLE</div>
                 <table class="visa-table">
-                    <tr>
-                        <td><strong>Source de génération :</strong> Agent Contrôleur IA (AC) — Gestion Des Alertes (GA) V2</td>
-                        <td><strong>Périmètre :</strong> ${escapeHtml(model.perimetreLabel)}</td>
-                    </tr>
-                    <tr>
-                        <td><strong>Période &amp; comparatif :</strong> ${escapeHtml(model.periodeLabel)} vs ${escapeHtml(model.periodePrecedenteLabel)}</td>
-                        <td><strong>Validé par :</strong> ${escapeHtml(v.username)} (${escapeHtml(v.fonction)} — ${escapeHtml(v.region)})</td>
-                    </tr>
-                    <tr>
-                        <td colspan="2"><strong>Date &amp; heure de validation :</strong> ${escapeHtml(v.dateValidation || formatDateTimeFR(new Date()))} — Document relu, vérifié et approuvé avant diffusion.</td>
-                    </tr>
+                    <tr><td><strong>Source :</strong> Agent Contrôleur IA (AC) — GA V2</td><td><strong>Modèle &amp; Forme :</strong> ${escapeHtml(model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle')} / ${escapeHtml(model.formInfo ? model.formInfo.shortLabel : 'Standard')}</td></tr>
+                    <tr><td><strong>Périmètre :</strong> ${escapeHtml(model.perimetreLabel)}</td><td><strong>Validé par :</strong> ${escapeHtml(v.username)} (${escapeHtml(v.fonction)} — ${escapeHtml(v.region)})</td></tr>
+                    <tr><td colspan="2"><strong>Période comparée :</strong> ${escapeHtml(model.periodeLabel)} vs ${escapeHtml(model.periodePrecedenteLabel)} &nbsp;|&nbsp; <strong>Validé le :</strong> ${escapeHtml(v.dateValidation || formatDateTimeFR(new Date()))}</td></tr>
                 </table>
             </div>`;
 
@@ -660,26 +908,24 @@ ${wordXmlHead}
 <meta charset="UTF-8">
 <title>${escapeHtml(model.titre)}</title>
 <style>
-    @page { size: A4 portrait; margin: 16mm 14mm 16mm 14mm; }
+    @page { size: A4 portrait; margin: 16mm 14mm; }
     body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; color: #1E293B; font-size: 10.5pt; line-height: 1.45; margin: 0; padding: ${forWord ? '0' : '18px'}; background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .doc-banner { background: #1B365D; color: #FFFFFF; padding: 16px 20px; border-bottom: 4px solid #D4A017; margin-bottom: 16px; }
-    .doc-org { font-size: 8.5pt; font-weight: 700; letter-spacing: 0.7px; color: #F6E05E; text-transform: uppercase; margin-bottom: 4px; }
+    .doc-org { font-size: 8.5pt; font-weight: 700; letter-spacing: 0.6px; color: #F6E05E; text-transform: uppercase; margin-bottom: 4px; }
     .doc-title { font-size: 16pt; font-weight: 800; margin: 2px 0; color: #FFFFFF; }
     .doc-subtitle { font-size: 10pt; color: #E2E8F0; margin: 0; }
     .meta-bar { background: #F1F5F9; border: 1px solid #CBD5E1; padding: 8px 12px; font-size: 9.2pt; margin-bottom: 14px; }
     .doc-section { margin-bottom: 16px; page-break-inside: avoid; }
     h2 { font-size: 12pt; color: #1B365D; border-bottom: 2px solid #D4A017; padding-bottom: 3px; margin: 0 0 8px 0; }
-    h3 { font-size: 10.5pt; }
     .exec-box { background: #F8FAFC; border-left: 4px solid #1B365D; padding: 10px 14px; text-align: justify; }
     .doc-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 4px; }
     .doc-table th { background: #1B365D; color: #FFFFFF; padding: 6px 8px; text-align: left; border: 1px solid #1B365D; font-weight: 700; }
     .doc-table td { padding: 6px 8px; border: 1px solid #CBD5E1; vertical-align: top; }
     .doc-table tbody tr:nth-child(even) { background: #F8FAFC; }
     .doc-table-compact td, .doc-table-compact th { font-size: 8.5pt; padding: 4px 6px; }
-    ul { margin: 4px 0 6px 18px; padding: 0; }
-    li { margin-bottom: 4px; }
+    ul { margin: 4px 0 6px 18px; padding: 0; } li { margin-bottom: 4px; }
     .visa-box { margin-top: 18px; border: 2px solid #1B365D; background: #FFFBEB; padding: 10px 12px; page-break-inside: avoid; }
-    .visa-title { font-size: 9.5pt; font-weight: 800; color: #1B365D; border-bottom: 1px solid #D4A017; padding-bottom: 4px; margin-bottom: 6px; letter-spacing: 0.4px; }
+    .visa-title { font-size: 9.5pt; font-weight: 800; color: #1B365D; border-bottom: 1px solid #D4A017; padding-bottom: 4px; margin-bottom: 6px; }
     .visa-table { width: 100%; border-collapse: collapse; font-size: 9pt; }
     .visa-table td { padding: 3px 6px; border: none; }
 </style>
@@ -691,9 +937,9 @@ ${wordXmlHead}
         <div class="doc-subtitle">${escapeHtml(model.sousTitre)}</div>
     </div>
     <div class="meta-bar">
-        <strong>Type de livrable :</strong> ${escapeHtml(model.typeInfo.shortLabel)} &nbsp;|&nbsp;
-        <strong>Périmètre :</strong> ${escapeHtml(model.perimetreLabel)} &nbsp;|&nbsp;
-        <strong>Produit par :</strong> Agent Contrôleur IA (AC)
+        <strong>Modèle :</strong> ${escapeHtml(model.modelInfo ? model.modelInfo.label : 'Contrôle / Audit')} &nbsp;|&nbsp;
+        <strong>Forme :</strong> ${escapeHtml(model.formInfo ? model.formInfo.shortLabel : 'Détaillé')} &nbsp;|&nbsp;
+        <strong>Périmètre :</strong> ${escapeHtml(model.perimetreLabel)}
     </div>
     ${bodySections}
     ${visaBlock}
@@ -702,16 +948,11 @@ ${wordXmlHead}
     }
 
     // =========================================================================
-    // 5. EXPORTS NATIFS : WORD (.doc), PDF (A4) & POWERPOINT MODIFIABLE (.pptx)
+    // 7. EXPORTS NATIFS : WORD (.doc), PDF (A4) & POWERPOINT MODIFIABLE (.pptx)
     // =========================================================================
 
     function sanitizeFilename(name) {
-        return String(name || 'Rapport_AC_GA_V2')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/[^a-zA-Z0-9_-]+/g, '_')
-            .replace(/^_+|_+$/g, '')
-            .slice(0, 70);
+        return String(name || 'Rapport_AC_GA_V2').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 75);
     }
 
     function logExportAudit(model, format) {
@@ -722,7 +963,7 @@ ${wordXmlHead}
                     action: 'EXPORT_RAPPORT_AC',
                     type: 'EXPORT_RAPPORT_AC',
                     objet: model.titre || model.typeInfo.shortLabel,
-                    details: `Export ${format} validé — ${model.typeInfo.shortLabel} (${model.perimetreLabel} · ${model.periodeLabel})`,
+                    details: `Export ${format} validé (${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle'}) — ${model.perimetreLabel} · ${model.periodeLabel}`,
                     regionConcernee: (model.validateur && model.validateur.region) || 'SIEGE'
                 });
             }
@@ -735,12 +976,9 @@ ${wordXmlHead}
         const blob = new Blob([html], { type: 'application/msword;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        const stamp = toISO(new Date());
         a.href = url;
-        a.download = `${sanitizeFilename(model.titre)}_${stamp}.doc`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        a.download = `${sanitizeFilename(model.titre)}_${toISO(new Date())}.doc`;
+        document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1500);
         logExportAudit(model, 'WORD (.doc)');
         return { success: true, format: 'WORD', filename: a.download };
@@ -750,30 +988,17 @@ ${wordXmlHead}
         model.validateur.dateValidation = formatDateTimeFR(new Date());
         const html = buildInstitutionalHtml(model, false);
         const win = globalScope.open('', '_blank', 'width=980,height=780');
-        if (!win) {
-            return { success: false, message: "Autorisez l'ouverture des fenêtres pop-up pour générer le PDF." };
-        }
-        win.document.open();
-        win.document.write(html);
-        win.document.close();
-        win.focus();
-        setTimeout(() => {
-            try { win.print(); } catch (e) {}
-        }, 450);
+        if (!win) return { success: false, message: "Autorisez l'ouverture des fenêtres pop-up pour générer le PDF." };
+        win.document.open(); win.document.write(html); win.document.close(); win.focus();
+        setTimeout(() => { try { win.print(); } catch (e) {} }, 450);
         logExportAudit(model, 'PDF');
         return { success: true, format: 'PDF' };
     }
 
     function ensurePptxGenJS() {
         return new Promise((resolve, reject) => {
-            if (typeof globalScope.PptxGenJS === 'function') {
-                resolve(globalScope.PptxGenJS);
-                return;
-            }
-            if (typeof document === 'undefined') {
-                reject(new Error('PptxGenJS requiert un environnement navigateur.'));
-                return;
-            }
+            if (typeof globalScope.PptxGenJS === 'function') { resolve(globalScope.PptxGenJS); return; }
+            if (typeof document === 'undefined') { reject(new Error('PptxGenJS requiert un navigateur.')); return; }
             const existing = document.querySelector('script[data-ac-pptx="1"]');
             if (existing) {
                 existing.addEventListener('load', () => resolve(globalScope.PptxGenJS));
@@ -781,14 +1006,9 @@ ${wordXmlHead}
                 return;
             }
             const sc = document.createElement('script');
-            sc.src = PPTXGEN_CDN_URL;
-            sc.async = true;
-            sc.setAttribute('data-ac-pptx', '1');
-            sc.onload = () => {
-                if (typeof globalScope.PptxGenJS === 'function') resolve(globalScope.PptxGenJS);
-                else reject(new Error('PptxGenJS non disponible après chargement.'));
-            };
-            sc.onerror = () => reject(new Error('Échec de chargement de la bibliothèque PptxGenJS (vérifiez la connexion internet).'));
+            sc.src = PPTXGEN_CDN_URL; sc.async = true; sc.setAttribute('data-ac-pptx', '1');
+            sc.onload = () => (typeof globalScope.PptxGenJS === 'function' ? resolve(globalScope.PptxGenJS) : reject(new Error('PptxGenJS indisponible.')));
+            sc.onerror = () => reject(new Error('Échec de chargement PptxGenJS (vérifiez la connexion internet).'));
             document.head.appendChild(sc);
         });
     }
@@ -802,59 +1022,47 @@ ${wordXmlHead}
         pptx.company = 'Barid Al-Maghrib — Direction Contrôle Générale';
         pptx.title = model.titre;
 
-        const NAVY = '1B365D';
-        const GOLD = 'D4A017';
-        const LIGHT = 'F8FAFC';
-        const BORDER = 'CBD5E1';
-        const RED = '991B1B';
-        const DARK = '1E293B';
+        const NAVY = '1B365D', GOLD = 'D4A017', LIGHT = 'F8FAFC', BORDER = 'CBD5E1', RED = '991B1B', DARK = '1E293B';
 
         const addHeader = (slide, title, subtitle) => {
             slide.background = { color: 'FFFFFF' };
             slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.78, fill: { color: NAVY } });
             slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0.78, w: 10, h: 0.06, fill: { color: GOLD } });
             slide.addText(title, { x: 0.4, y: 0.1, w: 7.4, h: 0.38, fontSize: 16, bold: true, color: 'FFFFFF', fontFace: 'Calibri' });
-            if (subtitle) {
-                slide.addText(subtitle, { x: 0.4, y: 0.46, w: 7.4, h: 0.25, fontSize: 9.5, color: 'E2E8F0', fontFace: 'Calibri' });
-            }
+            if (subtitle) slide.addText(subtitle, { x: 0.4, y: 0.46, w: 7.4, h: 0.25, fontSize: 9.5, color: 'E2E8F0', fontFace: 'Calibri' });
             slide.addText('BARID AL-MAGHRIB · GA V2 · AC', { x: 7.8, y: 0.24, w: 1.9, h: 0.3, fontSize: 8.5, bold: true, color: 'F6E05E', align: 'right', fontFace: 'Calibri' });
-            slide.addText(`Validé par ${model.validateur.username} (${model.validateur.region}) · ${model.validateur.dateValidation}`, {
+            slide.addText(`Modèle : ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle'} · Validé par ${model.validateur.username} (${model.validateur.region}) · ${model.validateur.dateValidation}`, {
                 x: 0.4, y: 5.3, w: 9.2, h: 0.24, fontSize: 8, color: '64748B', fontFace: 'Calibri'
             });
         };
 
-        const s = model.synthese;
-        const k = s.kpi;
-        const c = s.comparatif;
-        const sec = model.sections;
+        const s = model.synthese, k = s.kpi, c = s.comparatif, sec = model.sections;
 
-        // SLIDE 1 : Couverture institutionnelle
+        // SLIDE 1 : Couverture
         const slide1 = pptx.addSlide();
         slide1.background = { color: NAVY };
         slide1.addShape(pptx.ShapeType.rect, { x: 0, y: 4.95, w: 10, h: 0.12, fill: { color: GOLD } });
-        slide1.addText('BARID AL-MAGHRIB — DIRECTION CONTRÔLE GÉNÉRALE\nDIVISION CONTRÔLE PERMANENT', {
-            x: 0.6, y: 0.55, w: 8.8, h: 0.65, fontSize: 11, bold: true, color: 'F6E05E', fontFace: 'Calibri'
+        slide1.addText((model.directionTemplate && model.directionTemplate.entete) || 'BARID AL-MAGHRIB — DIRECTION CONTRÔLE GÉNÉRALE\nDIVISION CONTRÔLE PERMANENT', {
+            x: 0.6, y: 0.5, w: 8.8, h: 0.65, fontSize: 11, bold: true, color: 'F6E05E', fontFace: 'Calibri'
         });
-        slide1.addText(model.titre, {
-            x: 0.6, y: 1.45, w: 8.8, h: 1.35, fontSize: 26, bold: true, color: 'FFFFFF', fontFace: 'Calibri', valign: 'middle'
-        });
-        slide1.addText(model.sousTitre, {
-            x: 0.6, y: 2.95, w: 8.8, h: 0.55, fontSize: 13.5, color: 'E2E8F0', fontFace: 'Calibri'
-        });
-        slide1.addShape(pptx.ShapeType.roundRect, { x: 0.6, y: 3.75, w: 8.8, h: 0.9, fill: { color: '24467A' }, line: { color: GOLD, pt: 1 } });
+        slide1.addText(model.titre, { x: 0.6, y: 1.35, w: 8.8, h: 1.35, fontSize: 25, bold: true, color: 'FFFFFF', fontFace: 'Calibri', valign: 'middle' });
+        slide1.addText(model.sousTitre, { x: 0.6, y: 2.85, w: 8.8, h: 0.55, fontSize: 13, color: 'E2E8F0', fontFace: 'Calibri' });
+        slide1.addShape(pptx.ShapeType.roundRect, { x: 0.6, y: 3.65, w: 8.8, h: 0.95, fill: { color: '24467A' }, line: { color: GOLD, pt: 1 } });
         slide1.addText(
-            `Périmètre : ${model.perimetreLabel}\nProduit avec Agent Contrôleur IA (AC) · Validé par : ${model.validateur.username} (${model.validateur.fonction}) le ${model.validateur.dateValidation}`,
-            { x: 0.8, y: 3.85, w: 8.4, h: 0.7, fontSize: 10.5, color: 'FFFFFF', fontFace: 'Calibri' }
+            `Modèle : ${model.modelInfo ? model.modelInfo.label : 'Contrôle'} · Forme : ${model.formInfo ? model.formInfo.shortLabel : 'Standard'}\n` +
+            `Périmètre : ${model.perimetreLabel}${model.directionTemplate ? ` · Trame Direction : ${model.directionTemplate.nom}` : ''}\n` +
+            `Validé par : ${model.validateur.username} (${model.validateur.fonction}) le ${model.validateur.dateValidation}`,
+            { x: 0.8, y: 3.74, w: 8.4, h: 0.78, fontSize: 10, color: 'FFFFFF', fontFace: 'Calibri' }
         );
 
-        // SLIDE 2 : Synthèse Exécutive & KPIs Clés
+        // SLIDE 2 : Synthèse Exécutive & KPIs
         const slide2 = pptx.addSlide();
-        addHeader(slide2, 'Synthèse Exécutive & Indicateurs Clés', `${model.perimetreLabel} · ${model.periodeLabel}`);
+        addHeader(slide2, `Synthèse Exécutive — ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle'}`, `${model.perimetreLabel} · ${model.periodeLabel}`);
         const cards = [
             { label: 'TOTAL ALERTES', val: String(k.total), sub: c ? c.volume.formatted : model.periodeLabel, color: NAVY },
             { label: 'CRITIQUES', val: String(k.parRisque.CRITIQUE), sub: `${k.critiquesOuvertes} ouverte(s)`, color: RED },
             { label: 'TAUX DE CLÔTURE', val: `${k.tauxCloture} %`, sub: c ? c.tauxCloture.formatted : `${k.parEtat.CLOTUREE} clôturée(s)`, color: '166534' },
-            { label: 'SANS AVIS', val: String(k.sansAvis), sub: `Couverture : ${k.couvertureParc} %`, color: 'B45309' }
+            { label: 'SANS AVIS CHEF', val: String(k.sansAvis), sub: `Couverture : ${k.couvertureParc} %`, color: 'B45309' }
         ];
         cards.forEach((cd, idx) => {
             const x = 0.4 + idx * 2.35;
@@ -865,10 +1073,10 @@ ${wordXmlHead}
             slide2.addText(cd.sub, { x: x + 0.1, y: 1.94, w: 2.0, h: 0.28, fontSize: 8.5, color: '334155', align: 'center' });
         });
         slide2.addShape(pptx.ShapeType.rect, { x: 0.4, y: 2.55, w: 9.2, h: 2.45, fill: { color: LIGHT }, line: { color: NAVY, pt: 1 } });
-        slide2.addText('SYNTHÈSE EXÉCUTIVE VALIDÉE', { x: 0.6, y: 2.68, w: 8.8, h: 0.3, fontSize: 11, bold: true, color: NAVY });
-        slide2.addText(s.syntheseExecutive, { x: 0.6, y: 3.02, w: 8.8, h: 1.85, fontSize: 11.5, color: DARK, valign: 'top', breakLine: true });
+        slide2.addText('SYNTHÈSE VALIDÉE', { x: 0.6, y: 2.68, w: 8.8, h: 0.3, fontSize: 11, bold: true, color: NAVY });
+        slide2.addText(s.syntheseExecutive, { x: 0.6, y: 3.02, w: 8.8, h: 1.85, fontSize: 11.2, color: DARK, valign: 'top', breakLine: true });
 
-        // SLIDE 3 : Comparatif N vs N-1 (si rapport périodique et section cochée)
+        // SLIDE 3 : Comparatif N vs N-1
         if (sec.kpiComparatif && model.type !== 'DOSSIER_INDIVIDUEL') {
             const slide3 = pptx.addSlide();
             addHeader(slide3, 'Comparaison Automatique N vs N-1', `${model.periodeLabel} vs ${model.periodePrecedenteLabel}`);
@@ -880,17 +1088,17 @@ ${wordXmlHead}
                     { text: model.periodePrecedenteLabel, options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } },
                     { text: 'Évolution', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } }
                 ],
-                ['Volume total d\'alertes', String(k.total), prev ? String(prev.total) : '—', c ? c.volume.formatted : '—'],
+                ["Volume total d'alertes", String(k.total), prev ? String(prev.total) : '—', c ? c.volume.formatted : '—'],
                 ['Alertes Critiques', String(k.parRisque.CRITIQUE), prev ? String(prev.parRisque.CRITIQUE) : '—', c ? c.critiques.formatted : '—'],
                 ['Alertes Clôturées', String(k.parEtat.CLOTUREE), prev ? String(prev.parEtat.CLOTUREE) : '—', c ? c.cloturees.formatted : '—'],
                 ['Taux de clôture (%)', `${k.tauxCloture} %`, prev ? `${prev.tauxCloture} %` : '—', c ? c.tauxCloture.formatted : '—'],
-                ['Alertes sans avis responsable', String(k.sansAvis), prev ? String(prev.sansAvis) : '—', c ? c.sansAvis.formatted : '—'],
+                ['Sans avis chef de centre', String(k.sansAvis), prev ? String(prev.sansAvis) : '—', c ? c.sansAvis.formatted : '—'],
                 ['Centres contrôlés (/140)', `${k.centresUniques} (${k.couvertureParc} %)`, prev ? `${prev.centresUniques} (${prev.couvertureParc} %)` : '—', prev ? `${k.centresUniques - prev.centresUniques >= 0 ? '+' : ''}${k.centresUniques - prev.centresUniques}` : '—']
             ];
-            slide3.addTable(tableRows, { x: 0.4, y: 1.15, w: 9.2, rowH: 0.5, fontSize: 10.5, border: { pt: 1, color: BORDER }, align: 'left' });
+            slide3.addTable(tableRows, { x: 0.4, y: 1.15, w: 9.2, rowH: 0.5, fontSize: 10.5, border: { pt: 1, color: BORDER } });
         }
 
-        // SLIDE 4 : Matrice État x Risque (si cochée)
+        // SLIDE 4 : Matrice État × Risque
         if (sec.matrice && model.type !== 'DOSSIER_INDIVIDUEL') {
             const slide4 = pptx.addSlide();
             addHeader(slide4, 'Matrice Croisée État × Niveau de Risque', model.perimetreLabel);
@@ -911,93 +1119,65 @@ ${wordXmlHead}
             slide4.addTable(matRows, { x: 0.4, y: 1.25, w: 9.2, rowH: 0.65, fontSize: 12, border: { pt: 1, color: BORDER }, align: 'center' });
         }
 
-        // SLIDE 5 : Causes Racines & Top Entités (avec graphique natif modifiable!)
+        // SLIDE 5 : Causes Racines & Top Entités
         if ((sec.domaines || sec.topZones) && model.type !== 'DOSSIER_INDIVIDUEL' && (k.topDomaines.length > 0 || k.topCentres.length > 0)) {
             const slide5 = pptx.addSlide();
-            addHeader(slide5, 'Causes Racines & Top Entités Exposées', model.perimetreLabel);
+            addHeader(slide5, 'Processus Exposés & Top Entités', model.perimetreLabel);
             if (sec.domaines && k.topDomaines.length > 0) {
                 const topD = k.topDomaines.slice(0, 6);
-                slide5.addChart(pptx.ChartType.bar, [
-                    { name: 'Alertes', labels: topD.map((d) => d.domaine.slice(0, 26)), values: topD.map((d) => d.total) }
-                ], {
-                    x: 0.4, y: 1.1, w: 4.6, h: 3.9, barDir: 'bar',
-                    chartColors: [NAVY], showLegend: false, title: 'Répartition par domaine métier', showTitle: true
+                slide5.addChart(pptx.ChartType.bar, [{ name: 'Alertes', labels: topD.map((d) => d.domaine.slice(0, 26)), values: topD.map((d) => d.total) }], {
+                    x: 0.4, y: 1.1, w: 4.6, h: 3.9, barDir: 'bar', chartColors: [NAVY], showLegend: false, title: 'Répartition par processus métier', showTitle: true
                 });
             }
             if (sec.topZones && k.topCentres.length > 0) {
-                const rows = [
-                    [
-                        { text: 'Centre', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
-                        { text: 'Total', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } },
-                        { text: 'Crit.', options: { bold: true, fill: RED, color: 'FFFFFF', align: 'center' } }
-                    ]
-                ];
-                k.topCentres.slice(0, 7).forEach((ct) => {
-                    rows.push([ct.centre.slice(0, 30), String(ct.total), String(ct.critiques)]);
-                });
+                const rows = [[{ text: 'Centre', options: { bold: true, fill: NAVY, color: 'FFFFFF' } }, { text: 'Total', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } }, { text: 'Crit.', options: { bold: true, fill: RED, color: 'FFFFFF', align: 'center' } }]];
+                k.topCentres.slice(0, 7).forEach((ct) => rows.push([ct.centre.slice(0, 30), String(ct.total), String(ct.critiques)]));
                 slide5.addTable(rows, { x: 5.2, y: 1.15, w: 4.4, rowH: 0.45, fontSize: 9.5, border: { pt: 1, color: BORDER } });
             }
         }
 
-        // SLIDE 6 : Points de vigilance & Plan d'action (si cochée)
+        // SLIDE 6 : Vigilance & Plan d'Action
         if (sec.recommandations) {
             const slide6 = pptx.addSlide();
             addHeader(slide6, "Points de Vigilance & Plan d'Action Recommandé", model.perimetreLabel);
             slide6.addShape(pptx.ShapeType.rect, { x: 0.4, y: 1.1, w: 4.45, h: 3.95, fill: { color: 'FEF2F2' }, line: { color: RED, pt: 1 } });
             slide6.addText('POINTS DE VIGILANCE', { x: 0.55, y: 1.22, w: 4.15, h: 0.3, fontSize: 11, bold: true, color: RED });
-            slide6.addText((s.pointsVigilance || []).map((t) => `• ${t}`).join('\n\n'), {
-                x: 0.55, y: 1.6, w: 4.15, h: 3.3, fontSize: 10, color: DARK, valign: 'top'
-            });
+            slide6.addText((s.pointsVigilance || []).map((t) => `• ${t}`).join('\n\n'), { x: 0.55, y: 1.6, w: 4.15, h: 3.3, fontSize: 10, color: DARK, valign: 'top' });
 
             slide6.addShape(pptx.ShapeType.rect, { x: 5.1, y: 1.1, w: 4.5, h: 3.95, fill: { color: LIGHT }, line: { color: NAVY, pt: 1 } });
             slide6.addText('RECOMMANDATIONS & PRIORITÉS', { x: 5.25, y: 1.22, w: 4.2, h: 0.3, fontSize: 11, bold: true, color: NAVY });
-            slide6.addText((s.prioritesManageriales || []).map((t) => `• ${t}`).join('\n\n'), {
-                x: 5.25, y: 1.6, w: 4.2, h: 3.3, fontSize: 10, color: DARK, valign: 'top'
-            });
+            slide6.addText((s.prioritesManageriales || []).map((t) => `• ${t}`).join('\n\n'), { x: 5.25, y: 1.6, w: 4.2, h: 3.3, fontSize: 10, color: DARK, valign: 'top' });
         }
 
-        // SLIDE 7 (mode STANDARD / COMPLET ou DOSSIER_INDIVIDUEL) : Focus Alertes Prioritaires
+        // SLIDE 7 : Alertes Prioritaires
         if (sec.tableauAlertes && model.modePpt !== 'FLASH' && (model.alertesN || []).length > 0) {
             const slide7 = pptx.addSlide();
-            addHeader(slide7, 'Focus Alertes Prioritaires de la Période', `${Math.min(8, model.alertesN.length)} alerte(s) affichée(s) sur ${model.alertesN.length}`);
-            const sorted = model.alertesN.slice().sort((a, b) => {
-                const rank = { CRITIQUE: 4, ELEVE: 3, MOYEN: 2, FAIBLE: 1 };
-                return (rank[b.niveauRisque] || 0) - (rank[a.niveauRisque] || 0);
-            }).slice(0, 8);
-            const rows = [
-                [
-                    { text: 'Date', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
-                    { text: 'Centre', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
-                    { text: 'Objet', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
-                    { text: 'Risque', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } },
-                    { text: 'État', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } }
-                ]
-            ];
-            sorted.forEach((a) => {
-                rows.push([
-                    formatDateFR(a.dateAlerte),
-                    String(a.centreConcerne || '').slice(0, 22),
-                    String(a.objet || '').slice(0, 48),
-                    RISQUE_LABELS[a.niveauRisque] || a.niveauRisque || '',
-                    ETAT_LABELS[a.etatAlerte] || a.etatAlerte || ''
-                ]);
-            });
+            addHeader(slide7, 'Focus Alertes Prioritaires', `${Math.min(8, model.alertesN.length)} alerte(s) sur ${model.alertesN.length}`);
+            const sorted = model.alertesN.slice().sort((a, b) => ({ CRITIQUE: 4, ELEVE: 3, MOYEN: 2, FAIBLE: 1 }[b.niveauRisque] || 0) - ({ CRITIQUE: 4, ELEVE: 3, MOYEN: 2, FAIBLE: 1 }[a.niveauRisque] || 0)).slice(0, 8);
+            const rows = [[
+                { text: 'Date', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
+                { text: 'Centre', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
+                { text: 'Objet', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
+                { text: 'Risque', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } },
+                { text: 'État', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } }
+            ]];
+            sorted.forEach((a) => rows.push([formatDateFR(a.dateAlerte), String(a.centreConcerne || '').slice(0, 22), String(a.objet || '').slice(0, 46), RISQUE_LABELS[a.niveauRisque] || '', ETAT_LABELS[a.etatAlerte] || '']));
             slide7.addTable(rows, { x: 0.4, y: 1.1, w: 9.2, rowH: 0.44, fontSize: 9, border: { pt: 1, color: BORDER } });
         }
 
-        // SLIDE FINALE : Visa & Gouvernance
+        // SLIDE FINALE : Visa & Traçabilité
         const slideLast = pptx.addSlide();
         addHeader(slideLast, 'Visa de Validation & Traçabilité', 'Gouvernance Humaine Souveraine — Barid Al-Maghrib');
         slideLast.addShape(pptx.ShapeType.roundRect, { x: 0.8, y: 1.35, w: 8.4, h: 3.2, fill: { color: 'FFFBEB' }, line: { color: GOLD, pt: 2 } });
         slideLast.addText(
             `VISA OFFICIEL DE VALIDATION\n\n` +
             `• Source : Agent Contrôleur IA (AC) — Gestion Des Alertes (GA) V2\n` +
-            `• Livrable : ${model.typeInfo.shortLabel}\n` +
+            `• Modèle & Forme : ${model.modelInfo ? model.modelInfo.label : 'Contrôle'} (${model.formInfo ? model.formInfo.shortLabel : 'Standard'})\n` +
             `• Périmètre : ${model.perimetreLabel}\n` +
             `• Période comparée : ${model.periodeLabel} vs ${model.periodePrecedenteLabel}\n` +
             `• Validateur : ${model.validateur.username} (${model.validateur.fonction} — ${model.validateur.region})\n` +
             `• Date et heure de validation : ${model.validateur.dateValidation}`,
-            { x: 1.1, y: 1.55, w: 7.8, h: 2.8, fontSize: 12, color: NAVY, fontFace: 'Calibri', valign: 'middle' }
+            { x: 1.1, y: 1.55, w: 7.8, h: 2.8, fontSize: 11.5, color: NAVY, fontFace: 'Calibri', valign: 'middle' }
         );
 
         const filename = `${sanitizeFilename(model.titre)}_${toISO(new Date())}.pptx`;
@@ -1007,24 +1187,22 @@ ${wordXmlHead}
     }
 
     // =========================================================================
-    // 6. ATELIER MODAL INTERACTIF (4 ÉTAPES + PRÉVISUALISATION & VISA OBLIGATOIRE)
+    // 8. ATELIER MODAL INTERACTIF (CHOIX MODÈLE, IMPORT DIRECTION, PRÉVISUALISATION & VISA)
     // =========================================================================
 
     function ouvrirStudioRapports(options) {
         if (typeof document === 'undefined') return;
         const IA = globalScope.AgentControleurIA;
-        if (!IA) {
-            alert('Module AgentControleurIA non chargé.');
-            return;
-        }
+        if (!IA) { alert('Module AgentControleurIA non chargé.'); return; }
 
         const opts = options || {};
         const user = opts.user || getCurrentUserSafe() || { username: 'utilisateur', fonction: 'Contrôleur Permanent', region: 'SIEGE', role: 'CONTROLEUR' };
         const isSiege = isSiegeUserSafe(user);
         const allAlerts = chargerAlertesDisponibles(opts.alertes);
         const initialType = opts.type && REPORT_TYPES[opts.type] ? opts.type : (opts.fiche ? 'DOSSIER_INDIVIDUEL' : 'MENSUEL');
+        const initialModel = opts.modeleRapport && REPORT_MODELS[opts.modeleRapport] ? opts.modeleRapport : (opts.fiche ? 'INCIDENT_ENQUETE' : 'CONTROLE_AUDIT');
+        const initialForm = opts.formeRapport && REPORT_FORMS[opts.formeRapport] ? opts.formeRapport : 'DETAILLE';
 
-        // Supprimer un modal existant si déjà ouvert
         const prev = document.getElementById('ac-studio-overlay');
         if (prev) prev.remove();
 
@@ -1032,13 +1210,13 @@ ${wordXmlHead}
         const nowYear = new Date().getFullYear();
         const nowMonth = new Date().getMonth() + 1;
         const regionKeys = Object.keys(IA.CENTRES_PAR_REGION).filter((r) => r !== 'SIEGE');
+        let activeDirectionTpl = getSavedDirectionTemplate();
 
         const overlay = document.createElement('div');
         overlay.id = 'ac-studio-overlay';
         overlay.className = 'ac-modal-overlay';
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
-        overlay.setAttribute('aria-label', 'Centre de Rapports et Présentations Agent Contrôleur IA');
 
         overlay.innerHTML = `
         <div class="ac-studio-modal">
@@ -1047,25 +1225,39 @@ ${wordXmlHead}
                     <img src="${escapeHtml(IA.IDENTITY.avatarPath)}" alt="Agent Contrôleur IA" class="ac-avatar-sm">
                     <div>
                         <div class="ac-studio-title">Centre de Rapports &amp; Présentations — Agent Contrôleur IA (AC)</div>
-                        <div class="ac-studio-sub">Word (.doc) · PDF · PowerPoint modifiable (.pptx) · Comparatifs N vs N-1 · Validation obligatoire</div>
+                        <div class="ac-studio-sub">7 Modèles professionnels · Import / Téléchargement modèles Direction · Word · PDF · PowerPoint modifiable (.pptx)</div>
                     </div>
                 </div>
                 <button type="button" class="ac-btn-close" id="ac-studio-close" title="Fermer">✕</button>
             </div>
 
             <div class="ac-stepper">
-                <div class="ac-step active" data-step="1"><span>1</span> Sélection du besoin</div>
+                <div class="ac-step active" data-step="1"><span>1</span> Modèle &amp; Périmètre</div>
                 <div class="ac-step" data-step="2"><span>2</span> Compilation &amp; N vs N-1</div>
-                <div class="ac-step" data-step="3"><span>3</span> Prévisualisation &amp; Édition libre</div>
-                <div class="ac-step" data-step="4"><span>4</span> Visa &amp; Génération finale</div>
+                <div class="ac-step" data-step="3"><span>3</span> Prévisualisation &amp; Édition</div>
+                <div class="ac-step" data-step="4"><span>4</span> Visa &amp; Export</div>
             </div>
 
             <div class="ac-studio-body">
-                <!-- PANNEAU CONFIGURATION (ÉTAPE 1) -->
                 <div id="ac-studio-step1">
                     <div class="ac-form-grid">
                         <div class="ac-field">
-                            <label for="ac-rep-type">Type de livrable</label>
+                            <label for="ac-rep-modele">Modèle de rapport professionnel (Objectif)</label>
+                            <select id="ac-rep-modele" class="ac-input">
+                                ${Object.values(REPORT_MODELS).map((m) => `<option value="${m.id}" ${m.id === initialModel ? 'selected' : ''}>${escapeHtml(m.label)}</option>`).join('')}
+                            </select>
+                            <small id="ac-rep-modele-hint" class="ac-hint"></small>
+                        </div>
+
+                        <div class="ac-field">
+                            <label for="ac-rep-forme">Forme &amp; Destinataire</label>
+                            <select id="ac-rep-forme" class="ac-input">
+                                ${Object.values(REPORT_FORMS).map((f) => `<option value="${f.id}" ${f.id === initialForm ? 'selected' : ''}>${escapeHtml(f.label)}</option>`).join('')}
+                            </select>
+                        </div>
+
+                        <div class="ac-field">
+                            <label for="ac-rep-type">Périodicité / Type de livrable</label>
                             <select id="ac-rep-type" class="ac-input">
                                 ${Object.values(REPORT_TYPES).map((t) => `<option value="${t.id}" ${t.id === initialType ? 'selected' : ''}>${escapeHtml(t.label)}</option>`).join('')}
                             </select>
@@ -1133,13 +1325,34 @@ ${wordXmlHead}
                             </div>
                         </div>
 
-                        <div class="ac-field" id="ac-rep-ppt-mode-wrap">
-                            <label for="ac-rep-ppt-mode">Format de présentation PowerPoint (.pptx)</label>
+                        <div class="ac-field">
+                            <label for="ac-rep-ppt-mode">Format PowerPoint (.pptx)</label>
                             <select id="ac-rep-ppt-mode" class="ac-input">
                                 <option value="FLASH">Flash (4–5 slides synthétiques)</option>
                                 <option value="STANDARD" selected>Standard (6–8 slides comité)</option>
                                 <option value="COMPLET">Complet (8–12 slides direction)</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <!-- ESPACE MODÈLE TYPE DIRECTION (TÉLÉCHARGER VIERGE OU IMPORTER MODÈLE DIRECTION) -->
+                    <div class="ac-edit-block" style="margin-top:10px;background:#EFF6FF;border-color:#93C5FD;">
+                        <div style="font-size:0.84rem;font-weight:800;color:#1B365D;margin-bottom:6px;">
+                            Modèles Types de la Direction (Word / PDF / PowerPoint)
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
+                            <span style="font-size:0.78rem;font-weight:700;color:#334155;">Télécharger la trame vierge du modèle choisi :</span>
+                            <button type="button" class="ac-btn ac-btn-word" id="ac-dl-tpl-word" style="padding:5px 10px;font-size:0.76rem;">⬇ Modèle Word (.doc)</button>
+                            <button type="button" class="ac-btn ac-btn-pdf" id="ac-dl-tpl-pdf" style="padding:5px 10px;font-size:0.76rem;">⬇ Modèle PDF</button>
+                            <button type="button" class="ac-btn ac-btn-ppt" id="ac-dl-tpl-ppt" style="padding:5px 10px;font-size:0.76rem;">⬇ Modèle PowerPoint (.pptx)</button>
+                        </div>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px dashed #93C5FD;padding-top:8px;">
+                            <label style="font-size:0.78rem;font-weight:700;color:#1B365D;">Importer un modèle officiel fourni par votre Direction (.docx, .doc, .html, .txt) :</label>
+                            <input type="file" id="ac-upload-dir-tpl" accept=".docx,.doc,.html,.htm,.txt,.md,.json" style="font-size:0.78rem;">
+                            <button type="button" class="ac-btn ac-btn-ghost" id="ac-clear-dir-tpl" style="padding:4px 9px;font-size:0.74rem;display:${activeDirectionTpl ? '' : 'none'};">Retirer le modèle importé</button>
+                        </div>
+                        <div id="ac-dir-tpl-status" class="ac-hint" style="margin-top:5px;font-weight:700;color:#1B365D;">
+                            ${activeDirectionTpl ? `✓ Modèle Direction actif : ${escapeHtml(activeDirectionTpl.nom)} (${(activeDirectionTpl.sections || []).length} rubriques détectées)` : 'Aucun modèle Direction personnalisé importé (la trame Barid Al-Maghrib du modèle choisi sera utilisée).'}
                         </div>
                     </div>
 
@@ -1150,10 +1363,10 @@ ${wordXmlHead}
                     </div>
                 </div>
 
-                <!-- PANNEAU PRÉVISUALISATION, ÉDITION LIBRE & VISA (ÉTAPES 3 & 4) -->
+                <!-- ÉTAPES 3 & 4 : PRÉVISUALISATION, ÉDITION LIBRE & VISA -->
                 <div id="ac-studio-preview" style="display:none;">
                     <div class="ac-preview-toolbar">
-                        <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-back-step1">← Modifier les paramètres</button>
+                        <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-back-step1">← Modifier modèle / paramètres</button>
                         <span class="ac-badge-info" id="ac-preview-meta-pill"></span>
                     </div>
 
@@ -1165,7 +1378,7 @@ ${wordXmlHead}
                             <input type="text" id="ac-edit-titre" class="ac-input">
                         </div>
                         <div class="ac-field">
-                            <label for="ac-edit-synthese">Synthèse exécutive rédigée par AC (modifiable librement)</label>
+                            <label for="ac-edit-synthese">Synthèse rédigée par AC selon le modèle choisi (modifiable librement)</label>
                             <textarea id="ac-edit-synthese" class="ac-textarea" rows="4"></textarea>
                         </div>
                         <div class="ac-form-grid">
@@ -1181,10 +1394,10 @@ ${wordXmlHead}
                     </div>
 
                     <div class="ac-sections-check">
-                        <strong>Sections &amp; tableaux à inclure dans l'export :</strong>
+                        <strong>Sections à inclure :</strong>
                         <label><input type="checkbox" id="ac-sec-kpi" checked> KPIs &amp; Comparatifs N vs N-1</label>
                         <label><input type="checkbox" id="ac-sec-matrice" checked> Matrice État × Risque</label>
-                        <label><input type="checkbox" id="ac-sec-domaines" checked> Causes racines (Domaines)</label>
+                        <label><input type="checkbox" id="ac-sec-domaines" checked> Causes racines (Processus)</label>
                         <label><input type="checkbox" id="ac-sec-top" checked> Top entités exposées</label>
                         <label><input type="checkbox" id="ac-sec-recos" checked> Vigilance &amp; Plan d'action</label>
                         <label><input type="checkbox" id="ac-sec-table" checked> Tableau détaillé des alertes</label>
@@ -1209,6 +1422,9 @@ ${wordXmlHead}
 
         document.body.appendChild(overlay);
 
+        const elModele = overlay.querySelector('#ac-rep-modele');
+        const elModeleHint = overlay.querySelector('#ac-rep-modele-hint');
+        const elForme = overlay.querySelector('#ac-rep-forme');
         const elType = overlay.querySelector('#ac-rep-type');
         const elHint = overlay.querySelector('#ac-rep-type-hint');
         const elNiveau = overlay.querySelector('#ac-rep-niveau');
@@ -1216,12 +1432,9 @@ ${wordXmlHead}
         const elRegion = overlay.querySelector('#ac-rep-region');
         const elCentreWrap = overlay.querySelector('#ac-rep-centre-wrap');
         const elCentre = overlay.querySelector('#ac-rep-centre');
-        const elDateRefWrap = overlay.querySelector('#ac-rep-date-ref-wrap');
-        const elMoisWrap = overlay.querySelector('#ac-rep-mois-wrap');
-        const elTrimWrap = overlay.querySelector('#ac-rep-trim-wrap');
-        const elSemWrap = overlay.querySelector('#ac-rep-sem-wrap');
-        const elAnneeWrap = overlay.querySelector('#ac-rep-annee-wrap');
-        const elCustomWrap = overlay.querySelector('#ac-rep-custom-wrap');
+        const elPptMode = overlay.querySelector('#ac-rep-ppt-mode');
+        const elDirStatus = overlay.querySelector('#ac-dir-tpl-status');
+        const btnClearTpl = overlay.querySelector('#ac-clear-dir-tpl');
         const step1Div = overlay.querySelector('#ac-studio-step1');
         const previewDiv = overlay.querySelector('#ac-studio-preview');
         const visaCheck = overlay.querySelector('#ac-visa-confirm');
@@ -1247,6 +1460,11 @@ ${wordXmlHead}
         }
 
         function syncVisibility() {
+            const mInfo = REPORT_MODELS[elModele.value];
+            elModeleHint.textContent = mInfo ? mInfo.objectif : '';
+            const fInfo = REPORT_FORMS[elForme.value];
+            if (fInfo && elPptMode) elPptMode.value = fInfo.defaultPpt;
+
             const t = elType.value;
             const info = REPORT_TYPES[t];
             elHint.textContent = info ? `${info.comparaisonDesc} — ${info.usage}` : '';
@@ -1256,27 +1474,62 @@ ${wordXmlHead}
             elCentreWrap.style.display = niv === 'CENTRE' ? '' : 'none';
             if (niv === 'CENTRE') populateCentres();
 
-            elDateRefWrap.style.display = (t === 'JOURNALIER' || t === 'HEBDOMADAIRE') ? '' : 'none';
-            elMoisWrap.style.display = (t === 'MENSUEL') ? '' : 'none';
-            elTrimWrap.style.display = (t === 'TRIMESTRIEL') ? '' : 'none';
-            elSemWrap.style.display = (t === 'SEMESTRIEL') ? '' : 'none';
-            elAnneeWrap.style.display = (t === 'MENSUEL' || t === 'TRIMESTRIEL' || t === 'SEMESTRIEL' || t === 'ANNUEL') ? '' : 'none';
-            elCustomWrap.style.display = (t === 'PERSONNALISE' || t === 'PRESENTATION_COMITE') ? '' : 'none';
+            overlay.querySelector('#ac-rep-date-ref-wrap').style.display = (t === 'JOURNALIER' || t === 'HEBDOMADAIRE') ? '' : 'none';
+            overlay.querySelector('#ac-rep-mois-wrap').style.display = (t === 'MENSUEL') ? '' : 'none';
+            overlay.querySelector('#ac-rep-trim-wrap').style.display = (t === 'TRIMESTRIEL') ? '' : 'none';
+            overlay.querySelector('#ac-rep-sem-wrap').style.display = (t === 'SEMESTRIEL') ? '' : 'none';
+            overlay.querySelector('#ac-rep-annee-wrap').style.display = (t === 'MENSUEL' || t === 'TRIMESTRIEL' || t === 'SEMESTRIEL' || t === 'ANNUEL') ? '' : 'none';
+            overlay.querySelector('#ac-rep-custom-wrap').style.display = (t === 'PERSONNALISE' || t === 'PRESENTATION_COMITE') ? '' : 'none';
         }
 
+        elModele.addEventListener('change', syncVisibility);
+        elForme.addEventListener('change', syncVisibility);
         elType.addEventListener('change', syncVisibility);
         elNiveau.addEventListener('change', syncVisibility);
         elRegion.addEventListener('change', populateCentres);
         syncVisibility();
 
+        // Télécharger modèle vierge (Word / PDF / PPTX)
+        overlay.querySelector('#ac-dl-tpl-word').addEventListener('click', () => telechargerModeleType('WORD', elModele.value, elForme.value));
+        overlay.querySelector('#ac-dl-tpl-pdf').addEventListener('click', () => telechargerModeleType('PDF', elModele.value, elForme.value));
+        overlay.querySelector('#ac-dl-tpl-ppt').addEventListener('click', async () => {
+            elDirStatus.textContent = 'Génération du modèle type PowerPoint (.pptx)...';
+            try {
+                const r = await telechargerModeleType('PPTX', elModele.value, elForme.value);
+                elDirStatus.textContent = r.success ? `✓ Modèle type PowerPoint téléchargé : ${r.filename}` : 'Erreur génération modèle PPTX.';
+            } catch (err) {
+                elDirStatus.textContent = `Erreur : ${err.message}`;
+            }
+        });
+
+        // Importer modèle officiel de la Direction
+        overlay.querySelector('#ac-upload-dir-tpl').addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            elDirStatus.textContent = `Lecture du modèle Direction « ${file.name} » en cours...`;
+            try {
+                activeDirectionTpl = await importerModeleDirection(file);
+                elDirStatus.textContent = `✓ Modèle Direction importé & activé : ${activeDirectionTpl.nom} (${(activeDirectionTpl.sections || []).length} rubriques détectées)`;
+                btnClearTpl.style.display = '';
+            } catch (err) {
+                elDirStatus.textContent = `⚠ Impossible de lire le modèle : ${err.message}`;
+            }
+        });
+
+        btnClearTpl.addEventListener('click', () => {
+            activeDirectionTpl = null;
+            saveDirectionTemplate(null);
+            btnClearTpl.style.display = 'none';
+            overlay.querySelector('#ac-upload-dir-tpl').value = '';
+            elDirStatus.textContent = 'Modèle personnalisé retiré (trame Barid Al-Maghrib par défaut active).';
+        });
+
         function applyEditsToModel() {
             if (!compiledModel) return;
             compiledModel.titre = overlay.querySelector('#ac-edit-titre').value.trim() || compiledModel.titre;
             compiledModel.synthese.syntheseExecutive = overlay.querySelector('#ac-edit-synthese').value.trim();
-            compiledModel.synthese.pointsVigilance = overlay.querySelector('#ac-edit-vigilance').value
-                .split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-            compiledModel.synthese.prioritesManageriales = overlay.querySelector('#ac-edit-recos').value
-                .split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+            compiledModel.synthese.pointsVigilance = overlay.querySelector('#ac-edit-vigilance').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+            compiledModel.synthese.prioritesManageriales = overlay.querySelector('#ac-edit-recos').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
             compiledModel.sections = {
                 kpiComparatif: overlay.querySelector('#ac-sec-kpi').checked,
                 matrice: overlay.querySelector('#ac-sec-matrice').checked,
@@ -1290,6 +1543,9 @@ ${wordXmlHead}
         overlay.querySelector('#ac-btn-compile').addEventListener('click', () => {
             compiledModel = compilerLivrable({
                 type: elType.value,
+                modeleRapport: elModele.value,
+                formeRapport: elForme.value,
+                directionTemplate: activeDirectionTpl,
                 niveau: elNiveau.value,
                 region: elRegion.value,
                 centre: elCentre.value,
@@ -1300,33 +1556,36 @@ ${wordXmlHead}
                 annee: overlay.querySelector('#ac-rep-annee').value,
                 dateDebut: overlay.querySelector('#ac-rep-debut').value,
                 dateFin: overlay.querySelector('#ac-rep-fin').value,
-                modePpt: overlay.querySelector('#ac-rep-ppt-mode').value,
+                modePpt: elPptMode.value,
                 fiche: opts.fiche || null,
                 alertes: allAlerts,
                 user
             });
 
-            // Remplir l'écran de prévisualisation & édition libre
-            const k = compiledModel.synthese.kpi;
-            const c = compiledModel.synthese.comparatif;
-            overlay.querySelector('#ac-preview-meta-pill').textContent = `${compiledModel.perimetreLabel} · ${compiledModel.periodeLabel} vs ${compiledModel.periodePrecedenteLabel}`;
+            const k = compiledModel.synthese.kpi, c = compiledModel.synthese.comparatif;
+            overlay.querySelector('#ac-preview-meta-pill').textContent = `${compiledModel.modelInfo.shortLabel} (${compiledModel.formInfo.shortLabel}) · ${compiledModel.perimetreLabel}`;
             overlay.querySelector('#ac-preview-kpis').innerHTML = `
                 <div class="ac-kpi-card"><div class="ac-kpi-lbl">Total alertes</div><div class="ac-kpi-val">${k.total}</div><div class="ac-kpi-delta">${c ? escapeHtml(c.volume.formatted) : 'Fiche ciblée'}</div></div>
                 <div class="ac-kpi-card ac-kpi-red"><div class="ac-kpi-lbl">Critiques (ouvertes)</div><div class="ac-kpi-val">${k.parRisque.CRITIQUE} (${k.critiquesOuvertes})</div><div class="ac-kpi-delta">${c ? escapeHtml(c.critiques.formatted) : '—'}</div></div>
                 <div class="ac-kpi-card ac-kpi-green"><div class="ac-kpi-lbl">Taux de clôture</div><div class="ac-kpi-val">${k.tauxCloture} %</div><div class="ac-kpi-delta">${c ? escapeHtml(c.tauxCloture.formatted) : '—'}</div></div>
-                <div class="ac-kpi-card ac-kpi-amber"><div class="ac-kpi-lbl">Sans avis</div><div class="ac-kpi-val">${k.sansAvis}</div><div class="ac-kpi-delta">Parc : ${k.couvertureParc} %</div></div>`;
+                <div class="ac-kpi-card ac-kpi-amber"><div class="ac-kpi-lbl">Sans avis chef</div><div class="ac-kpi-val">${k.sansAvis}</div><div class="ac-kpi-delta">Parc : ${k.couvertureParc} %</div></div>`;
 
             overlay.querySelector('#ac-edit-titre').value = compiledModel.titre;
             overlay.querySelector('#ac-edit-synthese').value = compiledModel.synthese.syntheseExecutive;
             overlay.querySelector('#ac-edit-vigilance').value = (compiledModel.synthese.pointsVigilance || []).join('\n');
             overlay.querySelector('#ac-edit-recos').value = (compiledModel.synthese.prioritesManageriales || []).join('\n');
 
-            visaCheck.checked = false;
-            btnWord.disabled = true;
-            btnPdf.disabled = true;
-            btnPpt.disabled = true;
-            exportStatus.textContent = '';
+            // Appliquer les cases cochées recommandées par le modèle choisi
+            overlay.querySelector('#ac-sec-kpi').checked = Boolean(compiledModel.sections.kpiComparatif);
+            overlay.querySelector('#ac-sec-matrice').checked = Boolean(compiledModel.sections.matrice);
+            overlay.querySelector('#ac-sec-domaines').checked = Boolean(compiledModel.sections.domaines);
+            overlay.querySelector('#ac-sec-top').checked = Boolean(compiledModel.sections.topZones);
+            overlay.querySelector('#ac-sec-recos').checked = Boolean(compiledModel.sections.recommandations);
+            overlay.querySelector('#ac-sec-table').checked = Boolean(compiledModel.sections.tableauAlertes);
 
+            visaCheck.checked = false;
+            btnWord.disabled = true; btnPdf.disabled = true; btnPpt.disabled = true;
+            exportStatus.textContent = '';
             step1Div.style.display = 'none';
             previewDiv.style.display = '';
             setStepActive(3);
@@ -1340,9 +1599,7 @@ ${wordXmlHead}
 
         visaCheck.addEventListener('change', () => {
             const ok = visaCheck.checked;
-            btnWord.disabled = !ok;
-            btnPdf.disabled = !ok;
-            btnPpt.disabled = !ok;
+            btnWord.disabled = !ok; btnPdf.disabled = !ok; btnPpt.disabled = !ok;
             setStepActive(ok ? 4 : 3);
         });
 
@@ -1355,7 +1612,7 @@ ${wordXmlHead}
         btnPdf.addEventListener('click', () => {
             applyEditsToModel();
             const res = exporterPDF(compiledModel);
-            exportStatus.textContent = res.success ? '✓ Aperçu PDF A4 ouvert — choisissez « Enregistrer au format PDF » dans la boîte d\'impression.' : (res.message || 'Erreur export PDF');
+            exportStatus.textContent = res.success ? "✓ Aperçu PDF A4 ouvert — choisissez « Enregistrer au format PDF » dans la boîte d'impression." : (res.message || 'Erreur export PDF');
         });
 
         btnPpt.addEventListener('click', async () => {
@@ -1376,7 +1633,6 @@ ${wordXmlHead}
         overlay.querySelector('#ac-studio-close').addEventListener('click', closeModal);
         overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
 
-        // Si un dossier individuel est demandé directement depuis une fiche, lancer la compilation immédiatement !
         if (opts.autoCompile && opts.fiche) {
             overlay.querySelector('#ac-btn-compile').click();
         }
@@ -1384,20 +1640,23 @@ ${wordXmlHead}
 
     const api = {
         REPORT_TYPES,
+        REPORT_MODELS,
+        REPORT_FORMS,
         calculerPeriodes,
         filtrerParPerimetre,
         compilerLivrable,
         buildInstitutionalHtml,
+        buildBlankTemplateHtml,
+        telechargerModeleType,
+        importerModeleDirection,
+        getSavedDirectionTemplate,
+        saveDirectionTemplate,
         exporterWord,
         exporterPDF,
         exporterPowerPoint,
         ouvrirStudioRapports
     };
 
-    if (typeof module !== 'undefined' && module.exports) {
-        module.exports = api;
-    }
-    if (globalScope) {
-        globalScope.AgentControleurLivrables = api;
-    }
+    if (typeof module !== 'undefined' && module.exports) module.exports = api;
+    if (globalScope) globalScope.AgentControleurLivrables = api;
 })(typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : this));

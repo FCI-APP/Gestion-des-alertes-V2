@@ -1162,7 +1162,13 @@
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-an-enrich-ai" title="Générer une Note Comité de Direction complète via Gemini / ChatGPT / Groq sur le périmètre et comparatif N vs N-1 actuels">🧠 Rédiger Note Comité par IA Générative</button>
                     <button type="button" class="ac-btn ac-btn-gold" id="ac-an-open-studio" title="Ouvrir le Centre de Rapports &amp; Présentations pré-configuré avec votre niveau d'analyse et période (7 modèles, Agenda Date début/fin, Word / PDF / PPTX)">📄 Studio Rapports (Word · PDF · PPT)</button>
                     <button type="button" class="ac-btn ac-btn-ppt" id="ac-an-open-ppt" title="Ouvrir le Studio directement en mode Présentation Comité PowerPoint (.pptx) comparatif N vs N-1">🎯 Présentation Comité PPTX</button>
-                    <button type="button" class="ac-btn ac-btn-ghost" id="ac-an-copy-synth">📋 Copier la Note</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-an-export-synth-toggle" title="Exporter directement cette synthèse au format Word (.doc) ou PDF">📤 Exporter la synthèse ▾</button>
+                </div>
+                <div id="ac-an-export-synth-menu" style="display:none;margin-bottom:10px;padding:8px 11px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:8px;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong style="font-size:0.8rem;color:#1B365D;">Choisissez le format d'export de la synthèse :</strong>
+                    <button type="button" class="ac-btn ac-btn-word" id="ac-an-export-word" style="padding:5px 12px;font-size:0.78rem;">📄 Format Word (.doc)</button>
+                    <button type="button" class="ac-btn ac-btn-pdf" id="ac-an-export-pdf" style="padding:5px 12px;font-size:0.78rem;">📕 Format PDF</button>
+                    <span id="ac-an-export-status" style="font-size:0.76rem;font-weight:700;color:#065F46;"></span>
                 </div>
                 <div id="ac-an-synth-content" style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:10px;padding:12px 14px;font-size:0.84rem;color:#0F172A;">
                     <div style="color:#64748B;">Calcul de la synthèse décisionnelle multi-niveaux et du comparatif N vs N-1...</div>
@@ -3567,6 +3573,7 @@
             }
 
             let lastRenderedSynthesis = null;
+            let lastRenderedRecurrences = [];
 
             function updateBadge() {
                 const badge = $('ac-an-engine-badge');
@@ -3581,6 +3588,7 @@
                 const box = $('ac-an-synth-content');
                 if (!box) return;
                 lastRenderedSynthesis = synth;
+                lastRenderedRecurrences = Array.isArray(recurrences) ? recurrences : [];
                 const k = synth.kpi;
                 const c = synth.comparatif;
                 const recHtml = recurrences && recurrences.length
@@ -3719,32 +3727,33 @@
             if ($('ac-an-open-studio-top')) $('ac-an-open-studio-top').addEventListener('click', () => openReportsStudio('STANDARD'));
             if ($('ac-an-open-ppt')) $('ac-an-open-ppt').addEventListener('click', () => openReportsStudio('PPT_COMITE'));
 
-            if ($('ac-an-copy-synth')) {
-                $('ac-an-copy-synth').addEventListener('click', async () => {
-                    if (!lastRenderedSynthesis) refreshLocalSynthesis();
-                    const s = lastRenderedSynthesis;
-                    if (!s) return;
-                    const text = [
-                        `NOTE DE SYNTHÈSE COMITÉ DE DIRECTION — BARID AL-MAGHRIB`,
-                        `Périmètre : ${s.perimetreLabel} (${s.niveau}) | ${s.periodeLabel}`,
-                        '',
-                        s.syntheseExecutive,
-                        '',
-                        'POINTS DE VIGILANCE :',
-                        ...(s.pointsVigilance || []).map((p) => `- ${p}`),
-                        '',
-                        'PRIORITÉS MANAGÉRIALES :',
-                        ...(s.prioritesManageriales || []).map((p) => `- ${p}`)
-                    ].join('\n');
-                    try {
-                        await navigator.clipboard.writeText(text);
-                        const btn = $('ac-an-copy-synth');
-                        const orig = btn.textContent;
-                        btn.textContent = '✓ Note copiée !';
-                        setTimeout(() => { btn.textContent = orig; }, 1800);
-                    } catch (e) {}
+            const exportSynthToggle = $('ac-an-export-synth-toggle');
+            const exportSynthMenu = $('ac-an-export-synth-menu');
+            const exportSynthStatus = $('ac-an-export-status');
+            if (exportSynthToggle && exportSynthMenu) {
+                exportSynthToggle.addEventListener('click', () => {
+                    const opening = exportSynthMenu.style.display === 'none';
+                    exportSynthMenu.style.display = opening ? 'flex' : 'none';
+                    exportSynthToggle.textContent = opening ? '📤 Exporter la synthèse ▲' : '📤 Exporter la synthèse ▾';
+                    if (exportSynthStatus) exportSynthStatus.textContent = '';
                 });
             }
+            function triggerExportSynth(format) {
+                if (!lastRenderedSynthesis) refreshLocalSynthesis();
+                if (!lastRenderedSynthesis || typeof LIV.exporterSyntheseRapide !== 'function') return;
+                const res = LIV.exporterSyntheseRapide(lastRenderedSynthesis, format, {
+                    user: getUser(),
+                    recurrences: lastRenderedRecurrences,
+                    titre: `Note de Synthèse Décisionnelle (${lastRenderedSynthesis.niveau || 'COMITÉ'}) — ${lastRenderedSynthesis.perimetreLabel || 'Barid Al-Maghrib'}`
+                });
+                if (exportSynthStatus) {
+                    exportSynthStatus.textContent = res.success
+                        ? (format === 'WORD' ? `✓ Fichier Word téléchargé : ${res.filename}` : '✓ Fenêtre PDF ouverte (choisissez « Enregistrer au format PDF »)')
+                        : (res.message || "Erreur lors de l'export.");
+                }
+            }
+            if ($('ac-an-export-word')) $('ac-an-export-word').addEventListener('click', () => triggerExportSynth('WORD'));
+            if ($('ac-an-export-pdf')) $('ac-an-export-pdf').addEventListener('click', () => triggerExportSynth('PDF'));
 
             // Synchronisation automatique sur changement de vue (Centre / Région / National), filtres, onglets KPI & sync BDD
             ['f-date-debut', 'f-date-fin', 'f-region', 'f-centre', 'f-controleur', 'f-etat', 'f-risque', 'f-search'].forEach((id) => {

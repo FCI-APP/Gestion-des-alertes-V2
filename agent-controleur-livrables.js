@@ -18,10 +18,6 @@
     'use strict';
 
     const PPTXGEN_CDN_URL = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
-    const JSPDF_CDN_URLS = [
-        'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
-        'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
-    ];
     const DIRECTION_TEMPLATE_STORAGE_KEY = 'ga_v2_ac_direction_template_v1';
 
     const REPORT_TYPES = Object.freeze({
@@ -1052,13 +1048,9 @@ ${wordXmlHead}
 
     function exporterPDF(model) {
         model.validateur.dateValidation = formatDateTimeFR(new Date());
-        const html = buildInstitutionalHtml(model, false);
-        const win = globalScope.open('', '_blank', 'width=980,height=780');
-        if (!win) return { success: false, message: "Autorisez l'ouverture des fenêtres pop-up pour générer le PDF." };
-        win.document.open(); win.document.write(html); win.document.close(); win.focus();
-        setTimeout(() => { try { win.print(); } catch (e) {} }, 450);
-        logExportAudit(model, 'PDF');
-        return { success: true, format: 'PDF' };
+        const res = genererRapportPdfDirect(model);
+        logExportAudit(model, 'PDF (.pdf)');
+        return res;
     }
 
     function ensurePptxGenJS() {
@@ -1726,241 +1718,396 @@ ${wordXmlHead}
     }
 
     // =========================================================================
-    // 10. EXPORT DIRECT D'UNE SYNTHÈSE DÉCISIONNELLE EN WORD (.doc) OU PDF
+    // 10. MOTEUR PDF 1.4 NATIF HORS-LIGNE (0 CDN, 0 POP-UP) & EXPORT SYNTHÈSE
     // =========================================================================
 
-    function ensureJsPDF() {
-        return new Promise((resolve, reject) => {
-            const getCtor = () => (globalScope.jspdf && typeof globalScope.jspdf.jsPDF === 'function')
-                ? globalScope.jspdf.jsPDF
-                : (typeof globalScope.jsPDF === 'function' ? globalScope.jsPDF : null);
-            const existingCtor = getCtor();
-            if (existingCtor) { resolve(existingCtor); return; }
-            if (typeof document === 'undefined') { reject(new Error('jsPDF requiert un navigateur.')); return; }
-
-            let idx = 0;
-            function tryNext() {
-                if (idx >= JSPDF_CDN_URLS.length) {
-                    reject(new Error('Impossible de charger le moteur PDF (jsPDF).'));
-                    return;
-                }
-                const url = JSPDF_CDN_URLS[idx++];
-                const sc = document.createElement('script');
-                sc.src = url;
-                sc.async = true;
-                sc.setAttribute('data-ac-jspdf', '1');
-                sc.onload = () => {
-                    const ctor = getCtor();
-                    if (ctor) resolve(ctor);
-                    else tryNext();
-                };
-                sc.onerror = () => tryNext();
-                document.head.appendChild(sc);
-            }
-            tryNext();
-        });
-    }
+    const WINANSI_SPECIAL_MAP = {
+        0x20AC: 0x80, // €
+        0x201A: 0x82,
+        0x0192: 0x83,
+        0x201E: 0x84,
+        0x2026: 0x85, // …
+        0x2020: 0x86,
+        0x2021: 0x87,
+        0x02C6: 0x88,
+        0x2030: 0x89,
+        0x0160: 0x8A,
+        0x2039: 0x8B,
+        0x0152: 0x8C, // Œ
+        0x017D: 0x8E,
+        0x2018: 0x91, // ‘
+        0x2019: 0x92, // ’
+        0x201C: 0x93, // “
+        0x201D: 0x94, // ”
+        0x2022: 0x95, // •
+        0x2013: 0x96, // –
+        0x2014: 0x97, // —
+        0x02DC: 0x98,
+        0x2122: 0x99,
+        0x0161: 0x9A,
+        0x203A: 0x9B,
+        0x0153: 0x9C, // œ
+        0x017E: 0x9E,
+        0x0178: 0x9F  // Ÿ
+    };
 
     function pdfSafeText(str) {
         return String(str == null ? '' : str)
             .replace(/[\u00A0\u202F]/g, ' ')
-            .replace(/[œ]/g, 'oe').replace(/[Œ]/g, 'OE')
-            .replace(/[—–]/g, '-')
-            .replace(/[’‘]/g, "'")
-            .replace(/[“”]/g, '"')
-            .replace(/…/g, '...')
-            .replace(/[•·]/g, '-')
-            .replace(/€/g, 'EUR')
             .replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F]/gu, '')
-            .replace(/\s+\n/g, '\n')
+            .replace(/\r\n/g, '\n')
+            .replace(/\r/g, '\n')
             .replace(/[ \t]{2,}/g, ' ')
             .trim();
     }
 
-    async function genererSynthesePdfDirect(synthese, opts) {
-        const JsPDF = await ensureJsPDF();
-        const doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-        const pageW = 210;
-        const pageH = 297;
+    function encodePdfWinAnsi(str) {
+        let out = '';
+        for (let i = 0; i < str.length; i++) {
+            const code = str.charCodeAt(i);
+            let b = -1;
+            if (code >= 0x20 && code <= 0x7E) {
+                b = code;
+            } else if (code >= 0xA0 && code <= 0xFF) {
+                b = code;
+            } else if (WINANSI_SPECIAL_MAP[code] !== undefined) {
+                b = WINANSI_SPECIAL_MAP[code];
+            } else if (code === 0x09) {
+                b = 0x20;
+            }
+            if (b < 0) continue;
+            if (b === 0x28) out += '\\(';
+            else if (b === 0x29) out += '\\)';
+            else if (b === 0x5C) out += '\\\\';
+            else if (b >= 0x20 && b <= 0x7E) out += String.fromCharCode(b);
+            else out += '\\' + b.toString(8).padStart(3, '0');
+        }
+        return out;
+    }
+
+    function estimatePdfTextWidthPt(text, fontSize, isBold) {
+        const s = String(text || '');
+        const boldFactor = isBold ? 1.06 : 1.0;
+        let units = 0;
+        for (let i = 0; i < s.length; i++) {
+            const ch = s[i];
+            if (ch === ' ') units += 0.28;
+            else if ("ilIjtfr1.,:;!'|()[]".indexOf(ch) >= 0) units += 0.30;
+            else if ('mwMW@%€Œœ'.indexOf(ch) >= 0) units += 0.84;
+            else if (ch >= 'A' && ch <= 'Z') units += 0.68;
+            else if ('ÉÈÊËÀÂÄÇÙÛÜÎÏÔÖ'.indexOf(ch) >= 0) units += 0.68;
+            else if (ch >= '0' && ch <= '9') units += 0.56;
+            else units += 0.53;
+        }
+        return units * fontSize * boldFactor;
+    }
+
+    function createNativePdfWriter() {
+        const MM = 2.83464567;
+        const PAGE_W_MM = 210;
+        const PAGE_H_MM = 297;
+        const PAGE_W_PT = 595.28;
+        const PAGE_H_PT = 841.89;
+        const pages = [[]];
+        let currentPageIdx = 0;
+
+        const f2 = (n) => Number(n).toFixed(2);
+        const rgb = (arr) => `${(arr[0] / 255).toFixed(3)} ${(arr[1] / 255).toFixed(3)} ${(arr[2] / 255).toFixed(3)}`;
+
+        function pushOp(op) {
+            pages[currentPageIdx].push(op);
+        }
+
+        function addPage() {
+            pages.push([]);
+            currentPageIdx = pages.length - 1;
+            return currentPageIdx;
+        }
+
+        function setPage(idx) {
+            if (idx >= 0 && idx < pages.length) currentPageIdx = idx;
+        }
+
+        function rect(xMm, yMm, wMm, hMm, opts) {
+            const o = opts || {};
+            const rx = f2(xMm * MM);
+            const ry = f2(PAGE_H_PT - (yMm + hMm) * MM);
+            const rw = f2(wMm * MM);
+            const rh = f2(hMm * MM);
+            let cmd = 'q ';
+            if (o.fill) cmd += `${rgb(o.fill)} rg `;
+            if (o.stroke) cmd += `${rgb(o.stroke)} RG `;
+            if (o.lineWidth) cmd += `${f2(o.lineWidth)} w `;
+            const op = o.fill && o.stroke ? 'B' : (o.stroke ? 'S' : 'f');
+            cmd += `${rx} ${ry} ${rw} ${rh} re ${op} Q`;
+            pushOp(cmd);
+        }
+
+        function line(x1Mm, y1Mm, x2Mm, y2Mm, colorRgb, widthPt) {
+            const x1 = f2(x1Mm * MM);
+            const y1 = f2(PAGE_H_PT - y1Mm * MM);
+            const x2 = f2(x2Mm * MM);
+            const y2 = f2(PAGE_H_PT - y2Mm * MM);
+            pushOp(`q ${rgb(colorRgb || [203, 213, 225])} RG ${f2(widthPt || 0.6)} w ${x1} ${y1} m ${x2} ${y2} l S Q`);
+        }
+
+        function wrapText(text, maxWidthMm, fontSize, isBold) {
+            const maxPt = maxWidthMm * MM;
+            const paragraphs = pdfSafeText(text).split('\n');
+            const out = [];
+            paragraphs.forEach((para) => {
+                const trimmed = para.trim();
+                if (!trimmed) { out.push(''); return; }
+                const words = trimmed.split(/\s+/);
+                let lineStr = '';
+                words.forEach((word) => {
+                    const candidate = lineStr ? `${lineStr} ${word}` : word;
+                    if (estimatePdfTextWidthPt(candidate, fontSize, isBold) <= maxPt) {
+                        lineStr = candidate;
+                    } else {
+                        if (lineStr) out.push(lineStr);
+                        // Couper les mots exceptionnellement longs
+                        if (estimatePdfTextWidthPt(word, fontSize, isBold) > maxPt) {
+                            let chunk = '';
+                            for (let c = 0; c < word.length; c++) {
+                                if (estimatePdfTextWidthPt(chunk + word[c], fontSize, isBold) > maxPt && chunk) {
+                                    out.push(chunk);
+                                    chunk = word[c];
+                                } else {
+                                    chunk += word[c];
+                                }
+                            }
+                            lineStr = chunk;
+                        } else {
+                            lineStr = word;
+                        }
+                    }
+                });
+                if (lineStr) out.push(lineStr);
+            });
+            return out.length ? out : [''];
+        }
+
+        function drawText(textOrLines, xMm, yMm, opts) {
+            const o = opts || {};
+            const size = o.size || 10;
+            const bold = !!o.bold;
+            const color = o.color || [15, 23, 42];
+            const align = o.align || 'left';
+            const lineHeightMm = o.lineHeightMm || (size * 0.44);
+            const fontKey = bold ? '/F2' : '/F1';
+            const lines = Array.isArray(textOrLines) ? textOrLines : [String(textOrLines || '')];
+
+            lines.forEach((ln, idx) => {
+                const clean = pdfSafeText(ln);
+                if (!clean) return;
+                const encoded = encodePdfWinAnsi(clean);
+                if (!encoded) return;
+                const wPt = estimatePdfTextWidthPt(clean, size, bold);
+                let tx = xMm * MM;
+                if (align === 'center') tx -= wPt / 2;
+                else if (align === 'right') tx -= wPt;
+                const ty = PAGE_H_PT - (yMm + idx * lineHeightMm) * MM;
+                pushOp(`BT ${fontKey} ${f2(size)} Tf ${rgb(color)} rg ${f2(tx)} ${f2(ty)} Td (${encoded}) Tj ET`);
+            });
+        }
+
+        function buildPdfString() {
+            const objs = [];
+            const pageIds = [];
+            // Obj 1: Catalog, Obj 2: Pages, Obj 3: Helvetica, Obj 4: Helvetica-Bold
+            for (let i = 0; i < pages.length; i++) {
+                pageIds.push(5 + i * 2);
+            }
+            objs.push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+            objs.push(`2 0 obj\n<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>\nendobj\n`);
+            objs.push('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n');
+            objs.push('4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>\nendobj\n');
+
+            pages.forEach((ops, i) => {
+                const pageObjId = 5 + i * 2;
+                const contentObjId = 6 + i * 2;
+                const stream = ops.join('\n');
+                objs.push(`${pageObjId} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W_PT} ${PAGE_H_PT}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentObjId} 0 R >>\nendobj\n`);
+                objs.push(`${contentObjId} 0 obj\n<< /Length ${stream.length} >>\nstream\n${stream}\nendstream\nendobj\n`);
+            });
+
+            let pdf = '%PDF-1.4\n%GA-V2-AC\n';
+            const offsets = [0];
+            objs.forEach((objStr) => {
+                offsets.push(pdf.length);
+                pdf += objStr;
+            });
+
+            const xrefPos = pdf.length;
+            pdf += `xref\n0 ${objs.length + 1}\n`;
+            pdf += '0000000000 65535 f \n';
+            for (let i = 1; i < offsets.length; i++) {
+                pdf += `${String(offsets[i]).padStart(10, '0')} 00000 n \n`;
+            }
+            pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF\n`;
+            return pdf;
+        }
+
+        function addFooters(leftLabel) {
+            const total = pages.length;
+            for (let i = 0; i < total; i++) {
+                setPage(i);
+                line(14, PAGE_H_MM - 13, PAGE_W_MM - 14, PAGE_H_MM - 13, [203, 213, 225], 0.5);
+                drawText(leftLabel || 'Barid Al-Maghrib — Gestion Des Alertes V2 — Agent Contrôleur IA (AC)', 14, PAGE_H_MM - 8.5, {
+                    size: 7.8, color: [100, 116, 139]
+                });
+                drawText(`Page ${i + 1} / ${total}`, PAGE_W_MM - 14, PAGE_H_MM - 8.5, {
+                    size: 7.8, bold: true, color: [71, 85, 105], align: 'right'
+                });
+            }
+        }
+
+        return {
+            PAGE_W_MM, PAGE_H_MM,
+            addPage, setPage, rect, line, wrapText, drawText, addFooters, buildPdfString,
+            getPageCount: () => pages.length
+        };
+    }
+
+    function downloadPdfString(pdfStr, filename) {
+        const bytes = new Uint8Array(pdfStr.length);
+        for (let i = 0; i < pdfStr.length; i++) bytes[i] = pdfStr.charCodeAt(i) & 0xFF;
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} URL.revokeObjectURL(url); }, 1000);
+        return { success: true, format: 'PDF', filename, directDownload: true, byteLength: bytes.length };
+    }
+
+    function genererSynthesePdfDirect(synthese, opts) {
+        const pdf = createNativePdfWriter();
         const marginX = 14;
-        const contentW = pageW - marginX * 2;
-        const bottomLimit = pageH - 18;
-        const user = opts.user || getCurrentUserSafe() || { username: 'utilisateur', fonction: 'Contrôleur Permanent', region: 'SIEGE' };
-        const recurrences = Array.isArray(opts.recurrences) ? opts.recurrences : [];
-        const titreDoc = opts.titre || `Synthèse Décisionnelle - ${synthese.perimetreLabel || 'Barid Al-Maghrib'}`;
+        const contentW = 210 - marginX * 2; // 182 mm
+        const bottomLimit = 278;
+        const user = (opts && opts.user) || getCurrentUserSafe() || { username: 'utilisateur', fonction: 'Contrôleur Permanent', region: 'SIEGE' };
+        const recurrences = Array.isArray(opts && opts.recurrences) ? opts.recurrences : [];
+        const titreDoc = (opts && opts.titre) || `Synthèse Décisionnelle — ${synthese.perimetreLabel || 'Barid Al-Maghrib'}`;
         const k = synthese.kpi;
         const c = synthese.comparatif;
         const nowStr = new Date().toLocaleString('fr-FR');
         const dateFile = new Date().toISOString().slice(0, 10);
 
         let y = 12;
-
-        function ensureSpace(neededMm) {
-            if (y + neededMm > bottomLimit) {
-                doc.addPage();
+        function ensureSpace(mm) {
+            if (y + mm > bottomLimit) {
+                pdf.addPage();
                 y = 16;
             }
         }
-
-        function drawSectionTitle(title, isAlert) {
+        function sectionTitle(title, isAlert) {
             ensureSpace(14);
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(11);
-            doc.setTextColor(isAlert ? 153 : 27, isAlert ? 27 : 54, isAlert ? 27 : 93);
-            doc.text(pdfSafeText(title), marginX, y);
-            y += 2;
-            doc.setDrawColor(isAlert ? 220 : 217, isAlert ? 38 : 166, isAlert ? 38 : 30);
-            doc.setLineWidth(0.7);
-            doc.line(marginX, y, pageW - marginX, y);
+            pdf.drawText(title, marginX, y, {
+                size: 11, bold: true, color: isAlert ? [153, 27, 27] : [27, 54, 93]
+            });
+            y += 2.2;
+            pdf.line(marginX, y, 210 - marginX, y, isAlert ? [220, 38, 38] : [217, 166, 30], 1.2);
             y += 5.5;
         }
 
         // 1. Bannière officielle Barid Al-Maghrib
-        const titleLines = doc.setFont('helvetica', 'bold').setFontSize(13.5).splitTextToSize(pdfSafeText(titreDoc), contentW - 10);
-        const subLine = pdfSafeText(`Périmètre : ${synthese.perimetreLabel || ''} | Période : ${synthese.periodeLabel || ''}`);
-        const subLines = doc.setFont('helvetica', 'normal').setFontSize(9).splitTextToSize(subLine, contentW - 10);
-        const bannerH = 12 + titleLines.length * 5.6 + subLines.length * 4.2 + 4;
-
-        doc.setFillColor(27, 54, 93);
-        doc.rect(marginX, y, contentW, bannerH, 'F');
-        doc.setFillColor(217, 166, 30);
-        doc.rect(marginX, y + bannerH, contentW, 1.5, 'F');
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(8);
-        doc.setTextColor(253, 230, 138);
-        doc.text('BARID AL-MAGHRIB - DIRECTION CONTROLE GENERALE - DIVISION CONTROLE PERMANENT', marginX + 5, y + 6.5);
-
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(13.5);
-        doc.setTextColor(255, 255, 255);
-        doc.text(titleLines, marginX + 5, y + 13);
-
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
-        doc.setTextColor(226, 232, 240);
-        doc.text(subLines, marginX + 5, y + 13 + titleLines.length * 5.6 + 1);
-
+        const titleLines = pdf.wrapText(titreDoc, contentW - 10, 13.5, true);
+        const subLines = pdf.wrapText(`Périmètre : ${synthese.perimetreLabel || ''}  |  Période : ${synthese.periodeLabel || ''}`, contentW - 10, 8.8, false);
+        const bannerH = 11 + titleLines.length * 5.6 + subLines.length * 4.2 + 4;
+        pdf.rect(marginX, y, contentW, bannerH, { fill: [27, 54, 93] });
+        pdf.rect(marginX, y + bannerH, contentW, 1.5, { fill: [217, 166, 30] });
+        pdf.drawText('BARID AL-MAGHRIB · DIRECTION CONTRÔLE GÉNÉRALE · DIVISION CONTRÔLE PERMANENT', marginX + 5, y + 6.5, {
+            size: 7.8, bold: true, color: [253, 230, 138]
+        });
+        pdf.drawText(titleLines, marginX + 5, y + 13, { size: 13.5, bold: true, color: [255, 255, 255], lineHeightMm: 5.6 });
+        pdf.drawText(subLines, marginX + 5, y + 13 + titleLines.length * 5.6 + 1, { size: 8.8, color: [226, 232, 240], lineHeightMm: 4.2 });
         y += bannerH + 5;
 
-        // 2. Métadonnées
-        const metaText = pdfSafeText(
-            `Généré le : ${nowStr}   |   Contrôleur : ${user.username || ''} (${user.fonction || user.role || ''} - ${user.region || ''})   |   Moteur : ${synthese.moteurLabel || 'Agent Contrôleur IA (AC)'}`
-        );
-        const metaLines = doc.setFont('helvetica', 'normal').setFontSize(8.2).splitTextToSize(metaText, contentW - 6);
-        const metaH = metaLines.length * 4 + 4;
-        doc.setFillColor(248, 250, 252);
-        doc.setDrawColor(203, 213, 225);
-        doc.setLineWidth(0.3);
-        doc.rect(marginX, y, contentW, metaH, 'FD');
-        doc.setTextColor(51, 65, 85);
-        doc.text(metaLines, marginX + 3, y + 4.8);
+        // 2. Barre métadonnées
+        const metaStr = `Généré le : ${nowStr}   |   Contrôleur : ${user.username || ''} (${user.fonction || user.role || ''} — ${user.region || ''})   |   Moteur : ${synthese.moteurLabel || 'Agent Contrôleur IA (AC)'}`;
+        const metaLines = pdf.wrapText(metaStr, contentW - 6, 8.2, false);
+        const metaH = metaLines.length * 4.0 + 4.5;
+        pdf.rect(marginX, y, contentW, metaH, { fill: [248, 250, 252], stroke: [203, 213, 225], lineWidth: 0.6 });
+        pdf.drawText(metaLines, marginX + 3, y + 5, { size: 8.2, color: [51, 65, 85], lineHeightMm: 4.0 });
         y += metaH + 5;
 
-        // 3. Grille 4 KPIs
-        const kpiItems = [
-            { lbl: 'ALERTES PERIMETRE', val: String(k.total), sub: c ? c.volume.formatted : `${k.centresUniques} centre(s)`, rgb: [27, 54, 93] },
+        // 3. 4 Cartes KPI
+        const kpiCards = [
+            { lbl: 'ALERTES PÉRIMÈTRE', val: String(k.total), sub: c ? c.volume.formatted : `${k.centresUniques} centre(s)`, rgb: [27, 54, 93] },
             { lbl: 'CRITIQUES (OUVERTES)', val: `${k.parRisque.CRITIQUE} (${k.critiquesOuvertes})`, sub: c ? c.critiques.formatted : `${k.parRisque.ELEVE} élevée(s)`, rgb: [185, 28, 28] },
-            { lbl: 'TAUX DE CLOTURE', val: `${k.tauxCloture} %`, sub: c ? c.tauxCloture.formatted : `${k.parEtat.CLOTUREE} clôturée(s)`, rgb: [4, 120, 87] },
+            { lbl: 'TAUX DE CLÔTURE', val: `${k.tauxCloture} %`, sub: c ? c.tauxCloture.formatted : `${k.parEtat.CLOTUREE} clôturée(s)`, rgb: [4, 120, 87] },
             { lbl: 'OUVERTES SANS AVIS', val: String(k.sansAvis), sub: `Couverture : ${k.couvertureParc} %`, rgb: [180, 83, 9] }
         ];
         const cardW = (contentW - 6) / 4;
         const cardH = 20;
-        kpiItems.forEach((item, i) => {
-            const cx = marginX + i * (cardW + 2);
-            doc.setFillColor(248, 250, 252);
-            doc.setDrawColor(203, 213, 225);
-            doc.rect(cx, y, cardW, cardH, 'FD');
-            doc.setFillColor(item.rgb[0], item.rgb[1], item.rgb[2]);
-            doc.rect(cx, y, cardW, 1.2, 'F');
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(7.2);
-            doc.setTextColor(71, 85, 105);
-            doc.text(pdfSafeText(item.lbl), cx + cardW / 2, y + 5.5, { align: 'center' });
-            doc.setFontSize(13);
-            doc.setTextColor(item.rgb[0], item.rgb[1], item.rgb[2]);
-            doc.text(pdfSafeText(item.val), cx + cardW / 2, y + 12.2, { align: 'center' });
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(7.3);
-            doc.setTextColor(51, 65, 85);
-            const subShort = pdfSafeText(item.sub).slice(0, 28);
-            doc.text(subShort, cx + cardW / 2, y + 17.5, { align: 'center' });
+        kpiCards.forEach((item, idx) => {
+            const cx = marginX + idx * (cardW + 2);
+            pdf.rect(cx, y, cardW, cardH, { fill: [248, 250, 252], stroke: [203, 213, 225], lineWidth: 0.5 });
+            pdf.rect(cx, y, cardW, 1.3, { fill: item.rgb });
+            pdf.drawText(item.lbl, cx + cardW / 2, y + 5.6, { size: 7.0, bold: true, color: [71, 85, 105], align: 'center' });
+            pdf.drawText(item.val, cx + cardW / 2, y + 12.2, { size: 12.5, bold: true, color: item.rgb, align: 'center' });
+            pdf.drawText(pdfSafeText(item.sub).slice(0, 26), cx + cardW / 2, y + 17.5, { size: 7.2, color: [51, 65, 85], align: 'center' });
         });
         y += cardH + 7;
 
         // 4. Synthèse Exécutive
-        drawSectionTitle('1. Note de Synthèse Exécutive', false);
-        const execParagraphs = pdfSafeText(synthese.syntheseExecutive || '').split(/\n+/).filter(Boolean);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9.8);
-        doc.setTextColor(15, 23, 42);
-        execParagraphs.forEach((para) => {
-            const lines = doc.splitTextToSize(para, contentW - 8);
-            const boxH = lines.length * 4.7 + 4;
+        sectionTitle('1. Note de Synthèse Exécutive', false);
+        const execParas = pdfSafeText(synthese.syntheseExecutive || '').split(/\n+/).filter(Boolean);
+        execParas.forEach((para) => {
+            const lines = pdf.wrapText(para, contentW - 8, 9.6, false);
+            const boxH = lines.length * 4.6 + 4.5;
             ensureSpace(boxH + 2);
-            doc.setFillColor(248, 250, 252);
-            doc.rect(marginX, y - 3, contentW, boxH, 'F');
-            doc.setFillColor(27, 54, 93);
-            doc.rect(marginX, y - 3, 1.4, boxH, 'F');
-            doc.text(lines, marginX + 4.5, y + 1.5);
+            pdf.rect(marginX, y - 3.2, contentW, boxH, { fill: [248, 250, 252] });
+            pdf.rect(marginX, y - 3.2, 1.5, boxH, { fill: [27, 54, 93] });
+            pdf.drawText(lines, marginX + 4.5, y + 1.2, { size: 9.6, color: [15, 23, 42], lineHeightMm: 4.6 });
             y += boxH + 2.5;
         });
         y += 2;
 
-        // 5. Points de vigilance
-        drawSectionTitle('2. Points de Vigilance', false);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9.5);
-        doc.setTextColor(15, 23, 42);
+        // 5. Points de Vigilance
+        sectionTitle('2. Points de Vigilance', false);
         (synthese.pointsVigilance || []).forEach((pt) => {
-            const lines = doc.splitTextToSize(`- ${pdfSafeText(pt)}`, contentW - 4);
-            ensureSpace(lines.length * 4.6 + 2);
-            doc.text(lines, marginX + 2, y);
-            y += lines.length * 4.6 + 1.5;
+            const lines = pdf.wrapText(`• ${pt}`, contentW - 4, 9.4, false);
+            ensureSpace(lines.length * 4.5 + 2);
+            pdf.drawText(lines, marginX + 2, y, { size: 9.4, color: [15, 23, 42], lineHeightMm: 4.5 });
+            y += lines.length * 4.5 + 1.8;
         });
         y += 2;
 
         // 6. Priorités Managériales
-        drawSectionTitle("3. Priorités Managériales & Plan d'Action Recommandé", false);
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9.5);
-        doc.setTextColor(15, 23, 42);
+        sectionTitle("3. Priorités Managériales & Plan d'Action Recommandé", false);
         (synthese.prioritesManageriales || []).forEach((pt) => {
-            const lines = doc.splitTextToSize(`- ${pdfSafeText(pt)}`, contentW - 4);
-            ensureSpace(lines.length * 4.6 + 2);
-            doc.text(lines, marginX + 2, y);
-            y += lines.length * 4.6 + 1.5;
+            const lines = pdf.wrapText(`• ${pt}`, contentW - 4, 9.4, false);
+            ensureSpace(lines.length * 4.5 + 2);
+            pdf.drawText(lines, marginX + 2, y, { size: 9.4, color: [15, 23, 42], lineHeightMm: 4.5 });
+            y += lines.length * 4.5 + 1.8;
         });
         y += 2;
 
-        // 7. Processus exposés
+        // 7. Processus les plus exposés
         if (k.topDomaines && k.topDomaines.length) {
-            drawSectionTitle('4. Processus les plus exposés', false);
-            ensureSpace(16);
-            doc.setFillColor(27, 54, 93);
-            doc.rect(marginX, y - 3, contentW, 7, 'F');
-            doc.setFont('helvetica', 'bold');
-            doc.setFontSize(8.8);
-            doc.setTextColor(255, 255, 255);
-            doc.text('Processus / Domaine métier', marginX + 3, y + 1.5);
-            doc.text('Alertes', marginX + contentW - 42, y + 1.5, { align: 'center' });
-            doc.text('Part (%)', marginX + contentW - 14, y + 1.5, { align: 'center' });
-            y += 5;
+            sectionTitle('4. Processus les plus exposés', false);
+            ensureSpace(14);
+            pdf.rect(marginX, y - 3.5, contentW, 7, { fill: [27, 54, 93] });
+            pdf.drawText('Processus / Domaine métier', marginX + 3, y + 1.2, { size: 8.8, bold: true, color: [255, 255, 255] });
+            pdf.drawText('Alertes', marginX + contentW - 42, y + 1.2, { size: 8.8, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('Part (%)', marginX + contentW - 14, y + 1.2, { size: 8.8, bold: true, color: [255, 255, 255], align: 'center' });
+            y += 4.5;
 
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(8.8);
             k.topDomaines.slice(0, 6).forEach((d, idx) => {
                 ensureSpace(7);
-                if (idx % 2 === 1) {
-                    doc.setFillColor(248, 250, 252);
-                    doc.rect(marginX, y - 1, contentW, 6.5, 'F');
-                }
-                doc.setDrawColor(203, 213, 225);
-                doc.rect(marginX, y - 1, contentW, 6.5, 'S');
-                doc.setTextColor(15, 23, 42);
-                doc.text(pdfSafeText(d.domaine).slice(0, 62), marginX + 3, y + 3.2);
-                doc.text(String(d.total), marginX + contentW - 42, y + 3.2, { align: 'center' });
-                doc.text(`${d.part} %`, marginX + contentW - 14, y + 3.2, { align: 'center' });
+                pdf.rect(marginX, y - 1, contentW, 6.5, {
+                    fill: idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255],
+                    stroke: [203, 213, 225],
+                    lineWidth: 0.4
+                });
+                pdf.drawText(pdfSafeText(d.domaine).slice(0, 62), marginX + 3, y + 3.2, { size: 8.8, color: [15, 23, 42] });
+                pdf.drawText(String(d.total), marginX + contentW - 42, y + 3.2, { size: 8.8, bold: true, color: [27, 54, 93], align: 'center' });
+                pdf.drawText(`${d.part} %`, marginX + contentW - 14, y + 3.2, { size: 8.8, color: [51, 65, 85], align: 'center' });
                 y += 6.5;
             });
             y += 4;
@@ -1968,59 +2115,179 @@ ${wordXmlHead}
 
         // 8. Récurrences multi-années
         if (recurrences.length) {
-            drawSectionTitle("5. Récurrences Multi-Années Détectées (Mission d'inspection conseillée)", true);
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(9.2);
-            doc.setTextColor(127, 29, 29);
+            sectionTitle("5. Récurrences Multi-Années Détectées (Mission d'inspection conseillée)", true);
             recurrences.forEach((r) => {
-                const txt = `- ${pdfSafeText(r.centre)} (${pdfSafeText(r.region || '')}) : ${r.total} alerte(s) cumulées sur l'historique BDD dont ${r.critiques} critique(s).`;
-                const lines = doc.splitTextToSize(txt, contentW - 6);
-                ensureSpace(lines.length * 4.6 + 2);
-                doc.text(lines, marginX + 3, y);
-                y += lines.length * 4.6 + 1.5;
+                const txt = `• ${r.centre} (${r.region || ''}) : ${r.total} alerte(s) cumulées sur l'historique BDD dont ${r.critiques} critique(s).`;
+                const lines = pdf.wrapText(txt, contentW - 6, 9.2, false);
+                const boxH = lines.length * 4.5 + 2.5;
+                ensureSpace(boxH + 2);
+                pdf.rect(marginX, y - 3.2, contentW, boxH, { fill: [254, 242, 242], stroke: [252, 165, 165], lineWidth: 0.4 });
+                pdf.drawText(lines, marginX + 3, y + 0.8, { size: 9.2, color: [127, 29, 29], lineHeightMm: 4.5 });
+                y += boxH + 1.5;
             });
             y += 3;
         }
 
         // 9. Bloc Visa Contrôle Permanent
         ensureSpace(20);
-        doc.setFillColor(255, 251, 235);
-        doc.setDrawColor(27, 54, 93);
-        doc.setLineWidth(0.5);
-        doc.rect(marginX, y, contentW, 15, 'FD');
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(9);
-        doc.setTextColor(27, 54, 93);
-        doc.text(pdfSafeText(`Visa Contrôle Permanent : ${user.username || ''} (${user.region || ''})`), marginX + 4, y + 6);
-        doc.setFont('helvetica', 'normal');
-        doc.setTextColor(51, 65, 85);
-        doc.text('Date & Signature : _______________________________', pageW - marginX - 4, y + 11.5, { align: 'right' });
+        pdf.rect(marginX, y, contentW, 15, { fill: [255, 251, 235], stroke: [27, 54, 93], lineWidth: 0.8 });
+        pdf.drawText(`Visa Contrôle Permanent : ${user.username || ''} (${user.region || ''})`, marginX + 4, y + 6, {
+            size: 9, bold: true, color: [27, 54, 93]
+        });
+        pdf.drawText('Date & Signature : _____________________________', 210 - marginX - 4, y + 11.5, {
+            size: 8.8, color: [51, 65, 85], align: 'right'
+        });
 
-        // Pied de page numéroté
-        const totalPages = doc.internal.getNumberOfPages();
-        for (let p = 1; p <= totalPages; p++) {
-            doc.setPage(p);
-            doc.setDrawColor(203, 213, 225);
-            doc.setLineWidth(0.3);
-            doc.line(marginX, pageH - 12, pageW - marginX, pageH - 12);
-            doc.setFont('helvetica', 'normal');
-            doc.setFontSize(7.8);
-            doc.setTextColor(100, 116, 139);
-            doc.text('Barid Al-Maghrib - Gestion Des Alertes V2 - Agent Contrôleur IA (AC)', marginX, pageH - 7.5);
-            doc.text(`Page ${p} / ${totalPages}`, pageW - marginX, pageH - 7.5, { align: 'right' });
-        }
-
+        pdf.addFooters('Barid Al-Maghrib — Gestion Des Alertes V2 — Agent Contrôleur IA (AC)');
         const safeSlug = sanitizeFilename(synthese.perimetreLabel || synthese.niveau || 'Synthese');
         const filename = `GA_V2_Synthese_${safeSlug}_${dateFile}.pdf`;
-        doc.save(filename);
-        return { success: true, format: 'PDF', filename, directDownload: true };
+        return downloadPdfString(pdf.buildPdfString(), filename);
+    }
+
+    function genererRapportPdfDirect(model) {
+        const s = model.synthese;
+        const k = s.kpi;
+        const c = s.comparatif;
+        const v = model.validateur || {};
+        const pdf = createNativePdfWriter();
+        const marginX = 14;
+        const contentW = 210 - marginX * 2;
+        const bottomLimit = 278;
+        let y = 12;
+
+        function ensureSpace(mm) {
+            if (y + mm > bottomLimit) { pdf.addPage(); y = 16; }
+        }
+        function sectionTitle(title) {
+            ensureSpace(14);
+            pdf.drawText(title, marginX, y, { size: 11, bold: true, color: [27, 54, 93] });
+            y += 2.2;
+            pdf.line(marginX, y, 210 - marginX, y, [217, 166, 30], 1.2);
+            y += 5.5;
+        }
+
+        // Bannière
+        const titleLines = pdf.wrapText(model.titre || 'Rapport de Contrôle Permanent', contentW - 10, 14, true);
+        const subLines = pdf.wrapText(model.sousTitre || `${model.perimetreLabel} · ${model.periodeLabel}`, contentW - 10, 9, false);
+        const bannerH = 11 + titleLines.length * 5.8 + subLines.length * 4.2 + 4;
+        pdf.rect(marginX, y, contentW, bannerH, { fill: [27, 54, 93] });
+        pdf.rect(marginX, y + bannerH, contentW, 1.5, { fill: [217, 166, 30] });
+        pdf.drawText('BARID AL-MAGHRIB · DIRECTION CONTRÔLE GÉNÉRALE · DIVISION CONTRÔLE PERMANENT', marginX + 5, y + 6.5, {
+            size: 7.8, bold: true, color: [253, 230, 138]
+        });
+        pdf.drawText(titleLines, marginX + 5, y + 13, { size: 14, bold: true, color: [255, 255, 255], lineHeightMm: 5.8 });
+        pdf.drawText(subLines, marginX + 5, y + 13 + titleLines.length * 5.8 + 1, { size: 9, color: [226, 232, 240], lineHeightMm: 4.2 });
+        y += bannerH + 5;
+
+        // Meta
+        const metaLines = pdf.wrapText(
+            `Modèle : ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle'}  |  Forme : ${model.formInfo ? model.formInfo.shortLabel : 'Standard'}  |  Périmètre : ${model.perimetreLabel}  |  Période : ${model.periodeLabel} vs ${model.periodePrecedenteLabel}`,
+            contentW - 6, 8.2, false
+        );
+        const metaH = metaLines.length * 4 + 4.5;
+        pdf.rect(marginX, y, contentW, metaH, { fill: [248, 250, 252], stroke: [203, 213, 225], lineWidth: 0.5 });
+        pdf.drawText(metaLines, marginX + 3, y + 5, { size: 8.2, color: [51, 65, 85], lineHeightMm: 4 });
+        y += metaH + 5;
+
+        // 1. Synthèse Exécutive
+        sectionTitle(`1. Synthèse Exécutive — ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle Permanent'}`);
+        pdfSafeText(s.syntheseExecutive || '').split(/\n+/).filter(Boolean).forEach((para) => {
+            const lines = pdf.wrapText(para, contentW - 8, 9.5, false);
+            const boxH = lines.length * 4.5 + 4;
+            ensureSpace(boxH + 2);
+            pdf.rect(marginX, y - 3, contentW, boxH, { fill: [248, 250, 252] });
+            pdf.rect(marginX, y - 3, 1.5, boxH, { fill: [27, 54, 93] });
+            pdf.drawText(lines, marginX + 4.5, y + 1.2, { size: 9.5, color: [15, 23, 42], lineHeightMm: 4.5 });
+            y += boxH + 2.5;
+        });
+        y += 2;
+
+        // 2. Comparatif N vs N-1
+        if (model.sections && model.sections.kpiComparatif && model.type !== 'DOSSIER_INDIVIDUEL') {
+            sectionTitle('2. Indicateurs Clés & Comparaison Automatique (N vs N-1)');
+            const prev = c ? c.precedent : null;
+            const rows = [
+                ["Volume total d'alertes", String(k.total), prev ? String(prev.total) : '—', c ? c.volume.formatted : '—'],
+                ['Alertes Critiques (ouvertes)', `${k.parRisque.CRITIQUE} (${k.critiquesOuvertes})`, prev ? `${prev.parRisque.CRITIQUE} (${prev.critiquesOuvertes})` : '—', c ? c.critiques.formatted : '—'],
+                ['Alertes Clôturées', String(k.parEtat.CLOTUREE), prev ? String(prev.parEtat.CLOTUREE) : '—', c ? c.cloturees.formatted : '—'],
+                ['Taux de clôture (%)', `${k.tauxCloture} %`, prev ? `${prev.tauxCloture} %` : '—', c ? c.tauxCloture.formatted : '—'],
+                ['Alertes ouvertes sans avis', String(k.sansAvis), prev ? String(prev.sansAvis) : '—', c ? c.sansAvis.formatted : '—'],
+                ['Centres contrôlés / Couverture', `${k.centresUniques} (${k.couvertureParc} %)`, prev ? `${prev.centresUniques} (${prev.couvertureParc} %)` : '—', '—']
+            ];
+            ensureSpace(14);
+            pdf.rect(marginX, y - 3.5, contentW, 7, { fill: [27, 54, 93] });
+            pdf.drawText('Indicateur', marginX + 3, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255] });
+            pdf.drawText('Période N', marginX + 96, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('Période N-1', marginX + 128, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('Évolution', marginX + 162, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
+            y += 4.5;
+            rows.forEach((r, idx) => {
+                ensureSpace(7);
+                pdf.rect(marginX, y - 1, contentW, 6.5, { fill: idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255], stroke: [203, 213, 225], lineWidth: 0.4 });
+                pdf.drawText(r[0], marginX + 3, y + 3.2, { size: 8.5, bold: true, color: [27, 54, 93] });
+                pdf.drawText(r[1], marginX + 96, y + 3.2, { size: 8.5, bold: true, color: [15, 23, 42], align: 'center' });
+                pdf.drawText(r[2], marginX + 128, y + 3.2, { size: 8.5, color: [71, 85, 105], align: 'center' });
+                pdf.drawText(r[3].slice(0, 22), marginX + 162, y + 3.2, { size: 8.2, bold: true, color: [27, 54, 93], align: 'center' });
+                y += 6.5;
+            });
+            y += 4;
+        }
+
+        // 3. Points de Vigilance & Plan d'Action
+        if (!model.sections || model.sections.recommandations) {
+            sectionTitle("Points de Vigilance & Plan d'Action Recommandé");
+            (s.pointsVigilance || []).forEach((pt) => {
+                const lines = pdf.wrapText(`• [Vigilance] ${pt}`, contentW - 4, 9.2, false);
+                ensureSpace(lines.length * 4.4 + 2);
+                pdf.drawText(lines, marginX + 2, y, { size: 9.2, color: [127, 29, 29], lineHeightMm: 4.4 });
+                y += lines.length * 4.4 + 1.5;
+            });
+            (s.prioritesManageriales || []).forEach((pt) => {
+                const lines = pdf.wrapText(`• [Action] ${pt}`, contentW - 4, 9.2, false);
+                ensureSpace(lines.length * 4.4 + 2);
+                pdf.drawText(lines, marginX + 2, y, { size: 9.2, color: [15, 23, 42], lineHeightMm: 4.4 });
+                y += lines.length * 4.4 + 1.5;
+            });
+            y += 2;
+        }
+
+        // 4. Processus & Top Centres
+        if (k.topDomaines && k.topDomaines.length && model.type !== 'DOSSIER_INDIVIDUEL') {
+            sectionTitle('Causes Racines — Processus Barid Al-Maghrib');
+            k.topDomaines.slice(0, 6).forEach((d) => {
+                ensureSpace(6);
+                pdf.drawText(`• ${d.domaine} : ${d.total} alerte(s) (${d.part} %)`, marginX + 2, y, { size: 9, color: [15, 23, 42] });
+                y += 5;
+            });
+            y += 2;
+        }
+
+        if (k.topCentres && k.topCentres.length && model.type !== 'DOSSIER_INDIVIDUEL') {
+            sectionTitle('Top Entités Exposées');
+            k.topCentres.slice(0, 8).forEach((ct, idx) => {
+                ensureSpace(6);
+                pdf.drawText(`#${idx + 1}  ${ct.centre} (${ct.region}) — ${ct.total} alerte(s), ${ct.critiques} critique(s), ${ct.ouvertes} ouverte(s)`, marginX + 2, y, { size: 9, color: [15, 23, 42] });
+                y += 5;
+            });
+            y += 2;
+        }
+
+        // 5. Visa de Validation Humaine
+        ensureSpace(24);
+        pdf.rect(marginX, y, contentW, 20, { fill: [255, 251, 235], stroke: [27, 54, 93], lineWidth: 0.9 });
+        pdf.drawText('VISA DE VALIDATION HUMAINE & TRAÇABILITÉ OFFICIELLE', marginX + 4, y + 5.5, { size: 8.8, bold: true, color: [27, 54, 93] });
+        pdf.drawText(`Validé par : ${v.username || ''} (${v.fonction || ''} — ${v.region || ''})`, marginX + 4, y + 11.5, { size: 8.5, color: [15, 23, 42] });
+        pdf.drawText(`Validé le : ${v.dateValidation || formatDateTimeFR(new Date())}   |   Signature : ___________________`, marginX + 4, y + 16.8, { size: 8.5, color: [51, 65, 85] });
+
+        pdf.addFooters('Barid Al-Maghrib — Gestion Des Alertes V2 — Agent Contrôleur IA (AC)');
+        const filename = `${sanitizeFilename(model.titre)}_${toISO(new Date())}.pdf`;
+        return downloadPdfString(pdf.buildPdfString(), filename);
     }
 
     async function exporterSyntheseRapide(synthese, format, options) {
         if (!synthese || !synthese.kpi) return { success: false, message: 'Aucune synthèse disponible à télécharger.' };
         const opts = options || {};
         const fmt = String(format || 'WORD').toUpperCase();
-        const forWord = fmt !== 'PDF';
         const user = opts.user || getCurrentUserSafe() || { username: 'utilisateur', fonction: 'Contrôleur Permanent', region: 'SIEGE' };
         const recurrences = Array.isArray(opts.recurrences) ? opts.recurrences : [];
         const titreDoc = opts.titre || `Synthèse Décisionnelle — ${synthese.perimetreLabel || 'Barid Al-Maghrib'}`;
@@ -2042,13 +2309,9 @@ ${wordXmlHead}
             }
         } catch (e) {}
 
-        // Téléchargement direct d'un vrai fichier .pdf via jsPDF (avec repli impression A4 si hors-ligne)
+        // Téléchargement direct d'un vrai fichier .pdf natif (100% hors-ligne, 0 CDN, 0 fenêtre d'impression)
         if (fmt === 'PDF') {
-            try {
-                return await genererSynthesePdfDirect(synthese, opts);
-            } catch (pdfErr) {
-                // Repli gracieux si hors connexion et jsPDF indisponible
-            }
+            return genererSynthesePdfDirect(synthese, opts);
         }
 
         const recHtml = recurrences.length
@@ -2066,18 +2329,14 @@ ${wordXmlHead}
                </div>`
             : '';
 
-        const wordXmlHead = forWord
-            ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
-            : `<html lang="fr">`;
-
         const docHtml = `<!DOCTYPE html>
-${wordXmlHead}
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
 <head>
 <meta charset="UTF-8">
 <title>${escapeHtml(titreDoc)}</title>
 <style>
   @page { size: A4 portrait; margin: 16mm 14mm; }
-  body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; color: #0F172A; margin: ${forWord ? '0' : '20px 24px'}; font-size: 10.5pt; line-height: 1.5; background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; color: #0F172A; margin: 0; font-size: 10.5pt; line-height: 1.5; background: #FFFFFF; }
   .banner { background: #1B365D; color: #FFFFFF; padding: 14px 18px; border-bottom: 4px solid #D9A61E; margin-bottom: 14px; }
   .banner .org { font-size: 8.5pt; letter-spacing: 0.6px; color: #FDE68A; font-weight: bold; text-transform: uppercase; }
   .banner h1 { margin: 4px 0 4px 0; font-size: 15pt; color: #FFFFFF; }
@@ -2098,7 +2357,6 @@ ${wordXmlHead}
   td { border: 1px solid #CBD5E1; padding: 5px 8px; vertical-align: top; }
   .visa-box { margin-top: 18px; border: 1.5px solid #1B365D; background: #FFFBEB; padding: 10px 12px; page-break-inside: avoid; }
   .visa-box table td { border: none; padding: 3px 6px; font-size: 9.2pt; }
-  @media print { body { margin: 0; } .no-print { display: none; } }
 </style>
 </head>
 <body>
@@ -2144,16 +2402,6 @@ ${wordXmlHead}
   </div>
 </body>
 </html>`;
-
-        if (fmt === 'PDF') {
-            const win = window.open('', '_blank', 'width=960,height=780');
-            if (!win) return { success: false, message: "Autorisez les pop-ups ou vérifiez la connexion internet pour télécharger le PDF." };
-            win.document.open();
-            win.document.write(docHtml);
-            win.document.close();
-            setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 450);
-            return { success: true, format: 'PDF', directDownload: false };
-        }
 
         const safeSlug = sanitizeFilename(synthese.perimetreLabel || synthese.niveau || 'Synthese');
         const filename = `GA_V2_Synthese_${safeSlug}_${dateFile}.doc`;

@@ -340,8 +340,82 @@
         return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    function getDefaultDateRangeForType(type) {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = now.getMonth(); // 0..11
+        if (type === 'JOURNALIER') {
+            const d = toISO(now);
+            return { dateDebut: d, dateFin: d };
+        }
+        if (type === 'HEBDOMADAIRE') {
+            return { dateDebut: toISO(addDays(now, -6)), dateFin: toISO(now) };
+        }
+        if (type === 'MENSUEL') {
+            return { dateDebut: toISO(new Date(y, m, 1)), dateFin: toISO(new Date(y, m + 1, 0)) };
+        }
+        if (type === 'TRIMESTRIEL') {
+            const sm = Math.floor(m / 3) * 3;
+            return { dateDebut: toISO(new Date(y, sm, 1)), dateFin: toISO(new Date(y, sm + 3, 0)) };
+        }
+        if (type === 'SEMESTRIEL') {
+            const sm = m < 6 ? 0 : 6;
+            return { dateDebut: toISO(new Date(y, sm, 1)), dateFin: toISO(new Date(y, sm + 6, 0)) };
+        }
+        if (type === 'ANNUEL') {
+            return { dateDebut: `${y}-01-01`, dateFin: `${y}-12-31` };
+        }
+        return { dateDebut: toISO(addDays(now, -29)), dateFin: toISO(now) };
+    }
+
     function calculerPeriodes(type, params) {
         const p = params || {};
+
+        // Mode unifié Agenda : dès que dateDebut et dateFin sont fournis, on calcule N et N-1 intelligemment
+        if (p.dateDebut && p.dateFin) {
+            const d1 = parseISO(p.dateDebut);
+            const d2 = parseISO(p.dateFin);
+            const s = d1 <= d2 ? d1 : d2;
+            const e = d1 <= d2 ? d2 : d1;
+            const startN = toISO(s);
+            const endN = toISO(e);
+            const dur = Math.max(1, Math.round((e - s) / 86400000) + 1);
+
+            let startN1, endN1, labelN, labelN1;
+            const lastDayOfEndMonth = new Date(e.getFullYear(), e.getMonth() + 1, 0).getDate();
+            const isFullSingleMonth = s.getDate() === 1 && s.getFullYear() === e.getFullYear() && s.getMonth() === e.getMonth() && e.getDate() === lastDayOfEndMonth;
+            const isFullYear = s.getDate() === 1 && s.getMonth() === 0 && e.getDate() === 31 && e.getMonth() === 11 && s.getFullYear() === e.getFullYear();
+
+            if (startN === endN) {
+                const prev = addDays(s, -1);
+                startN1 = endN1 = toISO(prev);
+                labelN = `Journée du ${formatDateFR(startN)}`;
+                labelN1 = `Jour J-1 (${formatDateFR(startN1)})`;
+            } else if (isFullYear) {
+                const py = s.getFullYear() - 1;
+                startN1 = `${py}-01-01`;
+                endN1 = `${py}-12-31`;
+                labelN = `Du ${formatDateFR(startN)} au ${formatDateFR(endN)}`;
+                labelN1 = `Année N-1 (${formatDateFR(startN1)} au ${formatDateFR(endN1)})`;
+            } else if (isFullSingleMonth) {
+                const pf = new Date(s.getFullYear(), s.getMonth() - 1, 1);
+                const pl = new Date(s.getFullYear(), s.getMonth(), 0);
+                startN1 = toISO(pf);
+                endN1 = toISO(pl);
+                labelN = `Du ${formatDateFR(startN)} au ${formatDateFR(endN)}`;
+                labelN1 = `Mois M-1 (${formatDateFR(startN1)} au ${formatDateFR(endN1)})`;
+            } else {
+                const pe = addDays(s, -1);
+                const ps = addDays(pe, -(dur - 1));
+                startN1 = toISO(ps);
+                endN1 = toISO(pe);
+                labelN = `Du ${formatDateFR(startN)} au ${formatDateFR(endN)}`;
+                labelN1 = `Période N-1 (${formatDateFR(startN1)} au ${formatDateFR(endN1)})`;
+            }
+            return { startN, endN, startN1, endN1, labelN, labelN1 };
+        }
+
+        // Compatibilité ascendante si appelé par programmation avec annee/mois/trimestre/dateRef
         const refDate = parseISO(p.dateRef || toISO(new Date()));
         const y = Number(p.annee || refDate.getFullYear());
         const m = Number(p.mois || (refDate.getMonth() + 1));
@@ -394,23 +468,11 @@
             endN1 = toISO(new Date(py, psm + 6, 0));
             labelN = `S${sem} ${y}`;
             labelN1 = `S${ps} ${py}`;
-        } else if (type === 'ANNUEL') {
+        } else {
             startN = `${y}-01-01`; endN = `${y}-12-31`;
             startN1 = `${y - 1}-01-01`; endN1 = `${y - 1}-12-31`;
             labelN = `Année ${y}`;
             labelN1 = `Année ${y - 1}`;
-        } else {
-            const d1 = parseISO(p.dateDebut || toISO(addDays(new Date(), -29)));
-            const d2 = parseISO(p.dateFin || toISO(new Date()));
-            const s = d1 <= d2 ? d1 : d2;
-            const e = d1 <= d2 ? d2 : d1;
-            const dur = Math.max(1, Math.round((e - s) / 86400000) + 1);
-            const pe = addDays(s, -1);
-            const ps = addDays(pe, -(dur - 1));
-            startN = toISO(s); endN = toISO(e);
-            startN1 = toISO(ps); endN1 = toISO(pe);
-            labelN = `Du ${formatDateFR(startN)} au ${formatDateFR(endN)}`;
-            labelN1 = `Période précédente (${formatDateFR(startN1)} au ${formatDateFR(endN1)})`;
         }
         return { startN, endN, startN1, endN1, labelN, labelN1 };
     }
@@ -1206,9 +1268,9 @@ ${wordXmlHead}
         const prev = document.getElementById('ac-studio-overlay');
         if (prev) prev.remove();
 
-        const today = toISO(new Date());
-        const nowYear = new Date().getFullYear();
-        const nowMonth = new Date().getMonth() + 1;
+        const initDates = getDefaultDateRangeForType(initialType);
+        const initDebut = opts.dateDebut || initDates.dateDebut;
+        const initFin = opts.dateFin || initDates.dateFin;
         const regionKeys = Object.keys(IA.CENTRES_PAR_REGION).filter((r) => r !== 'SIEGE');
         let activeDirectionTpl = getSavedDirectionTemplate();
 
@@ -1225,7 +1287,7 @@ ${wordXmlHead}
                     <img src="${escapeHtml(IA.IDENTITY.avatarPath)}" alt="Agent Contrôleur IA" class="ac-avatar-sm">
                     <div>
                         <div class="ac-studio-title">Centre de Rapports &amp; Présentations — Agent Contrôleur IA (AC)</div>
-                        <div class="ac-studio-sub">7 Modèles professionnels · Import / Téléchargement modèles Direction · Word · PDF · PowerPoint modifiable (.pptx)</div>
+                        <div class="ac-studio-sub">7 Modèles professionnels · Date début / Date fin (Agenda) · Import / Téléchargement modèles Direction · Word · PDF · PPTX</div>
                     </div>
                 </div>
                 <button type="button" class="ac-btn-close" id="ac-studio-close" title="Fermer">✕</button>
@@ -1285,44 +1347,16 @@ ${wordXmlHead}
                             <select id="ac-rep-centre" class="ac-input"></select>
                         </div>
 
-                        <div class="ac-field" id="ac-rep-date-ref-wrap">
-                            <label for="ac-rep-date-ref">Date de référence (Jour J / Fin de semaine)</label>
-                            <input type="date" id="ac-rep-date-ref" class="ac-input" value="${today}">
+                        <div class="ac-field" id="ac-rep-debut-wrap">
+                            <label for="ac-rep-debut">📅 Date début (Agenda)</label>
+                            <input type="date" id="ac-rep-debut" class="ac-input" value="${initDebut}">
+                            <small id="ac-rep-n1-preview" class="ac-hint" style="color:#1B365D;font-weight:700;"></small>
                         </div>
 
-                        <div class="ac-field" id="ac-rep-mois-wrap">
-                            <label for="ac-rep-mois">Mois (M)</label>
-                            <select id="ac-rep-mois" class="ac-input">
-                                ${['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'].map((mn, i) => `<option value="${i + 1}" ${i + 1 === nowMonth ? 'selected' : ''}>${pad2(i + 1)} — ${mn}</option>`).join('')}
-                            </select>
-                        </div>
-
-                        <div class="ac-field" id="ac-rep-trim-wrap" style="display:none;">
-                            <label for="ac-rep-trim">Trimestre</label>
-                            <select id="ac-rep-trim" class="ac-input">
-                                <option value="1">T1 (Jan–Mar)</option><option value="2">T2 (Avr–Juin)</option>
-                                <option value="3">T3 (Juil–Sep)</option><option value="4" selected>T4 (Oct–Déc)</option>
-                            </select>
-                        </div>
-
-                        <div class="ac-field" id="ac-rep-sem-wrap" style="display:none;">
-                            <label for="ac-rep-sem">Semestre</label>
-                            <select id="ac-rep-sem" class="ac-input">
-                                <option value="1">S1 (Jan–Juin)</option><option value="2" selected>S2 (Juil–Déc)</option>
-                            </select>
-                        </div>
-
-                        <div class="ac-field" id="ac-rep-annee-wrap">
-                            <label for="ac-rep-annee">Année</label>
-                            <input type="number" id="ac-rep-annee" class="ac-input" value="${nowYear}" min="2024" max="2035">
-                        </div>
-
-                        <div class="ac-field" id="ac-rep-custom-wrap" style="display:none;">
-                            <label>Période personnalisée (Du / Au)</label>
-                            <div style="display:flex;gap:8px;">
-                                <input type="date" id="ac-rep-debut" class="ac-input" value="${toISO(addDays(new Date(), -29))}">
-                                <input type="date" id="ac-rep-fin" class="ac-input" value="${today}">
-                            </div>
+                        <div class="ac-field" id="ac-rep-fin-wrap">
+                            <label for="ac-rep-fin">📅 Date fin (Agenda)</label>
+                            <input type="date" id="ac-rep-fin" class="ac-input" value="${initFin}">
+                            <small class="ac-hint">Modifiable librement depuis l'agenda ; le comparatif N-1 est recalculé automatiquement.</small>
                         </div>
 
                         <div class="ac-field">
@@ -1432,6 +1466,11 @@ ${wordXmlHead}
         const elRegion = overlay.querySelector('#ac-rep-region');
         const elCentreWrap = overlay.querySelector('#ac-rep-centre-wrap');
         const elCentre = overlay.querySelector('#ac-rep-centre');
+        const elDebutWrap = overlay.querySelector('#ac-rep-debut-wrap');
+        const elFinWrap = overlay.querySelector('#ac-rep-fin-wrap');
+        const elDebut = overlay.querySelector('#ac-rep-debut');
+        const elFin = overlay.querySelector('#ac-rep-fin');
+        const elN1Preview = overlay.querySelector('#ac-rep-n1-preview');
         const elPptMode = overlay.querySelector('#ac-rep-ppt-mode');
         const elDirStatus = overlay.querySelector('#ac-dir-tpl-status');
         const btnClearTpl = overlay.querySelector('#ac-clear-dir-tpl');
@@ -1459,7 +1498,14 @@ ${wordXmlHead}
             elCentre.innerHTML = list.map((c) => `<option value="${escapeHtml(c)}" ${opts.centre === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
         }
 
-        function syncVisibility() {
+        function updateN1Preview() {
+            if (!elN1Preview || !elDebut || !elFin) return;
+            if (!elDebut.value || !elFin.value) { elN1Preview.textContent = ''; return; }
+            const per = calculerPeriodes(elType.value, { dateDebut: elDebut.value, dateFin: elFin.value });
+            elN1Preview.textContent = `Comparatif auto : ${per.labelN1}`;
+        }
+
+        function syncVisibility(resetDatesFromType) {
             const mInfo = REPORT_MODELS[elModele.value];
             elModeleHint.textContent = mInfo ? mInfo.objectif : '';
             const fInfo = REPORT_FORMS[elForme.value];
@@ -1474,20 +1520,25 @@ ${wordXmlHead}
             elCentreWrap.style.display = niv === 'CENTRE' ? '' : 'none';
             if (niv === 'CENTRE') populateCentres();
 
-            overlay.querySelector('#ac-rep-date-ref-wrap').style.display = (t === 'JOURNALIER' || t === 'HEBDOMADAIRE') ? '' : 'none';
-            overlay.querySelector('#ac-rep-mois-wrap').style.display = (t === 'MENSUEL') ? '' : 'none';
-            overlay.querySelector('#ac-rep-trim-wrap').style.display = (t === 'TRIMESTRIEL') ? '' : 'none';
-            overlay.querySelector('#ac-rep-sem-wrap').style.display = (t === 'SEMESTRIEL') ? '' : 'none';
-            overlay.querySelector('#ac-rep-annee-wrap').style.display = (t === 'MENSUEL' || t === 'TRIMESTRIEL' || t === 'SEMESTRIEL' || t === 'ANNUEL') ? '' : 'none';
-            overlay.querySelector('#ac-rep-custom-wrap').style.display = (t === 'PERSONNALISE' || t === 'PRESENTATION_COMITE') ? '' : 'none';
+            const isIndiv = t === 'DOSSIER_INDIVIDUEL';
+            elDebutWrap.style.display = isIndiv ? 'none' : '';
+            elFinWrap.style.display = isIndiv ? 'none' : '';
+            if (resetDatesFromType && !isIndiv) {
+                const def = getDefaultDateRangeForType(t);
+                elDebut.value = def.dateDebut;
+                elFin.value = def.dateFin;
+            }
+            updateN1Preview();
         }
 
-        elModele.addEventListener('change', syncVisibility);
-        elForme.addEventListener('change', syncVisibility);
-        elType.addEventListener('change', syncVisibility);
-        elNiveau.addEventListener('change', syncVisibility);
+        elModele.addEventListener('change', () => syncVisibility(false));
+        elForme.addEventListener('change', () => syncVisibility(false));
+        elType.addEventListener('change', () => syncVisibility(true));
+        elNiveau.addEventListener('change', () => syncVisibility(false));
         elRegion.addEventListener('change', populateCentres);
-        syncVisibility();
+        elDebut.addEventListener('change', updateN1Preview);
+        elFin.addEventListener('change', updateN1Preview);
+        syncVisibility(false);
 
         // Télécharger modèle vierge (Word / PDF / PPTX)
         overlay.querySelector('#ac-dl-tpl-word').addEventListener('click', () => telechargerModeleType('WORD', elModele.value, elForme.value));
@@ -1549,13 +1600,8 @@ ${wordXmlHead}
                 niveau: elNiveau.value,
                 region: elRegion.value,
                 centre: elCentre.value,
-                dateRef: overlay.querySelector('#ac-rep-date-ref').value,
-                mois: overlay.querySelector('#ac-rep-mois').value,
-                trimestre: overlay.querySelector('#ac-rep-trim').value,
-                semestre: overlay.querySelector('#ac-rep-sem').value,
-                annee: overlay.querySelector('#ac-rep-annee').value,
-                dateDebut: overlay.querySelector('#ac-rep-debut').value,
-                dateFin: overlay.querySelector('#ac-rep-fin').value,
+                dateDebut: elDebut.value,
+                dateFin: elFin.value,
                 modePpt: elPptMode.value,
                 fiche: opts.fiche || null,
                 alertes: allAlerts,

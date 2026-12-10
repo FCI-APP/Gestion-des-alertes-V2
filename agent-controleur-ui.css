@@ -374,6 +374,177 @@
     border-color: var(--ac-navy);
 }
 
+/* ==================== ESPACE DE DIALOGUE UTILISATEUR ↔ AGENT IA ==================== */
+
+.ac-chat-workspace {
+    margin-top: 10px;
+    background: #FFFFFF;
+    border: 2px solid var(--ac-navy);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 6px 20px rgba(27, 54, 93, 0.12);
+}
+
+.ac-chat-header {
+    background: linear-gradient(135deg, #1B365D 0%, #244675 100%);
+    color: #FFFFFF;
+    padding: 9px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ac-chat-header-id {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.ac-chat-header-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--ac-gold);
+    background: #FFFFFF;
+}
+
+.ac-chat-header-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.ac-chat-messages {
+    max-height: 270px;
+    overflow-y: auto;
+    padding: 12px 14px;
+    background: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ac-chat-msg {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    max-width: 92%;
+}
+
+.ac-chat-msg.is-user {
+    align-self: flex-end;
+    flex-direction: row-reverse;
+}
+
+.ac-chat-msg.is-agent {
+    align-self: flex-start;
+}
+
+.ac-chat-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1.5px solid var(--ac-gold);
+}
+
+.ac-chat-user-badge {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--ac-navy);
+    color: #FFFFFF;
+    font-size: 0.7rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.ac-chat-bubble {
+    padding: 9px 12px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.ac-chat-msg.is-user .ac-chat-bubble {
+    background: var(--ac-navy);
+    color: #FFFFFF;
+    border-bottom-right-radius: 3px;
+}
+
+.ac-chat-msg.is-agent .ac-chat-bubble {
+    background: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #CBD5E1;
+    border-bottom-left-radius: 3px;
+}
+
+.ac-chat-meta {
+    font-size: 0.69rem;
+    opacity: 0.75;
+    margin-bottom: 3px;
+    font-weight: 700;
+}
+
+.ac-chat-mods {
+    margin: 6px 0 0 0;
+    padding-left: 16px;
+    font-size: 0.76rem;
+    color: #1E3A8A;
+}
+
+.ac-chat-quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 7px;
+}
+
+.ac-chat-quick-btn {
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.ac-chat-quick-btn:hover {
+    background: #DBEAFE;
+    border-color: #1D4ED8;
+}
+
+.ac-chat-composer {
+    padding: 10px 12px;
+    background: #FFFFFF;
+    border-top: 1px solid #E2E8F0;
+}
+
+.ac-chat-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+}
+
+.ac-chat-input-row textarea {
+    flex: 1;
+    min-height: 44px;
+    max-height: 120px;
+    resize: vertical;
+}
+
 /* ==================== MODAL STUDIO RAPPORTS & PRÉSENTATIONS ==================== */
 
 .ac-modal-overlay {

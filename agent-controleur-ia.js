@@ -10,22 +10,25 @@
  * Barid Al-Maghrib — Direction Contrôle Générale — Division Contrôle Permanent
  * Créateur & Porteur du projet : AIT BABA ISMAIL (Contrôleur Permanent — Région Marrakech)
  *
- * Architecture Hybride :
- *   - Niveau 1 (actif par défaut, 0 coût, 0 clé API, 100 % hors ligne) :
- *     Moteur Expert Métier Barid Al-Maghrib intégré (8 domaines postaux/financiers,
- *     parseur de brouillons en tirets, extracteur d'entités sur 140 centres,
- *     scoring de risque, recommandations SMART, audit qualité, doublons/récurrences,
- *     suivi 2e contrôle, synthèses multi-niveaux & coach Q&R).
- *   - Niveau 2 (optionnel, configurable par l'Administrateur) :
- *     Connecteur IA Générative Cloud (Google Gemini / OpenAI) avec bascule automatique
- *     et transparente vers le Moteur Expert intégré en cas d'absence de clé ou coupure réseau.
+ * Règles métier strictes V2.1 :
+ *   - 9 processus métier Barid Al-Maghrib (Finance/Caisse, Transport/Acheminement,
+ *     Traitement/Amana/Distribution, Sécurité/Sûreté, Guichet/Conformité,
+ *     Valeurs Fiduciaires, SI/Traçabilité, Qualité Client, Gouvernance/Archivage)
+ *   - 3 Niveaux rédactionnels au choix (SYNTHETIQUE / STANDARD / APPROFONDI)
+ *     + Styles d'expression multiples variés sur tous les champs
+ *   - Champ « Avis responsable / Chef de centre » : STRICTEMENT réservé au chef de centre,
+ *     JAMAIS saisi par l'Agent IA et toujours facultatif
+ *   - Doublons & Récurrences : balayage MULTI-ANNÉES sur l'intégralité de la BDD
+ *     (aucune limite 20j / 90j)
+ *   - Saisie manuelle 100 % libre OU assistée IA + Amélioration IA d'une saisie manuelle
+ *   - Architecture Hybride : Moteur Expert intégré gratuit hors ligne + Option Cloud (Gemini/OpenAI)
  * ============================================================================
  */
 (function (globalScope) {
     'use strict';
 
     // =========================================================================
-    // 1. IDENTITÉ OFFICIELLE & PROFILS MULTI-APPLICATIONS (PLUG & PLAY)
+    // 1. IDENTITÉ OFFICIELLE, PROFILS & NIVEAUX RÉDACTIONNELS
     // =========================================================================
 
     const IDENTITY = Object.freeze({
@@ -36,7 +39,35 @@
         avatarPath: 'Agent_Controleur_AC_Barid_Al_Maghrib.jpg',
         entite: 'Barid Al-Maghrib — Direction Contrôle Générale — Division Contrôle Permanent',
         porteur: 'AIT BABA ISMAIL — Contrôleur Permanent, Région Marrakech',
-        version: '2.0.0'
+        version: '2.1.0'
+    });
+
+    const WRITING_LEVELS = Object.freeze({
+        SYNTHETIQUE: {
+            id: 'SYNTHETIQUE',
+            label: 'Niveau 1 — Synthétique / Flash (Faible)',
+            shortLabel: 'Synthétique',
+            description: 'Formulation concise et directe allant à l\'essentiel (constat court, risque clé, action immédiate).'
+        },
+        STANDARD: {
+            id: 'STANDARD',
+            label: 'Niveau 2 — Standard / Opérationnel (Moyen)',
+            shortLabel: 'Standard',
+            description: 'Formulation institutionnelle équilibrée, factuelle, chiffrée et recommandation SMART complète.'
+        },
+        APPROFONDI: {
+            id: 'APPROFONDI',
+            label: 'Niveau 3 — Approfondi / Expert Direction (Fort)',
+            shortLabel: 'Approfondi',
+            description: 'Rédaction très développée : contexte, constats détaillés, impacts multi-axes et plan d\'action court/moyen terme.'
+        }
+    });
+
+    const EXPRESSION_STYLES = Object.freeze({
+        AUTO: { id: 'AUTO', label: 'Automatique (Varié à chaque génération)' },
+        FACTUEL: { id: 'FACTUEL', label: 'Style 1 — Direct & Factuel (Terrain)' },
+        INSTITUTIONNEL: { id: 'INSTITUTIONNEL', label: 'Style 2 — Institutionnel Contrôle Permanent' },
+        ANALYTIQUE: { id: 'ANALYTIQUE', label: 'Style 3 — Analytique & Direction Générale' }
     });
 
     const PROFILES = Object.freeze({
@@ -165,7 +196,6 @@
         OUEJDA: 'Oujda'
     };
 
-    // Alias courants (orthographes terrain / dictée vocale -> code officiel)
     const REGION_ALIASES = {
         casablanca: 'CASA', casa: 'CASA', mohammadia: 'CASA', mohammedia: 'CASA',
         bouskoura: 'CASA', benslimane: 'CASA', 'ben slimane': 'CASA', bouznika: 'CASA',
@@ -174,7 +204,7 @@
         marrakech: 'MARRAKECH', essaouira: 'MARRAKECH', safi: 'MARRAKECH', ouarzazate: 'MARRAKECH', tinghir: 'MARRAKECH', tinegir: 'MARRAKECH', benguerir: 'MARRAKECH', youssoufia: 'MARRAKECH', kelaa: 'MARRAKECH',
         agadir: 'AGADIR', inezgane: 'AGADIR', inezegane: 'AGADIR', 'ait melloul': 'AGADIR', taroudant: 'AGADIR', tiznit: 'AGADIR', guelmim: 'AGADIR', tantan: 'AGADIR', 'tan-tan': 'AGADIR',
         tanger: 'TANGER', tetouan: 'TANGER', larache: 'TANGER', arache: 'TANGER', 'ksar el kebir': 'TANGER', 'ksar lakbir': 'TANGER',
-        fes: 'FES', fezz: 'FES', 'al hoceima': 'FES', 'el houceima': 'FES', hoceima: 'FES', sefrou: 'FES', seffrou: 'FES', taza: 'FES', guercif: 'FES',
+        fes: 'FES', 'al hoceima': 'FES', 'el houceima': 'FES', hoceima: 'FES', sefrou: 'FES', seffrou: 'FES', taza: 'FES', guercif: 'FES',
         meknes: 'MEKNES', azrou: 'MEKNES', azerou: 'MEKNES', midelt: 'MEKNES', errachidia: 'MEKNES',
         laayoune: 'LAAYOUNE', dakhla: 'LAAYOUNE', smara: 'LAAYOUNE', essemara: 'LAAYOUNE', boujdour: 'LAAYOUNE', guerguerat: 'LAAYOUNE', guergurate: 'LAAYOUNE',
         oujda: 'OUEJDA', ouejda: 'OUEJDA', oujeda: 'OUEJDA', berkane: 'OUEJDA', nador: 'OUEJDA', taourirt: 'OUEJDA', taourirte: 'OUEJDA',
@@ -195,7 +225,6 @@
         [/\btiflet\b/g, 'tiffelt'],
         [/\bkhemisset\b/g, 'khemissat'],
         [/\binezgane\b/g, 'inezegane'],
-        [/\bgueliz\b/g, 'gueliz'],
         [/\btit\s+mellil\b/g, 'tit mellilcld'],
         [/\bksar\s+el\s+kebir\b/g, 'ksar lakbir'],
         [/\bmohammedia\b/g, 'mohammadia'],
@@ -203,213 +232,764 @@
     ];
 
     // =========================================================================
-    // 3. BASE DE CONNAISSANCES MÉTIER BARID AL-MAGHRIB (8 DOMAINES EXPERTS)
+    // 3. EXEMPLES MULTI-PROCESSUS PRÊTS À TESTER (8 PROCESSUS BARID AL-MAGHRIB)
     // =========================================================================
+
+    const EXEMPLES_PROCESSUS = Object.freeze([
+        {
+            id: 'FINANCE_CAISSE',
+            label: '1. Finance & Caisse — Déficit caisse & double signature (Marrakech CTD)',
+            brouillon: [
+                '- Marrakech CTD, contrôle inopiné caisse principale le 09/12/2026',
+                '- Déficit caisse constaté de 14 850 DH sans justificatif ni bordereau',
+                '- Absence de double signature sur plusieurs versements guichet',
+                '- PV contradictoire établi sur place lors du contrôle'
+            ].join('\n')
+        },
+        {
+            id: 'TRANSPORT_ACHEMINEMENT',
+            label: '2. Transport & Acheminement — Défaut de plombage & retard liaison (Casa Bondang CTD)',
+            brouillon: [
+                '- Casa Bondang CTD, contrôle du processus transport et acheminement le 10/12/2026',
+                '- Départ de la liaison inter-centres Casa–Rabat avec 3 sacs dépêches non plombés',
+                '- Absence de bordereau de remise signé par le chauffeur et retard d\'acheminement de 4 heures',
+                '- Carnet de bord véhicule non renseigné sur les 5 dernières tournées'
+            ].join('\n')
+        },
+        {
+            id: 'TRAITEMENT_AMANA',
+            label: '3. Traitement Postal & Amana — Envois en instance & CRBT non reversé (Rabat CM)',
+            brouillon: [
+                '- Rabat CM, contrôle traitement colis Amana et recommandés le 08/12/2026',
+                '- 47 colis Amana et 23 envois recommandés en instance depuis plus de 10 jours sans avis de passage',
+                '- Défaut de flashage à la réception sur le quai de tri',
+                '- Retard de reversement des fonds CRBT d\'un montant de 9 400 DH'
+            ].join('\n')
+        },
+        {
+            id: 'SECURITE_SURETE',
+            label: '4. Sécurité & Sûreté — Vidéosurveillance HS & gestion clés coffre (Fès CTD)',
+            brouillon: [
+                '- Fes CTD, contrôle sécurité physique et sûreté le 07/12/2026',
+                '- 3 caméras de vidéosurveillance couvrant le sas caisse et le quai hors service depuis 12 jours',
+                '- Enregistreur DVR sans sauvegarde opérationnelle',
+                '- Double détention des clés du coffre-fort non respectée par l\'équipe sur place'
+            ].join('\n')
+        },
+        {
+            id: 'GUICHET_CONFORMITE',
+            label: '5. Guichet & Conformité — Pièces justificatives & séparation tâches (Agadir AM)',
+            brouillon: [
+                '- Agadir AM, contrôle conformité opérations guichet le 06/12/2026',
+                '- 14 opérations de paiement guichet sans copie CIN ni justificatif d\'identité réglementaire',
+                '- Défaut de visa hiérarchique et de double signature sur des opérations dépassant le seuil de délégation',
+                '- Absence de rapprochement de fin de journée signé'
+            ].join('\n')
+        },
+        {
+            id: 'VALEURS_FIDUCIAIRES',
+            label: '6. Valeurs Fiduciaires & Stocks — Écart inventaire timbres (Tanger CD)',
+            brouillon: [
+                '- Tanger CD, contrôle inventaire des valeurs fiduciaires le 05/12/2026',
+                '- Écart d\'inventaire négatif de 3 600 DH sur les stocks de timbres et carnets pré-timbrés',
+                '- Registre comptabilité matières non mis à jour depuis 3 semaines',
+                '- Stockage hors armoire sécurisée'
+            ].join('\n')
+        },
+        {
+            id: 'SI_TRACABILITE',
+            label: '7. SI & Traçabilité — Partage d\'identifiants & accès non révoqué (Meknès CM)',
+            brouillon: [
+                '- Meknes CM, contrôle sécurité SI et traçabilité applicative le 04/12/2026',
+                '- Partage d\'identifiants et mots de passe guichet entre 3 agents sur le même poste',
+                '- Compte applicatif d\'un agent muté depuis 2 mois toujours actif et non révoqué',
+                '- Saisies tardives d\'opérations constatées dans le journal système'
+            ].join('\n')
+        },
+        {
+            id: 'GOUVERNANCE_QUALITE',
+            label: '8. Gouvernance, Archivage & Qualité — Registres & réclamations (Oujda CD)',
+            brouillon: [
+                '- Ouejda CD, contrôle gouvernance et qualité de service le 03/12/2026',
+                '- 19 réclamations clients en souffrance depuis plus de 15 jours sans traitement tracé',
+                '- Registres réglementaires et classeurs de pièces comptables non classés ni visés par le chef de centre',
+                '- Absence de suivi des recommandations du contrôle précédent'
+            ].join('\n')
+        }
+    ]);
+
+    // =========================================================================
+    // 4. BASE DE CONNAISSANCES MÉTIER BARID AL-MAGHRIB (9 PROCESSUS EXPERTS)
+    //    Chaque processus possède 3 styles d'expression × 3 niveaux rédactionnels
+    // =========================================================================
+
+    function pickVariant(variants, styleIndex) {
+        if (!Array.isArray(variants) || variants.length === 0) return '';
+        const idx = Math.abs(Number(styleIndex) || 0) % variants.length;
+        return variants[idx];
+    }
 
     const KNOWLEDGE_DOMAINS = [
         {
             id: 'CAISSE_ENCAISSES',
-            label: 'Caisse & Encaisses (Financier)',
+            processus: 'Finance & Caisse',
+            label: 'Finance — Caisse & Encaisses',
             familleRisque: 'Financier / Caisse',
-            baseScore: 72,
+            baseScore: 74,
             keywords: [
                 'caisse', 'encaisse', 'deficit', 'manquant', 'ecart', 'excedent', 'coffre',
                 'solde comptable', 'especes', 'numeraires', 'versement', 'fonds de caisse',
                 'arrete comptable', 'arrete de caisse', 'detournement', 'billetage', 'tresorerie',
-                'inopine', 'inventaire caisse', 'reliquat', 'decaissement'
+                'inventaire caisse', 'reliquat', 'decaissement', 'finance'
             ],
-            objetTemplate: (ctx) => {
+            objets: (ctx) => {
                 const amt = ctx.montantFormate ? ` (${ctx.montantFormate})` : '';
                 if (/deficit|manquant|detournement/i.test(ctx.norm)) {
                     const extra = /double signature|signature/i.test(ctx.norm) ? ' et défaut de double signature au guichet' : '';
-                    return `Déficit de caisse non justifié${amt}${extra}`;
+                    return [
+                        `Déficit de caisse non justifié${amt}${extra}`,
+                        `Anomalie financière majeure : manquant d'encaisse constaté${amt}${extra}`,
+                        `Écart comptable négatif sur encaisse principale${amt}${extra}`
+                    ];
                 }
                 if (/excedent/i.test(ctx.norm)) {
-                    return `Excédent de caisse non justifié${amt} lors du contrôle des encaisses`;
+                    return [
+                        `Excédent de caisse non justifié${amt} lors du contrôle des encaisses`,
+                        `Anomalie d'arrêté de caisse : surplus d'encaisse non expliqué${amt}`,
+                        `Discordance positive entre solde comptable et encaisse physique${amt}`
+                    ];
                 }
-                return `Écart d'encaisse et irrégularité de gestion de caisse${amt}`;
+                return [
+                    `Écart d'encaisse et irrégularité de gestion de caisse${amt}`,
+                    `Anomalie de maîtrise des opérations de caisse et d'arrêté comptable${amt}`,
+                    `Non-conformité dans le contrôle et la justification des encaisses${amt}`
+                ];
             },
-            risqueText: (ctx) => {
-                const extras = [];
-                if (/double signature|separation/i.test(ctx.norm)) {
-                    extras.push('non-conformité majeure aux procédures de contrôle interne et de séparation des tâches');
+            risques: (ctx, level, styleIdx) => {
+                const hasDoubleSig = /double signature|separation/i.test(ctx.norm);
+                const hasNoJustif = /justificatif|bordereau|piece/i.test(ctx.norm);
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Risque financier direct de perte ou détournement de fonds et défaut de fiabilité des arrêtés de caisse.`,
+                        `Exposition financière immédiate, rupture de la piste d'audit comptable et non-conformité de contrôle interne.`,
+                        `Risque majeur sur l'intégrité des encaisses et la régularité des opérations financières du centre.`
+                    ], styleIdx);
                 }
-                if (/justificatif|bordereau|piece/i.test(ctx.norm)) {
-                    extras.push("rupture de la piste d'audit et défaut de justification des écritures comptables");
+                const extraStr = [
+                    hasDoubleSig ? 'atteinte grave au principe de séparation des tâches et de double validation' : '',
+                    hasNoJustif ? "rupture complète de la piste d'audit par défaut de pièces justificatives probantes" : ''
+                ].filter(Boolean).join(', ');
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `Risque financier direct de perte pécuniaire, de détournement de fonds ou d'erreur d'imputation comptable non détectée en temps utile ; altération de la sincérité des arrêtés journaliers et des états financiers régionaux${extraStr ? ` ; ${extraStr}` : ''}. Sur le plan de la gouvernance, cette défaillance expose l'entité à un risque de récidive systémique et à une responsabilité disciplinaire et réglementaire engagée.`,
+                        `Exposition critique sur trois axes : (1) Axe financier — perte directe d'encaisses et risque avéré de malversation ou de manipulation comptable ; (2) Axe conformité — violation caractérisée des procédures de gestion de caisse Barid Al-Maghrib${extraStr ? ` (${extraStr})` : ''} ; (3) Axe pilotage — perte de fiabilité des soldes remontés et impossibilité de justifier les écritures lors d'un audit externe ou d'une inspection.`,
+                        `Menace directe sur la sauvegarde du patrimoine financier de Barid Al-Maghrib : un écart de caisse non documenté fragilise la fiabilité comptable du centre${extraStr ? `, révèle une ${extraStr}` : ''} et traduit une défaillance du contrôle hiérarchique de premier niveau susceptible d'engendrer des pertes récurrentes.`
+                    ], styleIdx);
                 }
-                const tail = extras.length ? `, ${extras.join(' et ')}` : '';
-                return `Risque financier direct (détournement ou erreur d'imputation non détectée), atteinte à la fiabilité des arrêtés comptables${tail}.`;
+                return pickVariant([
+                    `Risque financier direct (détournement ou erreur d'imputation non détectée), atteinte à la fiabilité des arrêtés comptables${extraStr ? ` et ${extraStr}` : ' et non-conformité majeure aux procédures de contrôle interne'}.`,
+                    `Exposition financière avérée sur les fonds en caisse, défaut de sincérité des écritures journalières${extraStr ? ` aggravé par une ${extraStr}` : ''} et vulnérabilité face aux risques de fraude interne.`,
+                    `Risque de perte financière immédiate, rupture de la traçabilité comptable des encaisses${extraStr ? ` (${extraStr})` : ''} et insuffisance manifeste du dispositif de contrôle de premier niveau.`
+                ], styleIdx);
             },
-            recommandationText: (ctx, delai) => {
-                const steps = [];
-                if (/pv|proces[- ]verbal/i.test(ctx.norm)) {
-                    steps.push('Procéder immédiatement à la régularisation comptable sur la base du PV contradictoire');
-                } else {
-                    steps.push("Établir immédiatement un procès-verbal contradictoire d'inventaire et engager la régularisation comptable");
+            recommandations: (ctx, delai, level, styleIdx) => {
+                const hasDoubleSig = /double signature|signature/i.test(ctx.norm);
+                const hasPV = /pv|proces[- ]verbal/i.test(ctx.norm);
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Régulariser immédiatement l'écart sur base du PV contradictoire, rétablir le double comptage visé et réaliser un 2e contrôle sous ${delai}.`,
+                        `Procéder à l'apurement comptable immédiat, renforcer les contrôles de caisse quotidiens et programmer une vérification de suivi sous ${delai}.`,
+                        `Engager sans délai la régularisation comptable, sécuriser la caisse principale et contrôler l'effectivité des correctifs sous ${delai}.`
+                    ], styleIdx);
                 }
-                steps.push('instaurer un double comptage journalier visé par le chef de centre');
-                if (/double signature|signature/i.test(ctx.norm)) {
-                    steps.push('rétablir strictement la double signature guichet');
-                } else {
-                    steps.push('renforcer le rapprochement quotidien entre solde comptable et encaisse physique');
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `1) Mesure conservatoire & corrective immédiate : ${hasPV ? 'exploiter le PV contradictoire signé pour' : 'établir immédiatement un procès-verbal contradictoire d\'inventaire et'} engager la régularisation comptable intégrale et l'imputation précise de l'écart avec pièces justificatives probantes. 2) Mesure préventive & organisationnelle : instaurer un double comptage journalier de fin de journée obligatoirement visé par le chef de centre${hasDoubleSig ? ', rétablir sans exception la double signature réglementaire sur tous les versements et retraits guichet' : ', formaliser le rapprochement quotidien solde comptable / encaisse physique'} et sensibiliser formellement l'équipe aux règles de séparation des tâches. 3) Pilotage & échéance : programmer un contrôle de suivi inopiné (2e contrôle) sous ${delai} sous la supervision du Service Opérations Régional.`,
+                        `Plan d'action gradué : À court terme (immédiat) — geler et vérifier les écritures litigieuses, procéder à l'apurement comptable documenté et transmettre le dossier complet (PV, bordereaux, justificatifs) à la hiérarchie régionale. À moyen terme (préventif) — mettre en place un contrôle quotidien contradictoire de la caisse principale, renforcer la traçabilité des arrêtés${hasDoubleSig ? ' et verrouiller le circuit de double signature au guichet' : ''}. Contrôle de vérification (2e contrôle) obligatoire sous ${delai} avec évaluation de l'opportunité d'une mission approfondie en cas de non-levée.`,
+                        `Dispositif de remédiation S.M.A.R.T. : (S/M) Apurer intégralement l'écart constaté sur la base d'un PV contradictoire et produire 100 % des bordereaux manquants ; (A/R) Responsabiliser le chef de centre sur la tenue quotidienne du registre de billetage visé${hasDoubleSig ? ' et sur le respect strict de la double signature guichet' : ''} ; (T) Vérifier la levée complète des réserves lors d'un 2e contrôle inopiné programmé sous ${delai}.`
+                    ], styleIdx);
                 }
-                steps.push(`et programmer un contrôle de suivi (2e contrôle) sous ${delai}.`);
-                return steps.join(', ').replace(', et ', ' et ');
+                return pickVariant([
+                    `${hasPV ? 'Procéder immédiatement à la régularisation comptable sur la base du PV contradictoire' : "Établir immédiatement un procès-verbal contradictoire d'inventaire et engager la régularisation comptable"}, instaurer un double comptage journalier visé par le chef de centre, ${hasDoubleSig ? 'rétablir strictement la double signature guichet' : 'renforcer le rapprochement quotidien solde comptable / encaisse physique'} et programmer un contrôle de suivi (2e contrôle) sous ${delai}.`,
+                    `Engager sans délai l'apurement comptable documenté de l'écart constaté, formaliser un contrôle contradictoire quotidien des encaisses sous visa du chef de centre${hasDoubleSig ? ', appliquer rigoureusement la double signature sur toutes les opérations guichet' : ''} et diligenter une vérification de suivi (2e contrôle) sous ${delai}.`,
+                    `Exiger la justification intégrale et la régularisation immédiate de l'écart de caisse, restaurer les contrôles journaliers de premier niveau (billetage contradictoire et visa hiérarchique)${hasDoubleSig ? ' ainsi que la double signature réglementaire' : ''} et planifier un recontrôle inopiné sous ${delai}.`
+                ], styleIdx);
+            }
+        },
+        {
+            id: 'TRANSPORT_ACHEMINEMENT',
+            processus: 'Transport & Acheminement',
+            label: 'Transport, Liaisons & Acheminement',
+            familleRisque: 'Opérationnel / Transport & Logistique',
+            baseScore: 66,
+            keywords: [
+                'transport', 'acheminement', 'liaison', 'vehicule', 'camion', 'chauffeur', 'tournee',
+                'plombage', 'plomb', 'plombe', 'non plombe', 'sac depeche', 'depeche', 'depeches',
+                'quai', 'carnet de bord', 'carburant', 'feuille de route', 'transport de fonds',
+                'convoi', 'chargement', 'dechargement', 'bordereau de remise', 'retard liaison', 'navette'
+            ],
+            objets: (ctx) => {
+                if (/plomb/i.test(ctx.norm)) {
+                    return [
+                        "Défaut de plombage des dépêches et irrégularité sur le processus Transport / Acheminement",
+                        "Non-conformité sécuritaire sur liaison postale : sacs dépêches non plombés et défaut de traçabilité",
+                        "Rupture de la chaîne de sûreté transport (plombage et bordereau de remise)"
+                    ];
+                }
+                if (/transport de fonds|convoi/i.test(ctx.norm)) {
+                    return [
+                        "Non-conformité critique sur la sécurisation du transport de fonds",
+                        "Anomalie majeure sur la procédure de remise et de suivi du transport de fonds",
+                        "Défaillance de contrôle sur les opérations de transport et convoyage de valeurs"
+                    ];
+                }
+                return [
+                    "Irrégularité opérationnelle sur le processus Transport & Acheminement inter-centres",
+                    "Défaut de traçabilité logistique et retard sur les liaisons de transport postal",
+                    "Non-conformité dans le suivi des tournées, feuilles de route et remises transport"
+                ];
+            },
+            risques: (ctx, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Risque de perte, de spoliation ou de retard d'acheminement des dépêches et rupture de responsabilité entre le centre expéditeur et le transporteur.`,
+                        `Vulnérabilité de sûreté sur le fret postal, dégradation des délais d'acheminement et absence de preuve de prise en charge.`,
+                        `Exposition opérationnelle et sécuritaire majeure sur la chaîne de transport inter-centres.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `Risque opérationnel et sécuritaire multidimensionnel : (1) Intégrité du fret — exposition directe des dépêches et envois de valeur à la spoliation, à l'ouverture non autorisée ou à la perte en cours de transit en l'absence de plombage et de décharge contradictoire ; (2) Responsabilité juridique — impossibilité d'imputer formellement un manquant ou une avarie au maillon responsable faute de bordereau de remise signé ; (3) Qualité de service — retards en cascade sur la chaîne de tri et de distribution, pénalités contractuelles et atteinte à la crédibilité logistique de Barid Al-Maghrib.`,
+                        `Rupture caractérisée de la chaîne de traçabilité et de sûreté logistique : le non-respect des protocoles de plombage, d'émargement des bordereaux de remise et de tenue des carnets de bord crée une zone grise exploitée en cas de perte ou de fraude, tout en désorganisant les fenêtres de tri aval et les engagements de délai (J+1 / Amana).`,
+                        `Double exposition critique (Sûreté & Exploitation) : l'absence de scellement réglementaire et de contrôle contradictoire au départ/arrivée des liaisons compromet la sécurisation des dépêches, génère des écarts de gestion de flotte (suivi kilométrique/carburant) et dégrade durablement les indicateurs de ponctualité du réseau.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Risque de spoliation, de perte ou d'avarie des dépêches en transit, impossibilité d'établir la chaîne de responsabilité faute de bordereau contradictoire signé, et dégradation des délais réglementaires d'acheminement.`,
+                    `Vulnérabilité majeure sur la sûreté du transport postal, rupture de la piste d'audit logistique entre quai et chauffeur, et répercussion directe sur les engagements de délai de distribution.`,
+                    `Risque opérationnel et sécuritaire élevé sur les liaisons inter-centres (intégrité des sacs dépêches, suivi de la flotte et respect des horaires de départ/arrivée).`
+                ], styleIdx);
+            },
+            recommandations: (ctx, delai, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Rétablir immédiatement le plombage systématique et la signature contradictoire des bordereaux de remise transport, avec un 2e contrôle sous ${delai}.`,
+                        `Imposer le contrôle au quai avant départ (plombage, feuille de route, carnet de bord) et programmer un suivi inopiné sous ${delai}.`,
+                        `Mettre en conformité le protocole de remise chauffeur et vérifier la régularité des liaisons sous ${delai}.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `1) Action corrective immédiate : interdire tout départ de liaison contenant des sacs non plombés, instaurer immédiatement le pointage contradictoire au quai avec signature obligatoire du responsable quai et du chauffeur sur le bordereau de remise, et régulariser la tenue des carnets de bord véhicules. 2) Mesure préventive structurante : déployer une check-list systématique de départ/arrivée visée quotidiennement par le chef de centre, assurer la remontée immédiate des retards de liaison vers la coordination transport régionale et vérifier les stocks de plombs numérotés. 3) Suivi & contrôle : programmer un contrôle inopiné de quai (2e contrôle) sous ${delai} afin de constater 100 % de conformité sur les liaisons.`,
+                        `Plan d'action Transport & Logistique S.M.A.R.T. : (S) Rétablir l'intégrité du circuit de plombage numéroté et d'émargement contradictoire des dépêches ; (M) Viser 100 % de liaisons documentées (bordereau + horodatage + carnet de bord) ; (A/R) Placer le dispositif sous la responsabilité directe du chef de centre et du responsable acheminement régional ; (T) Réaliser un contrôle de suivi inopiné sur départ/arrivée sous ${delai}.`,
+                        `Remédiation complète sur deux horizons : Immédiatement — rappeler formellement les consignes de sûreté transport aux agents de quai et chauffeurs, exiger la consignation systématique des numéros de plombs et des heures réelles de départ/arrivée ; À court terme — instaurer une revue hebdomadaire des retards et anomalies de liaison par le Service Opérations Régional et diligenter un 2e contrôle de conformité sous ${delai}.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Rétablir sans délai le plombage numéroté systématique de toutes les dépêches et la signature contradictoire obligatoire des bordereaux de remise (quai / chauffeur), assurer la tenue quotidienne des carnets de bord véhicules sous visa du chef de centre et programmer un contrôle inopiné au quai (2e contrôle) sous ${delai}.`,
+                    `Imposer un contrôle rigoureux de conformité avant chaque départ de liaison (scellement des sacs, pointage quantitatif, horodatage et émargement du transporteur), analyser les causes de retard avec la coordination transport régionale et réaliser un 2e contrôle sous ${delai}.`,
+                    `Mettre immédiatement en conformité les procédures de remise et de plombage transport, formaliser le suivi quotidien des feuilles de route sous la responsabilité du chef de centre et planifier une vérification inopinée des liaisons sous ${delai}.`
+                ], styleIdx);
+            }
+        },
+        {
+            id: 'AMANA_COLIS_COURRIER',
+            processus: 'Traitement Postal & Amana',
+            label: 'Traitement — Amana, Colis, Recommandés & Distribution',
+            familleRisque: 'Opérationnel / Traitement & Distribution',
+            baseScore: 58,
+            keywords: [
+                'amana', 'colis', 'recommande', 'courrier', 'instance', 'distribution', 'facteur',
+                'livraison', 'retard', 'perte', 'avarie', 'crbt', 'contre-remboursement', 'contre remboursement',
+                'tri', 'flashage', 'scan', 'suivi postal', 'envois', 'envoi', 'traitement',
+                'messagerie', 'expedition', 'stockage colis', 'retour expediteur', 'avis de passage'
+            ],
+            objets: (ctx) => {
+                const amt = ctx.montantFormate ? ` (${ctx.montantFormate})` : '';
+                if (/crbt|contre[- ]remboursement/i.test(ctx.norm)) {
+                    return [
+                        `Irrégularité sur le traitement et le reversement des envois CRBT (Amana / Colis)${amt}`,
+                        `Retard de reversement CRBT et anomalie de traitement des envois Amana${amt}`,
+                        `Non-conformité dans la gestion des envois contre-remboursement et instances Amana${amt}`
+                    ];
+                }
+                if (/perte|manquant|disparition/i.test(ctx.norm)) {
+                    return [
+                        `Perte ou défaut de traçabilité sur des envois Amana / Recommandés`,
+                        `Rupture de suivi informatique et envois manquants en zone de traitement`,
+                        `Anomalie de prise en charge et défaut de localisation d'envois suivis`
+                    ];
+                }
+                return [
+                    `Cumul d'envois en instance et défaut de flashage dans le processus Traitement / Distribution`,
+                    `Retard de traitement et de distribution des envois Amana et courriers recommandés`,
+                    `Anomalie opérationnelle sur la chaîne de tri, flashage et suivi des instances postales`
+                ];
+            },
+            risques: (ctx, level, styleIdx) => {
+                const hasCRBT = /crbt|contre[- ]remboursement/i.test(ctx.norm);
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        hasCRBT
+                            ? `Risque financier direct sur les fonds CRBT, indemnisation client et dégradation de la qualité de service Amana.`
+                            : `Risque de perte/avarie d'envois, dépassement des délais de distribution et hausse des réclamations clients.`,
+                        `Dégradation des indicateurs de qualité postale, rupture de traçabilité et exposition aux réclamations clients.`,
+                        `Risque opérationnel majeur sur le traitement des envois suivis et atteinte à l'image de Barid Al-Maghrib.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `Risque opérationnel, financier et d'image cumulé : (1) Qualité & Délais — le cumul d'envois en instance et l'absence de flashage génèrent des retards critiques de distribution et privent les clients de toute visibilité de suivi ; (2) Financier & Contractuel — ${hasCRBT ? 'les fonds CRBT non reversés créent une exposition financière directe et un risque de détournement, aggravés par des' : 'exposition à des'} pénalités contractuelles et indemnisations pour perte ou avarie ; (3) Réputationnel — hausse des réclamations formelles et perte de confiance des clients grands comptes envers l'offre Amana / Barid Al-Maghrib.`,
+                        `Défaillance structurante de la chaîne de traitement postal : l'omission des événements de flashage (réception, tri, mise en distribution, mise en instance) rompt la piste d'audit opérationnelle, rend indétectables les pertes ou soustractions d'envois${hasCRBT ? ' et retarde le reversement des encaissements CRBT' : ''}, tout en compromettant les objectifs SLA régionaux.`,
+                        `Exposition élevée sur l'activité cœur de métier : la congestion des zones d'instance sans traitement ni retour à l'expéditeur dans les délais réglementaires engendre des litiges clients, des coûts de remboursement et une perte de maîtrise de l'inventaire physique des colis et recommandés.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    hasCRBT
+                        ? `Risque financier direct lié aux fonds CRBT non reversés, rupture de traçabilité des envois Amana/Recommandés, risque d'indemnisation client et atteinte à la qualité de service.`
+                        : `Risque opérationnel de perte ou d'avarie d'envois, dégradation des délais réglementaires de distribution, rupture de traçabilité informatique et hausse des réclamations clients.`,
+                    `Perte de maîtrise des stocks d'envois en instance, défaut de fiabilité du suivi client (tracking)${hasCRBT ? ' et exposition financière sur les montants CRBT en attente' : ''}, impactant directement l'image de Barid Al-Maghrib.`,
+                    `Risque de non-respect des engagements de délais postaux, d'indemnisations pour pertes/retards et de défaut d'imputabilité des anomalies entre les étapes de tri et de distribution.`
+                ], styleIdx);
+            },
+            recommandations: (ctx, delai, level, styleIdx) => {
+                const hasCRBT = /crbt|contre[- ]remboursement/i.test(ctx.norm);
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Apurer immédiatement les envois en instance, rétablir le flashage obligatoire${hasCRBT ? ' et reverser les fonds CRBT' : ''} avec un 2e contrôle sous ${delai}.`,
+                        `Inventorier et traiter le stock d'instances, sécuriser le scan à chaque étape et contrôler le redressement sous ${delai}.`,
+                        `Assainir sans délai le portefeuille d'envois en souffrance et vérifier le retour à la normale sous ${delai}.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `1) Assainissement immédiat : réaliser un inventaire physique exhaustif de 100 % des envois en instance et en zone de tri, procéder sans délai à leur remise en distribution, avis de passage ou retour réglementaire expéditeur${hasCRBT ? ', et opérer le reversement comptable intégral des montants CRBT encaissés avec justificatifs' : ''}. 2) Fiabilisation du processus : rendre obligatoire le flashage systématique à chaque jalon (arrivée quai, prise en charge facteur, livraison/instance), instaurer un pointage quotidien de fin de tournée visé par le chef de centre et séparer physiquement les zones « Arrivée / Instance / Retour ». 3) Suivi : programmer un contrôle de suivi (2e contrôle) sous ${delai} avec extraction comparative du taux de flashage et du stock d'instances.`,
+                        `Plan de redressement Traitement & Distribution S.M.A.R.T. : (S) Résorber l'intégralité du stock d'envois en souffrance et rétablir le cycle complet de traçabilité ; (M) Ramener à zéro les instances hors délai et atteindre ≥ 98 % de conformité de flashage${hasCRBT ? ' avec apurement à 100 % des CRBT' : ''} ; (A/R) Action pilotée par le chef de centre avec appui du Service Opérations Régional ; (T) Vérification matérielle lors du 2e contrôle sous ${delai}.`,
+                        `Actions correctives et préventives : Immédiatement — traiter par ordre d'ancienneté tous les colis Amana et recommandés en retard et documenter chaque anomalie${hasCRBT ? ' ainsi que le rapprochement CRBT' : ''} ; Durable — mettre en place un tableau de bord quotidien des instances ouvertes par tournée et organiser un rappel procédural aux agents de tri et facteurs, suivi d'un 2e contrôle sous ${delai}.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Effectuer un inventaire exhaustif des envois en instance et apurer sans délai les retards sous supervision du chef de centre, fiabiliser immédiatement le flashage systématique à chaque étape${hasCRBT ? ' ainsi que le reversement intégral des fonds CRBT' : ''} et réaliser un contrôle de suivi (2e contrôle) sous ${delai}.`,
+                    `Assainir immédiatement le portefeuille de colis Amana et recommandés en souffrance, instaurer un contrôle quotidien de retour de tournée et de conformité de scan${hasCRBT ? ' et régulariser les encaissements CRBT en attente' : ''}, avec vérification de clôture sous ${delai}.`,
+                    `Traiter en priorité tous les envois hors délai réglementaire, rétablir la discipline de flashage de bout en bout sous la responsabilité du chef de centre et programmer un recontrôle opérationnel sous ${delai}.`
+                ], styleIdx);
+            }
+        },
+        {
+            id: 'SECURITE_PHYSIQUE',
+            processus: 'Sécurité & Sûreté',
+            label: 'Sécurité Physique, Vidéosurveillance & Coffre',
+            familleRisque: 'Sécurité / Sûreté',
+            baseScore: 70,
+            keywords: [
+                'camera', 'videosurveillance', 'video', 'alarme', 'securite', 'cle', 'cles',
+                'combinaison', 'serrure', 'porte blindee', 'sas', 'extincteur',
+                'incendie', 'acces local', 'acces coffre', 'intrusion', 'gardiennage', 'enregistreur', 'dvr', 'surete'
+            ],
+            objets: (ctx) => {
+                if (/camera|video|enregistreur|dvr/i.test(ctx.norm)) {
+                    return [
+                        'Défaillance du dispositif de vidéosurveillance et vulnérabilité de sûreté du centre',
+                        'Indisponibilité des caméras / enregistreur de sécurité dans les zones sensibles',
+                        'Non-conformité sécuritaire : panne de vidéosurveillance et rupture de couverture visuelle'
+                    ];
+                }
+                if (/cle|combinaison|coffre/i.test(ctx.norm)) {
+                    return [
+                        "Non-respect des règles de sécurité d'accès au coffre-fort et de gestion des clés",
+                        'Défaut de double détention des clés / combinaisons du coffre principal',
+                        'Vulnérabilité critique sur la sécurisation physique du coffre et des accès sensibles'
+                    ];
+                }
+                return [
+                    'Défaillance du dispositif de sécurité physique et de sûreté du centre',
+                    'Non-conformité aux standards de sûreté des locaux, accès et équipements de protection',
+                    'Vulnérabilité sécuritaire relevée sur les installations sensibles du centre'
+                ];
+            },
+            risques: (ctx, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Risque majeur de sûreté des personnes, des fonds et des valeurs, avec impossibilité de preuve vidéo en cas d'incident.`,
+                        `Vulnérabilité critique face aux actes d'intrusion, de vol ou de malveillance interne/externe.`,
+                        `Exposition directe à un incident de sûreté grave par défaillance des barrières de protection physique.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `Risque majeur de sûreté et de continuité d'activité sur trois dimensions : (1) Sécurité des personnes et des actifs — exposition accrue du personnel, des encaisses et des envois sensibles aux actes de vol, d'agression ou d'intrusion ; (2) Perte de capacité probante — en l'absence d'enregistrements vidéo opérationnels ou de double détention des clés, toute enquête interne ou judiciaire en cas d'incident se trouve privée d'éléments de preuve ; (3) Conformité assurances & réglementaire — non-respect des clauses de sécurité exigées par les directives sûreté Barid Al-Maghrib pouvant entraîner des refus d'indemnisation.`,
+                        `Vulnérabilité sécuritaire critique affectant la première ligne de défense du centre : la défaillance simultanée ou prolongée des dispositifs de surveillance, d'alarme ou de contrôle d'accès au coffre crée une fenêtre d'exposition majeure à la malveillance interne comme externe et engage directement la responsabilité managériale.`,
+                        `Déficit grave de maîtrise des risques physiques et environnementaux : sans remise en état urgente et sans mesures compensatoires immédiates, la protection du coffre-fort, des guichets et des locaux techniques n'est plus assurée conformément aux standards de sûreté du Groupe.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Risque majeur de sûreté des personnes, des fonds et des valeurs, vulnérabilité élevée face aux actes de malveillance et impossibilité d'exploitation probante en cas d'incident.`,
+                    `Exposition directe aux risques d'intrusion, de vol ou de fraude non tracée, et non-conformité critique aux directives de sécurité physique de Barid Al-Maghrib.`,
+                    `Affaiblissement grave du dispositif de protection des zones sensibles (caisse, coffre, quai) compromettant la prévention et l'élucidation d'éventuels incidents.`
+                ], styleIdx);
+            },
+            recommandations: (ctx, delai, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Ouvrir immédiatement un ticket d'intervention sûreté/technique, appliquer des mesures compensatoires (accès/clés) et vérifier la remise en état sous ${delai}.`,
+                        `Déclarer l'incident sans délai aux services techniques, sécuriser physiquement les accès coffre/caisse et réaliser un 2e contrôle sous ${delai}.`,
+                        `Engager la réparation urgente des équipements de sécurité, rétablir la double détention des clés et contrôler la levée sous ${delai}.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `1) Mesures conservatoires immédiates (H+0) : déclarer officiellement l'incident auprès de la Direction Sûreté et des services techniques régionaux avec numéro de ticket prioritaire ; appliquer sans délai des mesures compensatoires (restriction stricte d'accès aux zones sensibles, rétablissement immédiat de la double détention des clés/combinaisons consignée au registre, limitation des encaisses au plafond strict). 2) Remise en conformité technique : assurer la réparation ou le remplacement complet des caméras / enregistreurs DVR / alarmes défectueux avec test d'enregistrement et archivage sur durée réglementaire. 3) Suivi & vérification : formaliser un contrôle hebdomadaire d'état des équipements de sûreté visé par le chef de centre et diligenter un 2e contrôle sur place sous ${delai}.`,
+                        `Plan d'action Sûreté S.M.A.R.T. : (S) Rétablir 100 % de la couverture vidéosurveillance/alarme et la conformité des accès coffre ; (M) Preuve par fiche d'intervention technique signée + captures de bon fonctionnement + registre des clés à jour ; (A/R) Chef de centre en coordination avec le Service Support Régional et la Sûreté ; (T) Vérification physique de levée de réserve sous ${delai}.`,
+                        `Action graduée : En urgence absolue — sécuriser les clés et accès, déclencher l'intervention maintenance sécurité et informer la Direction Régionale ; En préventif — intégrer une check-list hebdomadaire de vérification sûreté (caméras, DVR, alarme, coffre, extincteurs) et planifier un 2e contrôle inopiné sous ${delai}.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Déclarer immédiatement l'incident auprès des services techniques et de sûreté compétents (ticket prioritaire), appliquer des mesures compensatoires immédiates (restriction d'accès, rétablissement strict de la double détention des clés, contrôle des plafonds d'encaisse) et vérifier la remise en état complète sous ${delai}.`,
+                    `Diligenter sans délai la réparation des dispositifs défaillants (vidéosurveillance / alarme / serrures), mettre à jour le registre de gestion des clés et accès sous visa du chef de centre et programmer un 2e contrôle de sûreté sous ${delai}.`,
+                    `Mettre en œuvre immédiatement des mesures compensatoires de sécurisation des zones sensibles, obtenir l'intervention urgente des équipes techniques/sûreté et contrôler la conformité définitive des installations sous ${delai}.`
+                ], styleIdx);
             }
         },
         {
             id: 'GUICHET_CONFORMITE',
+            processus: 'Guichet & Conformité',
             label: 'Guichet & Conformité Procédurale',
             familleRisque: 'Conformité / Contrôle Interne',
-            baseScore: 58,
+            baseScore: 60,
             keywords: [
                 'double signature', 'signature', 'guichet', 'bordereau', 'justificatif', 'piece justificative',
                 'mandat', 'paiement', 'delegation', 'habilitation', 'separation des taches', 'visa',
                 'procedure', 'conformite', 'non-conformite', 'quittance', 'recu', 'operation guichet',
                 'identite', 'cin', 'kyc', 'lcb', 'blanchiment'
             ],
-            objetTemplate: (ctx) => {
+            objets: (ctx) => {
+                if (/cin|identite|kyc|lcb|blanchiment/i.test(ctx.norm)) {
+                    return [
+                        "Défaut de vérification d'identité (CIN / KYC) et non-conformité réglementaire au guichet",
+                        "Manquement aux obligations de vigilance et d'identification client sur opérations de paiement",
+                        "Absence de pièces d'identité et justificatifs obligatoires lors des opérations au guichet"
+                    ];
+                }
                 if (/double signature/i.test(ctx.norm)) {
-                    return 'Défaut de double signature réglementaire sur les opérations de guichet';
+                    return [
+                        'Défaut de double signature réglementaire et rupture de séparation des tâches au guichet',
+                        'Validation unilatérale d\'opérations sensibles sans visa hiérarchique requis',
+                        'Non-respect des seuils de délégation et de la double validation au guichet'
+                    ];
                 }
-                if (/justificatif|bordereau|piece/i.test(ctx.norm)) {
-                    return 'Absence de pièces justificatives et bordereaux sur les opérations de guichet';
-                }
-                return 'Non-conformité aux procédures de contrôle interne et de validation au guichet';
+                return [
+                    'Non-conformité aux procédures de contrôle interne et de justification au guichet',
+                    'Absence de pièces justificatives et défaut de rapprochement sur les opérations guichet',
+                    'Insuffisance de conformité documentaire et de contrôle hiérarchique au guichet'
+                ];
             },
-            risqueText: () => "Risque de non-conformité réglementaire, de validation unilatérale d'opérations sensibles (atteinte à la séparation des tâches) et d'exposition financière ou contentieuse en cas de contestation.",
-            recommandationText: (ctx, delai) => `Rappeler formellement les règles de double signature et de contrôle hiérarchique à l'ensemble des agents guichet, procéder à la mise en conformité des pièces manquantes sous la responsabilité du chef de centre et réaliser une vérification par sondage (2e contrôle) sous ${delai}.`
-        },
-        {
-            id: 'AMANA_COLIS_COURRIER',
-            label: 'Amana, Colis, Recommandés & Distribution',
-            familleRisque: 'Opérationnel / Postal',
-            baseScore: 54,
-            keywords: [
-                'amana', 'colis', 'recommande', 'courrier', 'instance', 'distribution', 'facteur',
-                'livraison', 'retard', 'perte', 'avarie', 'crbt', 'contre-remboursement', 'contre remboursement',
-                'sac postal', 'depeche', 'tri', 'flashage', 'scan', 'suivi postal', 'envois', 'envoi',
-                'messagerie', 'expedition', 'stockage colis', 'retour expediteur'
-            ],
-            objetTemplate: (ctx) => {
-                if (/crbt|contre[- ]remboursement/i.test(ctx.norm)) {
-                    return 'Irrégularité sur le traitement et le reversement des envois CRBT (Amana / Colis)';
+            risques: (ctx, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Risque de non-conformité réglementaire, de validation unilatérale d'opérations sensibles et de contentieux client.`,
+                        `Rupture de la séparation des tâches au guichet exposant le centre à la fraude et aux rejets comptables.`,
+                        `Exposition réglementaire (conformité/LCB-FT) et financière par défaut de pièces justificatives probantes.`
+                    ], styleIdx);
                 }
-                if (/perte|manquant|disparition/i.test(ctx.norm)) {
-                    return 'Perte ou défaut de traçabilité sur des envois Amana / Recommandés';
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `Risque de conformité, financier et juridique élevé : (1) Séparation des tâches — l'absence de double signature ou de visa hiérarchique permet le traitement unilatéral d'opérations sensibles, ouvrant la voie à des erreurs non détectées ou à des fraudes internes ; (2) Réglementaire & LCB-FT — le défaut de contrôle et d'archivage des pièces d'identité (CIN/KYC) expose l'établissement à des sanctions réglementaires et à une responsabilité juridique ; (3) Contentieux — en cas de contestation d'un paiement ou d'un mandat, l'absence de justificatifs complets rend impossible la défense des intérêts de Barid Al-Maghrib.`,
+                        `Fragilisation directe du dispositif de contrôle de premier niveau au guichet : le contournement des règles de délégation et de justification documentaire compromet la piste d'audit des opérations journalières et génère un risque significatif de réclamations, de régularisations litigieuses et de non-conformité audit.`,
+                        `Exposition multidimensionnelle liée à l'inobservation des procédures guichet : risque de paiement indu, risque de blanchiment ou d'usurpation d'identité en l'absence de contrôle CIN systématique, et perte de fiabilité des rapprochements journaliers.`
+                    ], styleIdx);
                 }
-                if (/retard|instance|souffrance/i.test(ctx.norm)) {
-                    return 'Retard de distribution et cumul d\'envois en instance (Amana / Courrier recommandé)';
-                }
-                return 'Anomalie opérationnelle de traitement et de traçabilité postale (Amana / Courrier)';
+                return pickVariant([
+                    `Risque de non-conformité réglementaire, de validation unilatérale d'opérations sensibles (atteinte à la séparation des tâches) et d'exposition financière ou contentieuse en cas de contestation.`,
+                    `Rupture de la piste d'audit guichet, risque de paiement irrégulier ou contesté faute de justificatif probant (CIN / bordereaux) et manquement aux règles de délégation.`,
+                    `Exposition élevée aux risques d'erreur, de fraude interne et de non-conformité procédurale par insuffisance de contrôle hiérarchique sur les opérations de guichet.`
+                ], styleIdx);
             },
-            risqueText: (ctx) => {
-                if (/crbt|contre[- ]remboursement/i.test(ctx.norm)) {
-                    return "Risque financier direct lié aux fonds CRBT non reversés, risque d'indemnisation client et atteinte à la qualité de service Amana.";
+            recommandations: (ctx, delai, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Rappeler formellement les règles de double signature et de justification CIN au guichet, compléter les dossiers manquants et contrôler par sondage sous ${delai}.`,
+                        `Rétablir immédiatement le visa hiérarchique obligatoire au guichet et vérifier la conformité des pièces sous ${delai}.`,
+                        `Mettre en conformité les opérations incomplètes sous supervision du chef de centre et réaliser un 2e contrôle sous ${delai}.`
+                    ], styleIdx);
                 }
-                return "Risque opérationnel de perte ou d'avarie d'envois, dégradation des délais réglementaires de distribution, réclamations clients, pénalités contractuelles et atteinte à l'image de Barid Al-Maghrib.";
-            },
-            recommandationText: (ctx, delai) => `Effectuer un inventaire exhaustif des envois en instance et fiabiliser immédiatement le flashage systématique à chaque étape de prise en charge, apurer les retards sous la supervision du chef de centre et effectuer un contrôle de suivi (2e contrôle) sous ${delai}.`
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `1) Correction immédiate : recenser l'ensemble des opérations non conformes relevées, régulariser et annexer toutes les pièces justificatives manquantes (copies CIN, bordereaux, visas) et établir un compte rendu signé par le chef de centre. 2) Prévention & discipline procédurale : diffuser une note de rappel signée par chaque agent guichet portant sur la double signature, les seuils de délégation et l'identification client (KYC), et instaurer un rapprochement exhaustif de fin de journée visé par le chef de centre. 3) Contrôle de suivi : programmer une vérification par sondage approfondi (2e contrôle) sous ${delai} portant sur un échantillon d'opérations postérieures à la mise en conformité.`,
+                        `Plan d'action Conformité Guichet S.M.A.R.T. : (S) Éliminer toute opération non documentée ou validée unilatéralement ; (M) Atteindre 100 % de conformité sur les visas, doubles signatures et pièces d'identité ; (A/R) Responsabilité directe du chef de centre avec contrôle aléatoire du contrôleur permanent ; (T) 2e contrôle probant programmé sous ${delai}.`,
+                        `Mesures correctives et durables : À très court terme — régulariser les dossiers incomplets et verrouiller le respect des plafonds d'habilitation ; À moyen terme — mettre en place une grille quotidienne de contrôle de 1er niveau signée en clôture de journée et réévaluer la conformité lors du 2e contrôle sous ${delai}.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Rappeler formellement par écrit les règles de double signature, de vérification d'identité (CIN) et de contrôle hiérarchique à l'ensemble des agents guichet, procéder à la mise en conformité des pièces manquantes sous la responsabilité du chef de centre et réaliser une vérification par sondage (2e contrôle) sous ${delai}.`,
+                    `Rétablir immédiatement la double validation sur toutes les opérations soumises à seuil, instaurer un pointage documentaire quotidien de fin de journée visé par le chef de centre et programmer un recontrôle ciblé sous ${delai}.`,
+                    `Procéder à la régularisation documentaire des dossiers incomplets, renforcer la supervision de 1er niveau au guichet sur le respect des habilitations et effectuer un 2e contrôle de conformité sous ${delai}.`
+                ], styleIdx);
+            }
         },
         {
             id: 'VALEURS_FIDUCIAIRES',
-            label: 'Valeurs Fiduciaires & Stocks',
-            familleRisque: 'Financier / Valeurs',
+            processus: 'Valeurs Fiduciaires & Stocks',
+            label: 'Valeurs Fiduciaires, Timbres & Stocks',
+            familleRisque: 'Financier / Valeurs & Stocks',
             baseScore: 62,
             keywords: [
                 'timbre', 'timbres', 'valeur fiduciaire', 'valeurs fiduciaires', 'carnet', 'vignette',
-                'stock', 'inventaire stock', 'emballage', 'enveloppe pretimbree', 'cachet', 'griffe'
+                'stock', 'inventaire stock', 'emballage', 'enveloppe pretimbree', 'cachet', 'griffe', 'comptabilite matieres'
             ],
-            objetTemplate: (ctx) => {
+            objets: (ctx) => {
                 const amt = ctx.montantFormate ? ` (${ctx.montantFormate})` : '';
-                return `Écart d'inventaire ou défaut de maîtrise des valeurs fiduciaires et stocks${amt}`;
+                return [
+                    `Écart d'inventaire et défaut de maîtrise des valeurs fiduciaires et stocks${amt}`,
+                    `Anomalie de comptabilité matières et sécurisation des timbres / valeurs fiduciaires${amt}`,
+                    `Discordance physique / comptable sur le stock de valeurs fiduciaires${amt}`
+                ];
             },
-            risqueText: () => "Risque financier de perte ou de détournement de valeurs fiduciaires, défaut de fiabilité de la comptabilité matières et absence de suivi des approvisionnements.",
-            recommandationText: (ctx, delai) => `Réaliser un inventaire physique contradictoire complet des valeurs fiduciaires, mettre à jour le registre des entrées/sorties visé hebdomadairement par le chef de centre et programmer un contrôle de conformité sous ${delai}.`
-        },
-        {
-            id: 'SECURITE_PHYSIQUE',
-            label: 'Sécurité Physique, Vidéosurveillance & Coffre',
-            familleRisque: 'Sécurité / Sûreté',
-            baseScore: 68,
-            keywords: [
-                'camera', 'videosurveillance', 'video', 'alarme', 'securite', 'cle', 'cles',
-                'combinaison', 'serrure', 'porte blindee', 'sas', 'transport de fonds', 'extincteur',
-                'incendie', 'acces local', 'acces coffre', 'intrusion', 'gardiennage', 'enregistreur', 'dvr'
-            ],
-            objetTemplate: (ctx) => {
-                if (/camera|video|enregistreur|dvr/i.test(ctx.norm)) {
-                    return 'Défaillance du dispositif de vidéosurveillance au niveau du centre';
+            risques: (ctx, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Risque de perte ou détournement de valeurs fiduciaires et manque de fiabilité de la comptabilité matières.`,
+                        `Exposition financière sur les stocks non inventoriés et vulnérabilité face aux soustractions.`,
+                        `Défaut de maîtrise des entrées/sorties de valeurs et risque d'écart comptable récurrent.`
+                    ], styleIdx);
                 }
-                if (/cle|combinaison|coffre/i.test(ctx.norm)) {
-                    return "Non-respect des règles de sécurité d'accès au coffre et de gestion des clés";
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `Risque financier et patrimonial avéré : (1) Sauvegarde des valeurs — le stockage hors armoire sécurisée et l'absence de registre à jour exposent les timbres, carnets et valeurs assimilées au vol, à la perte ou à la détérioration ; (2) Fiabilité comptable — les écarts non justifiés faussent la valorisation des stocks et les arrêtés mensuels ; (3) Rupture d'exploitation — l'absence de suivi rigoureux des seuils d'approvisionnement peut entraîner des ruptures de vente au guichet.`,
+                        `Défaillance de gouvernance sur la comptabilité matières : sans inventaire périodique contradictoire ni séparation stricte entre stock de réserve et stock guichet, tout manquant reste indétectable sur plusieurs semaines, empêchant l'imputation précise des responsabilités.`,
+                        `Exposition directe aux pertes matières et financières liées à une gestion informelle des valeurs fiduciaires, en contradiction avec les procédures de conservation et d'inventaire de Barid Al-Maghrib.`
+                    ], styleIdx);
                 }
-                return 'Défaillance du dispositif de sécurité physique et de sûreté du centre';
+                return pickVariant([
+                    `Risque financier de perte ou de détournement de valeurs fiduciaires, défaut de fiabilité de la comptabilité matières et absence de maîtrise des approvisionnements.`,
+                    `Exposition aux écarts d'inventaire non détectés, vulnérabilité physique des stocks hors armoire sécurisée et atteinte à la sincérité des arrêtés matières.`,
+                    `Rupture de traçabilité entre stock théorique et stock physique de valeurs fiduciaires, générant un risque financier et opérationnel direct.`
+                ], styleIdx);
             },
-            risqueText: () => "Risque majeur de sûreté des personnes, des fonds et des valeurs, vulnérabilité face aux actes de malveillance et impossibilité d'exploitation probante en cas d'incident.",
-            recommandationText: (ctx, delai) => `Déclarer immédiatement l'incident auprès des services techniques et de sûreté compétents, appliquer des mesures compensatoires immédiates (restriction d'accès, renforcement de la garde / double détention des clés) et vérifier la remise en état opérationnelle sous ${delai}.`
+            recommandations: (ctx, delai, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Effectuer un inventaire contradictoire complet, sécuriser le stockage des valeurs et vérifier le registre à jour sous ${delai}.`,
+                        `Régulariser l'écart matières sur PV, mettre à jour le registre entrées/sorties et programmer un 2e contrôle sous ${delai}.`,
+                        `Rétablir le suivi hebdomadaire des valeurs fiduciaires en armoire sécurisée avec suivi sous ${delai}.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `1) Régularisation immédiate : diligenter un inventaire physique contradictoire exhaustif de l'ensemble des valeurs fiduciaires, dresser un PV d'écart et engager l'imputation comptable réglementaire. 2) Sécurisation & traçabilité : transférer immédiatement la totalité des stocks de réserve dans une armoire sécurisée ou coffre fermé à clé, mettre à jour quotidiennement le registre de comptabilité matières (entrées, sorties, soldes) et instaurer un inventaire de contrôle hebdomadaire visé par le chef de centre. 3) Recontrôle : réaliser une vérification physique complète (2e contrôle) sous ${delai}.`,
+                        `Plan d'action Valeurs Fiduciaires S.M.A.R.T. : (S) Apurer l'écart constaté et sécuriser physiquement 100 % des valeurs ; (M) Zéro écart entre stock physique, registre matières et solde comptable ; (A/R) Responsabilité du chef de centre et du dépositaire valeurs ; (T) Contrôle de levée des réserves sous ${delai}.`,
+                        `Remédiation structurée : Immédiatement — procéder au comptage contradictoire et à la mise sous clé des valeurs ; Préventivement — dissocier le stock tampon guichet du stock de réserve et faire viser chaque mouvement par la hiérarchie, avec un 2e contrôle programmé sous ${delai}.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Réaliser un inventaire physique contradictoire complet des valeurs fiduciaires avec PV de régularisation, sécuriser immédiatement le stockage en armoire fermée/coffre, mettre à jour le registre des entrées/sorties visé hebdomadairement par le chef de centre et programmer un contrôle de conformité sous ${delai}.`,
+                    `Procéder à l'apurement comptable de l'écart matières, rétablir la tenue quotidienne du livre de stock valeurs sous double contrôle et vérifier l'absence d'écart lors d'un 2e contrôle sous ${delai}.`,
+                    `Mettre en conformité le stockage physique et la comptabilité matières des timbres et valeurs fiduciaires sous supervision du chef de centre, avec contrôle de suivi sous ${delai}.`
+                ], styleIdx);
+            }
         },
         {
             id: 'SI_TRACABILITE',
-            label: "Systèmes d'Information, Accès & Traçabilité",
+            processus: "Systèmes d'Information & Traçabilité",
+            label: "SI — Accès, Identifiants & Traçabilité",
             familleRisque: 'SI / Fraude & Traçabilité',
-            baseScore: 64,
+            baseScore: 66,
             keywords: [
-                'mot de passe', 'identifiant', 'compte partage', 'partage de compte', 'profil si',
-                'logiciel', 'application', 'systeme', 'reseau', 'informatique', 'poste', 'session ouverte',
-                'acces non revoque', 'journal', 'log', 'saisie tardive', 'sauvegarde', 'habilitation si'
+                'mot de passe', 'mots de passe', 'identifiant', 'identifiants', 'compte partage', 'partage de compte',
+                'profil si', 'logiciel', 'application', 'applicatif', 'systeme', 'reseau', 'informatique',
+                'poste', 'session ouverte', 'acces non revoque', 'non revoque', 'journal', 'log',
+                'saisie tardive', 'saisies tardives', 'sauvegarde', 'habilitation si', 'pssi'
             ],
-            objetTemplate: (ctx) => {
+            objets: (ctx) => {
                 if (/mot de passe|identifiant|compte partage|session/i.test(ctx.norm)) {
-                    return "Partage d'identifiants SI et défaut de traçabilité individuelle des opérations";
+                    return [
+                        "Partage d'identifiants SI et défaut de traçabilité individuelle des opérations",
+                        'Non-conformité PSSI : utilisation partagée de comptes applicatifs et accès non révoqués',
+                        "Rupture de non-répudiation des opérations dans le Système d'Information"
+                    ];
                 }
-                return "Anomalie de sécurité d'accès au Système d'Information et de traçabilité";
+                return [
+                    "Anomalie de sécurité d'accès au Système d'Information et de traçabilité applicative",
+                    'Non-conformité dans la gestion des habilitations SI et des journaux de saisie',
+                    "Défaillance de gouvernance des comptes applicatifs et de l'intégrité des saisies SI"
+                ];
             },
-            risqueText: () => "Risque de fraude interne non imputable, perte de non-répudiation des opérations enregistrées dans le SI et violation de la politique de sécurité des systèmes d'information (PSSI).",
-            recommandationText: (ctx, delai) => `Imposer immédiatement le renouvellement des mots de passe, révoquer tout accès inactif ou partagé auprès de la DSI, rappeler la stricte individualisation des sessions au chef de centre et contrôler les journaux d'accès sous ${delai}.`
+            risques: (ctx, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Risque de fraude interne non imputable, perte de non-répudiation des opérations et violation de la PSSI.`,
+                        `Exposition à l'utilisation frauduleuse d'accès non révoqués et rupture de la piste d'audit informatique.`,
+                        `Défaut d'imputabilité individuelle des saisies dans le SI et vulnérabilité de sécurité informatique.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `Risque critique de sécurité SI et de fraude interne : (1) Non-répudiation — le partage d'identifiants et de mots de passe empêche d'identifier formellement l'auteur réel d'une opération financière ou postale en cas de fraude ou d'erreur ; (2) Accès orphelins — le maintien d'un compte actif après départ ou mutation constitue une porte d'entrée majeure pour des opérations frauduleuses non autorisées ; (3) Intégrité des données — les saisies tardives altèrent la sincérité chronologique des journaux système et violent la Politique de Sécurité des Systèmes d'Information (PSSI).`,
+                        `Vulnérabilité majeure sur le contrôle d'accès logique : l'inobservation du principe « un utilisateur = un compte nominatif strictement personnel » neutralise l'ensemble des pistes d'audit applicatives, compromet les investigations en cas de litige et expose Barid Al-Maghrib à des incidents de sécurité informatique.`,
+                        `Double risque Conformité PSSI & Fraude : la persistance de comptes non révoqués et de sessions partagées rend inopérante la séparation logique des tâches et fragilise la fiabilité probante des extractions SI.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Risque de fraude interne non imputable, perte de non-répudiation des opérations enregistrées dans le SI, utilisation abusive d'accès non révoqués et violation de la PSSI.`,
+                    `Rupture de la piste d'audit informatique empêchant l'identification de l'auteur réel des opérations sensibles et altération de la fiabilité des journaux système.`,
+                    `Vulnérabilité élevée sur les accès applicatifs exposant le centre à des opérations non autorisées et à des saisies non conformes aux règles de sécurité SI.`
+                ], styleIdx);
+            },
+            recommandations: (ctx, delai, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Révoquer immédiatement les comptes inactifs, renouveler tous les mots de passe partagés et contrôler les journaux d'accès sous ${delai}.`,
+                        `Rétablir strictement l'usage nominatif des comptes SI, purger les habilitations obsolètes et vérifier sous ${delai}.`,
+                        `Appliquer immédiatement la PSSI (mots de passe individuels, révocation accès) avec 2e contrôle sous ${delai}.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `1) Mesures d'urgence (sous 24h) : demander immédiatement à la DSI la révocation de tout compte appartenant à un agent muté, absent longue durée ou parti ; imposer le renouvellement immédiat et confidentiel de tous les mots de passe partagés et la fermeture systématique des sessions en fin de poste. 2) Gouvernance des habilitations : instaurer une revue trimestrielle des profils SI visée par le chef de centre et faire signer un engagement individuel de respect de la PSSI à chaque utilisateur, tout en interdisant les saisies différées non autorisées. 3) Vérification : effectuer une revue des journaux d'accès et des habilitations actives (2e contrôle) sous ${delai}.`,
+                        `Plan d'action Sécurité SI S.M.A.R.T. : (S) Supprimer tout accès orphelin et éradiquer le partage d'identifiants ; (M) 100 % des comptes actifs strictement nominatifs et rattachés à un agent présent ; (A/R) Chef de centre en lien direct avec l'administrateur SI / DSI ; (T) Contrôle probant sur extraction des logs d'accès sous ${delai}.`,
+                        `Dispositif de remise en conformité PSSI : À effet immédiat — purge des comptes obsolètes et réinitialisation nominative des accès ; À titre préventif — formaliser une procédure de signalement automatique de toute mutation/départ à la DSI sous 24h et procéder au 2e contrôle sous ${delai}.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Imposer immédiatement le renouvellement des mots de passe partagés, faire révoquer sans délai auprès de la DSI tout compte d'agent muté ou inactif, rappeler la stricte individualisation des sessions (PSSI) au chef de centre et contrôler les journaux d'accès lors d'un 2e contrôle sous ${delai}.`,
+                    `Assainir immédiatement la liste des habilitations applicatives du centre, interdire formellement tout partage de compte ou saisie tardive non justifiée et vérifier la conformité des logs SI sous ${delai}.`,
+                    `Rétablir le principe « un agent = un identifiant personnel », révoquer les accès obsolètes avec justificatif DSI et programmer une vérification des profils actifs sous ${delai}.`
+                ], styleIdx);
+            }
         },
         {
             id: 'QUALITE_RELATION_CLIENT',
+            processus: 'Qualité & Relation Client',
             label: 'Qualité de Service & Relation Client',
             familleRisque: 'Image / Qualité de Service',
-            baseScore: 38,
+            baseScore: 42,
             keywords: [
-                'reclamation', 'client', 'accueil', 'file d attente', 'affichage', 'tarif',
-                'horaire', 'fermeture anticipee', 'proprete', 'signaletique', 'qualite de service', 'satisfaction'
+                'reclamation', 'reclamations', 'client', 'clients', 'accueil', 'file d attente',
+                'affichage', 'tarif', 'horaire', 'fermeture anticipee', 'proprete', 'signaletique',
+                'qualite de service', 'satisfaction'
             ],
-            objetTemplate: () => 'Manquement aux standards de qualité de service et de prise en charge client',
-            risqueText: () => "Risque d'insatisfaction client, hausse des réclamations formelles et atteinte à l'image de marque de Barid Al-Maghrib.",
-            recommandationText: (ctx, delai) => `Mettre en conformité immédiatement l'affichage et l'organisation de l'accueil guichet, traiter les réclamations en souffrance sous la responsabilité du chef de centre et vérifier l'amélioration lors d'un suivi sous ${delai}.`
+            objets: () => [
+                'Manquement aux standards de qualité de service et traitement tardif des réclamations clients',
+                "Insuffisance de prise en charge de la relation client et défaut d'affichage réglementaire",
+                'Dégradation de la qualité d\'accueil et cumul de réclamations clients en souffrance'
+            ],
+            risques: (ctx, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Risque d'insatisfaction client, d'escalade des réclamations et d'atteinte à l'image de Barid Al-Maghrib.`,
+                        `Dégradation de la qualité de service perçue et risque de perte de clientèle commerciale.`,
+                        `Non-respect des engagements qualité et impact réputationnel négatif pour le centre.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `Risque réputationnel, commercial et de gouvernance : l'accumulation de réclamations non traitées dans les délais réglementaires et les écarts aux standards d'accueil dégradent directement la satisfaction client, provoquent des escalades auprès de la Direction Générale ou des autorités de régulation et affaiblissent la compétitivité commerciale du réseau Barid Al-Maghrib.`,
+                        `Impact négatif sur l'image de marque et la fidélisation client : l'absence de suivi formalisé des doléances prive l'entité de signaux faibles précieux sur des dysfonctionnements opérationnels sous-jacents et expose le centre à des litiges évitables.`,
+                        `Déficit de pilotage de l'expérience client compromettant les objectifs qualité régionaux et la conformité aux obligations d'information et d'affichage réglementaire.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Risque d'insatisfaction client, hausse et escalade des réclamations formelles et atteinte à l'image de marque de Barid Al-Maghrib.`,
+                    `Dégradation des standards d'accueil et de traitement des réclamations pouvant entraîner une perte de confiance et des litiges commerciaux.`,
+                    `Non-respect des engagements de qualité de service et défaut de remontée des dysfonctionnements signalés par la clientèle.`
+                ], styleIdx);
+            },
+            recommandations: (ctx, delai, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Traiter immédiatement les réclamations en souffrance, mettre à jour l'affichage réglementaire et vérifier l'amélioration sous ${delai}.`,
+                        `Apurer le stock de réclamations ouvertes sous pilotage du chef de centre et contrôler sous ${delai}.`,
+                        `Remettre à niveau les standards d'accueil et le suivi client avec 2e contrôle sous ${delai}.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `1) Apurement immédiat : traiter et clôturer de manière documentée l'ensemble des réclamations clients en souffrance par ordre d'ancienneté et apporter une réponse formelle à chaque réclamant. 2) Mise à niveau durable : actualiser l'affichage réglementaire et tarifaire, désigner un référent suivi réclamations sous supervision directe du chef de centre et organiser un point hebdomadaire sur les délais de réponse. 3) Suivi : réaliser un 2e contrôle qualité sous ${delai} avec vérification du registre de réclamations.`,
+                        `Plan d'action Qualité Client S.M.A.R.T. : (S) Résorber 100 % des réclamations hors délai et remettre aux normes l'accueil guichet ; (M) Zéro dossier en souffrance au-delà du délai cible ; (A/R) Chef de centre avec suivi du Service Support Régional ; (T) Vérification sous ${delai}.`,
+                        `Dispositif d'amélioration : À court terme — traiter les dossiers en retard et corriger les écarts d'accueil/horaires ; À moyen terme — analyser les causes récurrentes de réclamations afin d'engager des actions correctives à la source, vérifiées lors du 2e contrôle sous ${delai}.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Traiter immédiatement et de façon tracée toutes les réclamations clients en souffrance, mettre en conformité l'affichage et l'organisation de l'accueil guichet sous la responsabilité du chef de centre et vérifier l'amélioration lors d'un suivi sous ${delai}.`,
+                    `Apurer sans délai le portefeuille de réclamations ouvertes, instaurer une revue hebdomadaire du registre qualité par le chef de centre et programmer un 2e contrôle sous ${delai}.`,
+                    `Rétablir le respect strict des standards d'accueil et des délais de traitement des réclamations, avec contrôle de vérification sous ${delai}.`
+                ], styleIdx);
+            }
         },
         {
             id: 'GOUVERNANCE_ARCHIVAGE',
+            processus: 'Gouvernance & Archivage',
             label: 'Gouvernance, Registres & Archivage',
-            familleRisque: 'Gouvernance / Conformité',
-            baseScore: 44,
+            familleRisque: 'Gouvernance / Conformité Documentaire',
+            baseScore: 48,
             keywords: [
-                'registre', 'archivage', 'archive', 'classement', 'suivi', 'recommandation non appliquee',
-                'recidive', 'absence de controle', 'chef de centre', 'pilotage', 'reporting', 'cahier'
+                'registre', 'registres', 'archivage', 'archive', 'classement', 'classeurs', 'suivi',
+                'recommandation non appliquee', 'recidive', 'absence de controle', 'chef de centre',
+                'pilotage', 'reporting', 'cahier', 'gouvernance', 'controle precedent'
             ],
-            objetTemplate: () => 'Insuffisance de tenue des registres réglementaires et de supervision hiérarchique',
-            risqueText: () => "Risque de perte de traçabilité documentaire, affaiblissement du dispositif de contrôle de 1er niveau et persistance d'anomalies non corrigées.",
-            recommandationText: (ctx, delai) => `Mettre à jour et viser l'ensemble des registres et classeurs réglementaires, formaliser un calendrier de contrôle de 1er niveau par le chef de centre et vérifier la mise en œuvre effective sous ${delai}.`
+            objets: () => [
+                'Insuffisance de tenue des registres réglementaires, d\'archivage et de supervision hiérarchique',
+                'Défaut de classement documentaire et non-suivi des recommandations de contrôle',
+                'Faiblesse du dispositif de contrôle de premier niveau et de gouvernance du centre'
+            ],
+            risques: (ctx, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Risque de perte de traçabilité documentaire et de persistance d'anomalies non corrigées.`,
+                        `Affaiblissement du contrôle de 1er niveau et impossibilité de justifier les opérations archivées.`,
+                        `Risque de récidive des écarts faute de suivi managérial des recommandations.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `Risque de gouvernance et de perte de piste d'audit : la tenue lacunaire des registres réglementaires, le défaut de classement/archivage des pièces comptables et l'absence de suivi des recommandations antérieures traduisent une défaillance du contrôle de premier niveau, exposant l'entité à la perte de pièces probantes en cas d'audit ou de contentieux et favorisant la récurrence d'anomalies critiques.`,
+                        `Affaiblissement structurel du dispositif de maîtrise interne du centre : sans supervision régulière formalisée par le chef de centre (visas, revues périodiques, suivi des plans d'action), les dérives opérationnelles et financières s'installent durablement sans détection précoce.`,
+                        `Exposition documentaire et réglementaire : le non-respect des durées et modalités d'archivage ainsi que l'inexécution des recommandations précédentes compromettent la redevabilité managériale et la conformité globale du centre.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Risque de perte de traçabilité documentaire, affaiblissement du dispositif de contrôle de 1er niveau et persistance d'anomalies non corrigées.`,
+                    `Impossibilité de produire les pièces probantes lors d'un contrôle ultérieur et risque de récidive par défaut de suivi managérial des recommandations.`,
+                    `Défaut de maîtrise documentaire et insuffisance de supervision hiérarchique compromettant la conformité globale du centre.`
+                ], styleIdx);
+            },
+            recommandations: (ctx, delai, level, styleIdx) => {
+                if (level === 'SYNTHETIQUE') {
+                    return pickVariant([
+                        `Mettre à jour et classer tous les registres sous visa du chef de centre, apurer les recommandations en suspens et contrôler sous ${delai}.`,
+                        `Rétablir immédiatement l'archivage réglementaire et le suivi de 1er niveau, avec 2e contrôle sous ${delai}.`,
+                        `Assainir la tenue documentaire et formaliser le suivi des recommandations sous ${delai}.`
+                    ], styleIdx);
+                }
+                if (level === 'APPROFONDI') {
+                    return pickVariant([
+                        `1) Remise à niveau documentaire : procéder immédiatement au classement chronologique exhaustif de toutes les pièces comptables et opérationnelles, mettre à jour l'ensemble des registres réglementaires et faire apposer le visa daté du chef de centre. 2) Renforcement de la gouvernance : établir un tableau de suivi des recommandations antérieures avec responsables et échéances, et formaliser un calendrier hebdomadaire de contrôles de 1er niveau tracés. 3) Suivi : programmer un contrôle de vérification (2e contrôle) sous ${delai} portant sur la tenue effective des registres et l'avancement des plans d'action.`,
+                        `Plan d'action Gouvernance S.M.A.R.T. : (S) Remettre en conformité 100 % des registres, archives et suivis de recommandations ; (M) Registres complets, visés et plan d'action antérieur documenté ; (A/R) Chef de centre sous supervision de la Direction Régionale ; (T) Recontrôle de levée sous ${delai}.`,
+                        `Remédiation managériale : À court terme — classer les archives en souffrance et relancer les recommandations non exécutées ; Durable — instaurer un rituel de contrôle interne hebdomadaire documenté et vérifié lors du 2e contrôle sous ${delai}.`
+                    ], styleIdx);
+                }
+                return pickVariant([
+                    `Mettre à jour, classer et viser l'ensemble des registres et classeurs réglementaires, formaliser un calendrier de contrôle de 1er niveau ainsi que le suivi des recommandations antérieures par le chef de centre et vérifier la mise en œuvre effective sous ${delai}.`,
+                    `Assainir immédiatement l'archivage des pièces justificatives et la tenue des registres obligatoires, rétablir le pilotage des actions correctives ouvertes et programmer un 2e contrôle sous ${delai}.`,
+                    `Mettre en conformité le classement documentaire et les contrôles hiérarchiques quotidiens sous la responsabilité du chef de centre, avec vérification de suivi sous ${delai}.`
+                ], styleIdx);
+            }
         }
     ];
 
     // =========================================================================
-    // 4. CONFIGURATION HYBRIDE (LOCAL + FIRESTORE ga_v2_ia_config)
+    // 5. CONFIGURATION HYBRIDE (LOCAL + FIRESTORE ga_v2_ia_config)
     // =========================================================================
 
     const HYBRID_STORAGE_KEY = 'ga_v2_ac_hybrid_config_v1';
     const IA_CONFIG_COLLECTION = 'ga_v2_ia_config';
 
     const DEFAULT_HYBRID_CONFIG = {
-        mode: 'EXPERT_LOCAL', // 'EXPERT_LOCAL' | 'HYBRID_CLOUD'
-        provider: 'GEMINI',   // 'GEMINI' | 'OPENAI'
+        mode: 'EXPERT_LOCAL',
+        provider: 'GEMINI',
         model: 'gemini-2.0-flash',
         apiKey: '',
         shareWithCollaborators: false,
-        temperature: 0.2,
+        temperature: 0.25,
         updatedAt: '',
         updatedBy: ''
     };
@@ -418,7 +998,8 @@
         activeProfile: 'GA_V2',
         hybridConfig: Object.assign({}, DEFAULT_HYBRID_CONFIG),
         cloudConfigLoaded: false,
-        lastEngineUsed: 'MOTEUR_EXPERT_BARID'
+        lastEngineUsed: 'MOTEUR_EXPERT_BARID',
+        styleRotationCounter: 0
     };
 
     function loadLocalHybridConfig() {
@@ -426,8 +1007,7 @@
             if (typeof localStorage === 'undefined') return Object.assign({}, DEFAULT_HYBRID_CONFIG);
             const raw = localStorage.getItem(HYBRID_STORAGE_KEY);
             if (!raw) return Object.assign({}, DEFAULT_HYBRID_CONFIG);
-            const parsed = JSON.parse(raw);
-            return Object.assign({}, DEFAULT_HYBRID_CONFIG, parsed || {});
+            return Object.assign({}, DEFAULT_HYBRID_CONFIG, JSON.parse(raw) || {});
         } catch (e) {
             return Object.assign({}, DEFAULT_HYBRID_CONFIG);
         }
@@ -446,7 +1026,6 @@
 
     runtimeState.hybridConfig = loadLocalHybridConfig();
 
-    // Helpers Firestore REST autonomes (compatibles avec window.GAAuth)
     function fsValToJs(val) {
         if (!val || typeof val !== 'object') return null;
         if ('stringValue' in val) return val.stringValue;
@@ -454,12 +1033,6 @@
         if ('integerValue' in val) return Number(val.integerValue);
         if ('doubleValue' in val) return Number(val.doubleValue);
         if ('nullValue' in val) return null;
-        if ('mapValue' in val) {
-            const out = {};
-            const fields = (val.mapValue && val.mapValue.fields) || {};
-            Object.keys(fields).forEach((k) => { out[k] = fsValToJs(fields[k]); });
-            return out;
-        }
         return null;
     }
 
@@ -491,15 +1064,10 @@
     async function loadHybridConfigFromCloud() {
         const token = await getAuthTokenSafe();
         if (!token) return getHybridConfig();
-        const isAdmin = Boolean(
-            globalScope.GAAuth &&
-            typeof globalScope.GAAuth.isAdmin === 'function' &&
-            globalScope.GAAuth.isAdmin()
-        );
+        const isAdmin = Boolean(globalScope.GAAuth && typeof globalScope.GAAuth.isAdmin === 'function' && globalScope.GAAuth.isAdmin());
         const docId = isAdmin ? 'admin' : 'runtime';
         try {
-            const url = `${getFirestoreBaseUrl()}/${IA_CONFIG_COLLECTION}/${docId}`;
-            const res = await fetch(url, {
+            const res = await fetch(`${getFirestoreBaseUrl()}/${IA_CONFIG_COLLECTION}/${docId}`, {
                 method: 'GET',
                 headers: { Authorization: `Bearer ${token}` }
             });
@@ -513,9 +1081,7 @@
                     runtimeState.cloudConfigLoaded = true;
                 }
             }
-        } catch (e) {
-            // Silencieux : bascule transparente sur configuration locale / Moteur Expert
-        }
+        } catch (e) {}
         return getHybridConfig();
     }
 
@@ -537,9 +1103,7 @@
             return { fields: f };
         };
 
-        // 1. Document 'admin' (strictement Admin)
         const adminPayload = buildFields(merged);
-        // 2. Document 'runtime' (lisible par collaborateurs actifs si partage activé, sinon mode EXPERT_LOCAL sans clé)
         const runtimePayload = buildFields(
             merged.mode === 'HYBRID_CLOUD' && merged.shareWithCollaborators && merged.apiKey
                 ? merged
@@ -568,24 +1132,17 @@
                     body: JSON.stringify(runtimePayload)
                 })
             ]);
-
             if (resAdmin.ok && resRuntime.ok) {
                 runtimeState.cloudConfigLoaded = true;
                 return { savedLocal: true, savedCloud: true, message: 'Configuration IA Hybride enregistrée et synchronisée sur Firestore (ga_v2_ia_config).' };
             }
-            return {
-                savedLocal: true,
-                savedCloud: false,
-                message: `Enregistré en local, mais erreur Firestore (${resAdmin.status}/${resRuntime.status}). Vérifiez que firestore.rules V2 est publié.`
-            };
+            return { savedLocal: true, savedCloud: false, message: `Enregistré en local, mais erreur Firestore (${resAdmin.status}/${resRuntime.status}).` };
         } catch (err) {
             return { savedLocal: true, savedCloud: false, message: `Enregistré en local (réseau indisponible : ${err.message}).` };
         }
     }
 
-    function getHybridConfig() {
-        return Object.assign({}, runtimeState.hybridConfig);
-    }
+    function getHybridConfig() { return Object.assign({}, runtimeState.hybridConfig); }
 
     function isCloudModeReady() {
         const c = runtimeState.hybridConfig;
@@ -593,7 +1150,7 @@
     }
 
     // =========================================================================
-    // 5. UTILITAIRES TEXTE, NORMALISATION, EXTRACTION DATES / MONTANTS / CENTRES
+    // 6. UTILITAIRES TEXTE, EXTRACTION ENTITÉS & SÉLECTION DE STYLE
     // =========================================================================
 
     function normalizeText(str) {
@@ -613,23 +1170,19 @@
             'pour', 'par', 'sur', 'avec', 'sans', 'dans', 'est', 'sont', 'a', 'ont', 'ce',
             'cette', 'ces', 'qui', 'que', 'plus', 'tres', 'lors', 'fait', 'suite', 'niveau'
         ]);
-        return normalizeText(str)
-            .split(/[\s/-]+/)
-            .filter((t) => t.length >= 2 && !stopWords.has(t));
+        return normalizeText(str).split(/[\s/-]+/).filter((t) => t.length >= 2 && !stopWords.has(t));
     }
 
     function formatMontantDH(num) {
         if (!Number.isFinite(num) || num <= 0) return '';
         const parts = num.toFixed(2).split('.');
-        const intPart = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-        return `${intPart},${parts[1]} DH`;
+        return `${parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ')},${parts[1]} DH`;
     }
 
     function formatMontantCompactDH(num) {
         if (!Number.isFinite(num) || num <= 0) return '';
         const rounded = Math.round(num);
-        const isInt = Math.abs(num - rounded) < 0.005;
-        if (isInt) {
+        if (Math.abs(num - rounded) < 0.005) {
             return `${String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} DH`;
         }
         return formatMontantDH(num);
@@ -654,35 +1207,35 @@
         return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
     }
 
+    function resolveStyleIndex(styleOpt) {
+        if (styleOpt === 'FACTUEL' || styleOpt === 0) return 0;
+        if (styleOpt === 'INSTITUTIONNEL' || styleOpt === 1) return 1;
+        if (styleOpt === 'ANALYTIQUE' || styleOpt === 2) return 2;
+        const idx = runtimeState.styleRotationCounter % 3;
+        runtimeState.styleRotationCounter++;
+        return idx;
+    }
+
+    function resolveWritingLevel(levelOpt) {
+        const key = String(levelOpt || 'STANDARD').toUpperCase();
+        if (key === 'FAIBLE' || key === 'SYNTHETIQUE' || key === 'FLASH') return 'SYNTHETIQUE';
+        if (key === 'FORT' || key === 'APPROFONDI' || key === 'EXPERT') return 'APPROFONDI';
+        return 'STANDARD';
+    }
+
     function extractDateISO(text) {
         const raw = String(text || '');
         const norm = normalizeText(raw);
-
-        // 1. Format JJ/MM/AAAA ou JJ-MM-AAAA ou JJ.MM.AAAA
         const frMatch = raw.match(/\b(0?[1-9]|[12]\d|3[01])[\/.-](0?[1-9]|1[0-2])[\/.-](20\d{2})\b/);
-        if (frMatch) {
-            const d = frMatch[1].padStart(2, '0');
-            const m = frMatch[2].padStart(2, '0');
-            return `${frMatch[3]}-${m}-${d}`;
-        }
-
-        // 2. Format ISO AAAA-MM-JJ
+        if (frMatch) return `${frMatch[3]}-${frMatch[2].padStart(2, '0')}-${frMatch[1].padStart(2, '0')}`;
         const isoMatch = raw.match(/\b(20\d{2})[-/](0?[1-9]|1[0-2])[-/](0?[1-9]|[12]\d|3[01])\b/);
-        if (isoMatch) {
-            return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
-        }
-
-        // 3. Date textuelle en français ("le 9 décembre 2026")
+        if (isoMatch) return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
         const months = {
             janvier: '01', fevrier: '02', mars: '03', avril: '04', mai: '05', juin: '06',
             juillet: '07', aout: '08', septembre: '09', octobre: '10', novembre: '11', decembre: '12'
         };
         const textDate = norm.match(/\b(\d{1,2})\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(20\d{2})\b/);
-        if (textDate) {
-            return `${textDate[3]}-${months[textDate[2]]}-${textDate[1].padStart(2, '0')}`;
-        }
-
-        // 4. Relatif
+        if (textDate) return `${textDate[3]}-${months[textDate[2]]}-${textDate[1].padStart(2, '0')}`;
         if (/\bavant[- ]hier\b/.test(norm)) return shiftDaysISO(-2);
         if (/\bhier\b/.test(norm)) return shiftDaysISO(-1);
         return todayISO();
@@ -691,7 +1244,6 @@
     function extractMontants(text) {
         const raw = String(text || '');
         const found = [];
-        // Montants avec devise DH / MAD / Dirhams
         const regex = /(\d{1,3}(?:[\s\u00A0.]\d{3})+|\d+)(?:[.,](\d{1,2}))?\s*(k\s*)?(?:dh|dhs|mad|dirhams?)\b/gi;
         let m;
         while ((m = regex.exec(raw)) !== null) {
@@ -707,9 +1259,7 @@
 
     function extractRegionAndCentre(text, fallbackRegion) {
         let norm = normalizeText(text);
-        CENTRE_SPELLING_NORMALIZATIONS.forEach(([rx, rep]) => {
-            norm = norm.replace(rx, rep);
-        });
+        CENTRE_SPELLING_NORMALIZATIONS.forEach(([rx, rep]) => { norm = norm.replace(rx, rep); });
 
         let bestMatch = null;
         const textTokens = new Set(norm.split(/\s+/).filter(Boolean));
@@ -717,36 +1267,27 @@
         Object.keys(CENTRES_PAR_REGION).forEach((reg) => {
             CENTRES_PAR_REGION[reg].forEach((centreName) => {
                 const cNorm = normalizeText(centreName);
-                // Correspondance exacte de sous-chaîne
                 if (cNorm.length >= 3 && new RegExp(`\\b${cNorm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(norm)) {
                     const score = 100 + cNorm.length;
-                    if (!bestMatch || score > bestMatch.score) {
-                        bestMatch = { region: reg, centre: centreName, score };
-                    }
+                    if (!bestMatch || score > bestMatch.score) bestMatch = { region: reg, centre: centreName, score };
                     return;
                 }
-
-                // Correspondance par tokens pondérés
                 const cTokens = cNorm.split(/\s+/).filter((t) => t.length >= 2 && t !== 'de' && t !== 'des' && t !== 'du');
-                if (cTokens.length === 0) return;
-
+                if (!cTokens.length) return;
                 let matched = 0;
                 let weighted = 0;
-                const sigles = new Set(['ctd', 'cd', 'cm', 'am', 'ccc', 'cld', 'pnc', 'cna', 'cpx', 'syba', 'gueliz']);
+                const sigles = new Set(['ctd', 'cd', 'cm', 'am', 'ccc', 'cld', 'pnc', 'cna', 'cpx', 'syba', 'gueliz', 'bondang']);
                 cTokens.forEach((tok) => {
                     if (textTokens.has(tok)) {
                         matched++;
                         weighted += sigles.has(tok) ? 18 : (tok.length >= 4 ? 15 : 8);
                     }
                 });
-
                 const ratio = matched / cTokens.length;
                 if (matched >= 2 && ratio >= 0.55) {
                     const bonus = fallbackRegion && fallbackRegion === reg ? 5 : 0;
                     const score = Math.round(ratio * 60 + weighted + bonus);
-                    if (!bestMatch || score > bestMatch.score) {
-                        bestMatch = { region: reg, centre: centreName, score };
-                    }
+                    if (!bestMatch || score > bestMatch.score) bestMatch = { region: reg, centre: centreName, score };
                 }
             });
         });
@@ -755,7 +1296,6 @@
             return { regionConcernee: bestMatch.region, centreConcerne: bestMatch.centre, confianceCentre: bestMatch.score >= 100 ? 'EXACTE' : 'PROCHE' };
         }
 
-        // Recherche de la région par alias si aucun centre précis n'est nommé
         let detectedRegion = '';
         const aliasKeys = Object.keys(REGION_ALIASES).sort((a, b) => b.length - a.length);
         for (let i = 0; i < aliasKeys.length; i++) {
@@ -765,28 +1305,19 @@
                 break;
             }
         }
+        if (!detectedRegion && fallbackRegion && CENTRES_PAR_REGION[fallbackRegion]) detectedRegion = fallbackRegion;
 
-        if (!detectedRegion && fallbackRegion && CENTRES_PAR_REGION[fallbackRegion]) {
-            detectedRegion = fallbackRegion;
-        }
-
-        // Si un sigle précis (CTD, CM, AM, CD, CCC, CLD) + région détectée, chercher le meilleur centre de cette région
         let detectedCentre = '';
         if (detectedRegion && CENTRES_PAR_REGION[detectedRegion]) {
-            const candidates = CENTRES_PAR_REGION[detectedRegion];
             const sigleMatch = norm.match(/\b(ctd|cm|cd|am|ccc|cld)\b/);
             if (sigleMatch) {
                 const s = sigleMatch[1].toUpperCase();
-                const found = candidates.find((c) => new RegExp(`\\b${s}\\b`).test(c));
+                const found = CENTRES_PAR_REGION[detectedRegion].find((c) => new RegExp(`\\b${s}\\b`).test(c));
                 if (found) detectedCentre = found;
             }
         }
 
-        return {
-            regionConcernee: detectedRegion,
-            centreConcerne: detectedCentre,
-            confianceCentre: detectedCentre ? 'DEDUITE' : 'AUCUNE'
-        };
+        return { regionConcernee: detectedRegion, centreConcerne: detectedCentre, confianceCentre: detectedCentre ? 'DEDUITE' : 'AUCUNE' };
     }
 
     function parseBrouillonBullets(text) {
@@ -796,7 +1327,6 @@
             .split(/\r?\n+/)
             .map((l) => l.replace(/^\s*(?:[-–—•*▪▸]+|\d+[.)])\s*/, '').trim())
             .filter(Boolean);
-
         if (lines.length === 1 && lines[0].includes(' - ')) {
             return lines[0].split(/\s+-\s+/).map((s) => s.trim()).filter(Boolean);
         }
@@ -809,7 +1339,6 @@
         const scored = KNOWLEDGE_DOMAINS.map((dom) => {
             let hits = 0;
             const matchedKeywords = [];
-            // Trier du plus long au plus court pour éviter le double comptage (ex: 'double signature' + 'signature')
             const sortedKw = dom.keywords.slice().sort((a, b) => b.length - a.length);
             sortedKw.forEach((kw) => {
                 const kNorm = normalizeText(kw);
@@ -818,41 +1347,41 @@
                 hits += kNorm.includes(' ') ? 2.2 : 1.2;
                 matchedKeywords.push(kw);
             });
-
-            // Priorité métier Barid Al-Maghrib : tout déficit/manquant/écart de caisse ou détournement financier prime
             if (dom.id === 'CAISSE_ENCAISSES' && /\b(deficit|manquant|detournement|ecart.*caisse|ecart.*encaisse|excedent.*caisse)\b/.test(norm)) {
                 hits += montants.length > 0 ? 5.0 : 3.5;
             }
-            if (dom.id === 'SECURITE_PHYSIQUE' && /\b(videosurveillance|camera.*hs|coffre.*ouvert|intrusion)\b/.test(norm)) {
-                hits += 3.0;
+            if (dom.id === 'TRANSPORT_ACHEMINEMENT' && /\b(plomb|non plombe|liaison|chauffeur|carnet de bord|transport de fonds|depeche)\b/.test(norm)) {
+                hits += 3.5;
+            }
+            if (dom.id === 'SECURITE_PHYSIQUE' && /\b(videosurveillance|camera|dvr|coffre.*ouvert|intrusion|double detention)\b/.test(norm)) {
+                hits += 3.2;
             }
             return { domain: dom, hits, matchedKeywords };
         }).filter((x) => x.hits > 0);
 
         scored.sort((a, b) => b.hits - a.hits || b.domain.baseScore - a.domain.baseScore);
-        if (scored.length === 0) {
-            return [{ domain: KNOWLEDGE_DOMAINS[7], hits: 1, matchedKeywords: [] }];
-        }
+        if (!scored.length) return [{ domain: KNOWLEDGE_DOMAINS[KNOWLEDGE_DOMAINS.length - 1], hits: 1, matchedKeywords: [] }];
         return scored;
     }
 
     function capitalizeFirst(s) {
         const str = String(s || '').trim();
-        if (!str) return '';
-        return str.charAt(0).toUpperCase() + str.slice(1);
+        return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
     }
 
     function ensureSentenceEnd(s) {
         const str = String(s || '').trim().replace(/[,;:\s]+$/, '');
-        if (!str) return '';
-        return /[.!?]$/.test(str) ? str : `${str}.`;
+        return str ? (/[.!?]$/.test(str) ? str : `${str}.`) : '';
     }
 
     // =========================================================================
-    // 6. TÂCHE 2 — QUALIFICATION DES RISQUES & CRITICITÉ
+    // 7. TÂCHE 2 — QUALIFICATION DES RISQUES & CRITICITÉ
     // =========================================================================
 
-    function qualifierRisque(input) {
+    function qualifierRisque(input, options) {
+        const opts = options || {};
+        const level = resolveWritingLevel(opts.niveauRedaction || (input && input.niveauRedaction));
+        const styleIdx = resolveStyleIndex(opts.styleExpression || (input && input.styleExpression));
         const text = typeof input === 'string'
             ? input
             : [input && input.objet, input && input.description, input && input.brouillon, input && input.risqueIdentifie].filter(Boolean).join(' ');
@@ -866,7 +1395,6 @@
         let score = primary.baseScore;
         const facteurs = [];
 
-        // Pondération financière (en DH)
         if (maxMontant >= 10000) {
             score += 24;
             facteurs.push(`Enjeu financier majeur (${formatMontantCompactDH(maxMontant)})`);
@@ -878,7 +1406,6 @@
             facteurs.push(`Enjeu financier identifié (${formatMontantCompactDH(maxMontant)})`);
         }
 
-        // Facteurs aggravants métier
         if (/detournement|fraude|falsification|vol|soupcon|malveillance/.test(norm)) {
             score += 28;
             facteurs.push('Suspicion de fraude / malveillance');
@@ -891,26 +1418,30 @@
             score += 12;
             facteurs.push('Rupture de la double signature / séparation des tâches');
         }
-        if (/recidive|recurrent|plusieurs fois|repeter|repete|persistent|persistant/.test(norm)) {
+        if (/non plombe|sans plomb|transport de fonds/.test(norm)) {
+            score += 14;
+            facteurs.push('Rupture de sûreté transport / plombage');
+        }
+        if (/camera.*hs|videosurveillance.*panne|hors service|coffre ouvert|double detention.*non/.test(norm)) {
+            score += 16;
+            facteurs.push('Vulnérabilité de sûreté / sécurité physique');
+        }
+        if (/partage.*identifiant|mot.*de passe.*partag|non revoque/.test(norm)) {
+            score += 14;
+            facteurs.push('Non-conformité critique PSSI / traçabilité SI');
+        }
+        if (/recidive|recurrent|plusieurs fois|persistent|persistant/.test(norm)) {
             score += 12;
             facteurs.push('Caractère récurrent ou persistant');
         }
-        if (/camera.*hs|videosurveillance.*panne|hors service|coffre ouvert|cle.*sans/.test(norm)) {
-            score += 15;
-            facteurs.push('Vulnérabilité de sûreté / sécurité physique');
-        }
-        if (/inopine/.test(norm)) {
-            score += 5;
-        }
+        if (/inopine/.test(norm)) score += 5;
 
-        // Facteurs atténuants
         if (/regularise|regularisee|cloture|cloturee|resolu|corrige sur place|mineur|faible/.test(norm) && maxMontant < 1000) {
             score -= 18;
             facteurs.push('Anomalie mineure ou régularisée sur place');
         }
 
         score = Math.max(10, Math.min(100, Math.round(score)));
-
         let niveauRisque = 'MOYEN';
         if (score >= 80) niveauRisque = 'CRITIQUE';
         else if (score >= 60) niveauRisque = 'ELEVE';
@@ -919,7 +1450,7 @@
 
         const familles = domains.slice(0, 2).map((d) => d.domain.familleRisque);
         const ctx = { norm, maxMontant, montantFormate: formatMontantCompactDH(maxMontant) };
-        const risqueIdentifie = primary.risqueText(ctx);
+        const risqueIdentifie = primary.risques(ctx, level, styleIdx);
 
         const delaiRecommande = niveauRisque === 'CRITIQUE'
             ? '72 heures'
@@ -933,28 +1464,32 @@
             niveauRisque,
             score,
             domainePrincipal: primary.id,
+            processus: primary.processus,
             domaineLabel: primary.label,
             familles,
             facteurs,
             maxMontant,
             delaiRecommande,
+            niveauRedaction: level,
             risqueIdentifie
         };
     }
 
     // =========================================================================
-    // 7. TÂCHE 3 — RECOMMANDATIONS & PLANS D'ACTION SMART
+    // 8. TÂCHE 3 — RECOMMANDATIONS & PLANS D'ACTION SMART MULTI-PROCESSUS
     // =========================================================================
 
-    function genererRecommandationSMART(input) {
+    function genererRecommandationSMART(input, options) {
+        const opts = options || {};
+        const level = resolveWritingLevel(opts.niveauRedaction || (input && input.niveauRedaction));
+        const styleIdx = resolveStyleIndex(opts.styleExpression || (input && input.styleExpression));
         const text = typeof input === 'string'
             ? input
             : [input && input.objet, input && input.description, input && input.brouillon].filter(Boolean).join(' ');
 
-        const qualif = qualifierRisque(text);
+        const qualif = qualifierRisque(text, { niveauRedaction: level, styleExpression: styleIdx });
         const norm = normalizeText(text);
-        const domains = detectDomains(text);
-        const primary = domains[0].domain;
+        const primary = detectDomains(text)[0].domain;
         const niveauForce = (input && input.niveauRisque) || qualif.niveauRisque;
 
         const delai = niveauForce === 'CRITIQUE'
@@ -966,28 +1501,93 @@
                     : '30 jours';
 
         const ctx = { norm, maxMontant: qualif.maxMontant, montantFormate: formatMontantCompactDH(qualif.maxMontant) };
-        const recommandation = primary.recommandationText(ctx, delai);
+        const recommandation = primary.recommandations(ctx, delai, level, styleIdx);
 
         return {
             recommandation,
             delaiSuivi: delai,
             responsableCible: 'Chef de centre (sous supervision du Service Opérations Régional)',
             niveauRisque: niveauForce,
-            domaineLabel: primary.label
+            processus: primary.processus,
+            domaineLabel: primary.label,
+            niveauRedaction: level
         };
     }
 
     // =========================================================================
-    // 8. TÂCHE 1 — BROUILLON EN TIRETS -> FICHE COMPLÈTE DE A À Z (11 CHAMPS)
+    // 9. TÂCHE 1 — BROUILLON EN TIRETS -> FICHE COMPLÈTE (SANS JAMAIS REMPLIR AVIS)
     // =========================================================================
+
+    function buildStructuredDescription(primary, ctx, faitBullets, contexteMission, level, styleIdx) {
+        const centreLabel = ctx.centreLabel;
+        const dateFr = ctx.dateFr;
+        const typeControle = ctx.typeControle;
+        const phrases = [];
+
+        // Ouvertures variées selon le style d'expression et le processus
+        const openers = [
+            `Lors du ${typeControle} (${primary.processus}) réalisé au centre ${centreLabel} le ${dateFr}`,
+            `Dans le cadre d'une intervention de ${typeControle} portant sur le processus « ${primary.processus} » effectuée au niveau du centre ${centreLabel} en date du ${dateFr}`,
+            `À l'issue des vérifications de ${typeControle} menées au centre ${centreLabel} le ${dateFr} sur le périmètre « ${primary.processus} »`
+        ];
+        const opener = pickVariant(openers, styleIdx);
+
+        if (primary.id === 'CAISSE_ENCAISSES' && ctx.maxMontant > 0 && /deficit|manquant/.test(ctx.norm)) {
+            const sansJustif = /justificatif|bordereau/.test(ctx.norm)
+                ? ', sans pièce justificative ni bordereau correspondant'
+                : ' sans justification comptable probante';
+            phrases.push(`${opener}, un déficit de caisse de ${ctx.montantDetaille} a été relevé entre le solde comptable et l'encaisse physique inventoriée${sansJustif}.`);
+
+            const restants = faitBullets.filter((b) => {
+                const bn = normalizeText(b);
+                return !(/deficit|manquant/.test(bn) && /\d/.test(bn));
+            });
+            restants.forEach((b) => {
+                const body = b.charAt(0).toLowerCase() + b.slice(1).replace(/\.$/, '');
+                const phrased = /^absence\b/.test(body) ? `l'${body}` : body;
+                if (/double signature/.test(normalizeText(b))) {
+                    phrases.push(`L'examen approfondi des pièces a également mis en évidence ${phrased}.`);
+                } else {
+                    phrases.push(ensureSentenceEnd(capitalizeFirst(b)));
+                }
+            });
+        } else {
+            if (level === 'SYNTHETIQUE') {
+                const compactFacts = faitBullets.length ? faitBullets.map((b) => b.replace(/\.$/, '')).join(' ; ') : ctx.rawClean;
+                phrases.push(`${opener}, il a été relevé : ${ensureSentenceEnd(compactFacts.charAt(0).toLowerCase() + compactFacts.slice(1))}`);
+            } else {
+                const lead = contexteMission
+                    ? `${opener} (${contexteMission.replace(/\.$/, '')}), les constats factuels suivants ont été établis :`
+                    : `${opener}, les constats factuels et documentés suivants ont été relevés :`;
+                phrases.push(lead);
+                const listToUse = faitBullets.length ? faitBullets : [ctx.rawClean];
+                listToUse.forEach((b) => {
+                    phrases.push(`• ${ensureSentenceEnd(capitalizeFirst(b))}`);
+                });
+            }
+        }
+
+        // Enrichissement analytique pour le Niveau 3 (Approfondi / Expert Direction)
+        if (level === 'APPROFONDI') {
+            const closingNotes = [
+                `Ces constats traduisent un écart significatif par rapport aux référentiels procéduraux du processus « ${primary.processus} » de Barid Al-Maghrib et nécessitent une prise en charge hiérarchique rapide et documentée.`,
+                `L'analyse factuelle de ces éléments met en évidence une insuffisance du contrôle de premier niveau sur le processus « ${primary.processus} », appelant des mesures correctives et préventives vérifiables.`,
+                `Compte tenu de la nature des anomalies relevées sur le périmètre « ${primary.processus} », un suivi rapproché assorti de justificatifs probants s'impose afin d'en prévenir toute récurrence.`
+            ];
+            phrases.push(pickVariant(closingNotes, styleIdx));
+        }
+
+        return phrases.join(' ').replace(/\s+•\s+/g, '\n• ').trim();
+    }
 
     function redigerFicheLocaleDepuisBrouillon(brouillonText, options) {
         const opts = options || {};
+        const level = resolveWritingLevel(opts.niveauRedaction);
+        const styleIdx = resolveStyleIndex(opts.styleExpression);
         const bullets = parseBrouillonBullets(brouillonText);
         const fullText = bullets.join('\n');
         const norm = normalizeText(fullText);
 
-        // 1. Date, Région, Centre, Montants
         const dateAlerte = extractDateISO(fullText);
         const loc = extractRegionAndCentre(fullText, opts.regionUtilisateur || '');
         const montants = extractMontants(fullText);
@@ -995,32 +1595,26 @@
         const montantFormate = formatMontantCompactDH(maxMontant);
         const montantDetaille = formatMontantDH(maxMontant);
 
-        // 2. Domaines, Risque & Recommandation SMART
-        const domains = detectDomains(fullText);
-        const primary = domains[0].domain;
-        const qualif = qualifierRisque(fullText);
+        const primary = detectDomains(fullText)[0].domain;
+        const qualif = qualifierRisque(fullText, { niveauRedaction: level, styleExpression: styleIdx });
         const recoObj = genererRecommandationSMART({
             brouillon: fullText,
             niveauRisque: qualif.niveauRisque
-        });
+        }, { niveauRedaction: level, styleExpression: styleIdx });
 
-        // 3. Séparer les tirets "Avis / PV / Réponse entité" vs "Faits / Constats"
-        const avisBullets = [];
+        // Conserver tous les constats factuels (y compris mention d'un PV établi lors du contrôle),
+        // tout en NE remplissant JAMAIS le champ « avisResponsable » (strictement réservé au Chef de centre).
         const faitBullets = [];
         let contexteMission = '';
-
         bullets.forEach((b, idx) => {
             const bn = normalizeText(b);
-            if (/\b(pv|proces[- ]verbal|avis responsable|reponse|chef de centre|verification en cours|engage|promet|regularisation en cours|justificatif transmis)\b/.test(bn)) {
-                avisBullets.push(b);
-            } else if (idx === 0 && /\b(controle|mission|visite|verification|inspection|inopine)\b/.test(bn) && bn.length < 110) {
+            if (idx === 0 && /\b(controle|mission|visite|verification|inspection|inopine)\b/.test(bn) && bn.length < 120) {
                 contexteMission = b;
             } else {
                 faitBullets.push(b);
             }
         });
 
-        // 4. État de l'alerte
         let etatAlerte = 'NON_CLOTUREE';
         if (/\b(cloture|cloturee|regularise integralement|levee de reserve|resolu definitivement)\b/.test(norm) && !/\bnon cloture/.test(norm)) {
             etatAlerte = 'CLOTUREE';
@@ -1028,11 +1622,6 @@
             etatAlerte = 'EN_COURS';
         }
 
-        // 5. Rédaction de l'Objet normé
-        const ctx = { norm, maxMontant, montantFormate, montantDetaille };
-        const objet = primary.objetTemplate(ctx);
-
-        // 6. Rédaction de la Description factuelle structurée (Alerte — Constat détaillé)
         const centreLabel = loc.centreConcerne || (loc.regionConcernee ? `un centre de la région ${REGION_LABELS[loc.regionConcernee] || loc.regionConcernee}` : 'le centre contrôlé');
         const dateFr = formatDateFR(dateAlerte);
         const typeControle = /inopine/.test(norm)
@@ -1041,79 +1630,42 @@
                 ? 'contrôle de suivi (2e contrôle)'
                 : 'contrôle permanent';
 
-        const phrases = [];
-        if (primary.id === 'CAISSE_ENCAISSES' && maxMontant > 0 && /deficit|manquant/.test(norm)) {
-            const sansJustif = /justificatif|bordereau/.test(norm)
-                ? ', sans pièce justificative ni bordereau correspondant'
-                : ' sans justification comptable probante';
-            phrases.push(`Lors du ${typeControle} de la caisse principale du centre ${centreLabel} réalisé le ${dateFr}, un déficit de ${montantDetaille} a été relevé entre le solde comptable et l'encaisse physique inventoriée${sansJustif}.`);
+        const ctx = {
+            norm,
+            maxMontant,
+            montantFormate,
+            montantDetaille,
+            centreLabel,
+            dateFr,
+            typeControle,
+            rawClean: bullets.join(' ; ')
+        };
 
-            const faitsRestants = faitBullets.filter((b) => {
-                const bn = normalizeText(b);
-                return !(/deficit|manquant/.test(bn) && /\d/.test(bn));
-            });
-            faitsRestants.forEach((b) => {
-                const bn = normalizeText(b);
-                if (/double signature/.test(bn)) {
-                    const body = b.charAt(0).toLowerCase() + b.slice(1).replace(/\.$/, '');
-                    const phrased = /^absence\b/.test(body) ? `l'${body}` : body;
-                    phrases.push(`L'examen des opérations a également mis en évidence ${phrased}.`);
-                } else {
-                    phrases.push(ensureSentenceEnd(capitalizeFirst(b)));
-                }
-            });
-        } else {
-            const intro = contexteMission
-                ? `Lors du ${typeControle} effectué au centre ${centreLabel} le ${dateFr} (${contexteMission.replace(/\.$/, '')}), les constats factuels suivants ont été relevés :`
-                : `Lors du ${typeControle} réalisé au centre ${centreLabel} le ${dateFr}, les constats factuels suivants ont été établis :`;
-
-            if (faitBullets.length === 1) {
-                phrases.push(`Lors du ${typeControle} réalisé au centre ${centreLabel} le ${dateFr}, il a été constaté : ${ensureSentenceEnd(faitBullets[0].charAt(0).toLowerCase() + faitBullets[0].slice(1))}`);
-            } else if (faitBullets.length > 1) {
-                phrases.push(intro);
-                faitBullets.forEach((b) => {
-                    phrases.push(`• ${ensureSentenceEnd(capitalizeFirst(b))}`);
-                });
-            } else if (bullets.length > 0) {
-                phrases.push(`Lors du ${typeControle} réalisé au centre ${centreLabel} le ${dateFr}, les faits suivants ont été constatés : ${ensureSentenceEnd(bullets.join(' ; '))}`);
-            }
-        }
-
-        const description = phrases.join(' ').replace(/\s+•\s+/g, '\n• ').trim();
-
-        // 7. Avis responsable (si mentionné dans le brouillon)
-        let avisResponsable = '';
-        if (avisBullets.length > 0) {
-            avisResponsable = avisBullets
-                .map((b) => {
-                    let s = capitalizeFirst(b);
-                    s = s.replace(/^PV\b/i, 'Procès-verbal');
-                    return ensureSentenceEnd(s);
-                })
-                .join(' ');
-        }
-
-        // 8. Contrôleur par défaut
-        const controleur = opts.controleur || '';
+        const objet = pickVariant(primary.objets(ctx), styleIdx);
+        const description = buildStructuredDescription(primary, ctx, faitBullets, contexteMission, level, styleIdx);
 
         return {
             dateAlerte,
             regionConcernee: loc.regionConcernee,
             centreConcerne: loc.centreConcerne,
-            controleur,
+            controleur: opts.controleur || '',
             etatAlerte,
             objet,
             description,
             niveauRisque: qualif.niveauRisque,
             risqueIdentifie: qualif.risqueIdentifie,
             recommandation: recoObj.recommandation,
-            avisResponsable,
+            // RÈGLE STRICTE : L'avis du responsable (chef de centre) n'est JAMAIS saisi par l'IA
+            avisResponsable: '',
             _meta: {
                 moteur: 'MOTEUR_EXPERT_BARID',
                 moteurLabel: 'Moteur Expert Barid Al-Maghrib (Intégré)',
+                processus: primary.processus,
                 domaine: primary.label,
                 scoreRisque: qualif.score,
                 delaiSuivi: recoObj.delaiSuivi,
+                niveauRedaction: level,
+                styleIndex: styleIdx,
                 confianceCentre: loc.confianceCentre,
                 montantDetecte: maxMontant,
                 nbTirets: bullets.length
@@ -1121,8 +1673,38 @@
         };
     }
 
+    // Amélioration IA d'une fiche déjà saisie manuellement par l'utilisateur (sans toucher à avisResponsable)
+    async function ameliorerSaisieManuelle(ficheActuelle, options) {
+        const f = ficheActuelle || {};
+        const opts = options || {};
+        const level = resolveWritingLevel(opts.niveauRedaction);
+        const styleIdx = resolveStyleIndex(opts.styleExpression);
+
+        const rawSeed = [
+            f.centreConcerne ? `${f.centreConcerne}, contrôle le ${formatDateFR(f.dateAlerte) || formatDateFR(todayISO())}` : '',
+            f.objet || '',
+            f.description || ''
+        ].filter(Boolean).join('\n- ');
+
+        const improved = await genererFicheDepuisBrouillon(rawSeed, Object.assign({}, opts, {
+            niveauRedaction: level,
+            styleExpression: styleIdx,
+            controleur: f.controleur || opts.controleur || '',
+            regionUtilisateur: f.regionConcernee || opts.regionUtilisateur || ''
+        }));
+
+        // Conserver les métadonnées déjà choisies manuellement par l'utilisateur
+        improved.dateAlerte = f.dateAlerte || improved.dateAlerte;
+        improved.regionConcernee = f.regionConcernee || improved.regionConcernee;
+        improved.centreConcerne = f.centreConcerne || improved.centreConcerne;
+        improved.controleur = f.controleur || improved.controleur;
+        improved.etatAlerte = f.etatAlerte || improved.etatAlerte;
+        improved.avisResponsable = ''; // Ne jamais toucher à l'avis du chef de centre
+        return improved;
+    }
+
     // =========================================================================
-    // 9. CONNECTEUR IA CLOUD HYBRIDE (GEMINI / OPENAI) + BASCULE AUTOMATIQUE
+    // 10. CONNECTEUR IA CLOUD HYBRIDE (GEMINI / OPENAI) + BASCULE AUTOMATIQUE
     // =========================================================================
 
     async function callCloudLLM(promptSystem, promptUser, overrideConfig) {
@@ -1138,13 +1720,10 @@
                 const model = cfg.model || 'gpt-4o-mini';
                 const res = await fetch('https://api.openai.com/v1/chat/completions', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Authorization: `Bearer ${apiKey}`
-                    },
+                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
                     body: JSON.stringify({
                         model,
-                        temperature: Number(cfg.temperature ?? 0.2),
+                        temperature: Number(cfg.temperature ?? 0.25),
                         response_format: { type: 'json_object' },
                         messages: [
                             { role: 'system', content: promptSystem },
@@ -1160,7 +1739,6 @@
                 return { provider: 'OPENAI', model, text: content };
             }
 
-            // Par défaut : Google Gemini
             const model = cfg.model || 'gemini-2.0-flash';
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
             const res = await fetch(url, {
@@ -1170,7 +1748,7 @@
                     systemInstruction: { parts: [{ text: promptSystem }] },
                     contents: [{ role: 'user', parts: [{ text: promptUser }] }],
                     generationConfig: {
-                        temperature: Number(cfg.temperature ?? 0.2),
+                        temperature: Number(cfg.temperature ?? 0.25),
                         responseMimeType: 'application/json'
                     }
                 }),
@@ -1189,7 +1767,6 @@
 
     async function genererFicheDepuisBrouillon(brouillonText, options) {
         const opts = options || {};
-        // Base experte garantie (toujours calculée pour fiabiliser les métadonnées exactes 140 centres / dates / règles)
         const baseExpert = redigerFicheLocaleDepuisBrouillon(brouillonText, opts);
         runtimeState.lastEngineUsed = 'MOTEUR_EXPERT_BARID';
 
@@ -1197,22 +1774,26 @@
             return baseExpert;
         }
 
-        // Tentative Mode Hybride Cloud avec bascule transparente vers le Moteur Expert
+        const level = baseExpert._meta.niveauRedaction;
+        const levelDirective = level === 'SYNTHETIQUE'
+            ? 'Niveau SYNTHÉTIQUE (concis, 1 à 2 phrases directes par champ).'
+            : level === 'APPROFONDI'
+                ? 'Niveau APPROFONDI EXPERT DIRECTION (très développé, multi-axes, structuré en étapes court et moyen terme).'
+                : 'Niveau STANDARD OPÉRATIONNEL (professionnel, précis, chiffré et structuré).';
+
         try {
             const systemPrompt = [
                 'Tu es Agent Contrôleur IA (AC), expert Contrôle Permanent à Barid Al-Maghrib (Direction Contrôle Générale).',
-                'À partir du brouillon en tirets fourni par le contrôleur, produis UNIQUEMENT un objet JSON valide contenant les clés :',
-                'objet (concis, normé, <= 140 car.), description (constat factuel, chiffré, français institutionnel),',
-                'niveauRisque (STRICTEMENT parmi: FAIBLE, MOYEN, ELEVE, CRITIQUE),',
-                'risqueIdentifie (analyse claire des risques financiers/opérationnels/conformité),',
-                'recommandation (action corrective immédiate + mesure préventive + délai de suivi précis),',
-                'avisResponsable (chaîne vide si aucun avis/PV mentionné dans le brouillon),',
-                'etatAlerte (STRICTEMENT parmi: NON_CLOTUREE, EN_COURS, CLOTUREE).'
+                levelDirective,
+                'Varie le style rédactionnel institutionnel selon le processus (Finance, Transport, Traitement/Amana, Sécurité, Guichet, Valeurs, SI, Gouvernance).',
+                'RÈGLE ABSOLUE : ne génère JAMAIS le champ avisResponsable (strictement réservé à la saisie du chef de centre).',
+                'Produis UNIQUEMENT un objet JSON valide avec les clés :',
+                'objet, description, niveauRisque (FAIBLE|MOYEN|ELEVE|CRITIQUE), risqueIdentifie, recommandation (SMART avec délai précis), etatAlerte (NON_CLOTUREE|EN_COURS|CLOTUREE).'
             ].join(' ');
 
             const userPrompt = [
-                `Contexte détecté — Date: ${baseExpert.dateAlerte}, Région: ${baseExpert.regionConcernee || 'Non précisée'}, Centre: ${baseExpert.centreConcerne || 'Non précisé'}.`,
-                'Brouillon brut du contrôleur :',
+                `Processus identifié : ${baseExpert._meta.processus}. Date : ${baseExpert.dateAlerte}. Région : ${baseExpert.regionConcernee || 'Non précisée'}. Centre : ${baseExpert.centreConcerne || 'Non précisé'}.`,
+                'Brouillon du contrôleur :',
                 brouillonText
             ].join('\n');
 
@@ -1229,10 +1810,9 @@
                 niveauRisque: validRisques.has(parsed.niveauRisque) ? parsed.niveauRisque : baseExpert.niveauRisque,
                 risqueIdentifie: parsed.risqueIdentifie ? String(parsed.risqueIdentifie).trim() : baseExpert.risqueIdentifie,
                 recommandation: parsed.recommandation ? String(parsed.recommandation).trim() : baseExpert.recommandation,
-                avisResponsable: typeof parsed.avisResponsable === 'string' && parsed.avisResponsable.trim()
-                    ? parsed.avisResponsable.trim()
-                    : baseExpert.avisResponsable,
                 etatAlerte: validEtats.has(parsed.etatAlerte) ? parsed.etatAlerte : baseExpert.etatAlerte,
+                // Toujours vide côté IA (réservé au chef de centre)
+                avisResponsable: '',
                 _meta: Object.assign({}, baseExpert._meta, {
                     moteur: `HYBRIDE_${cloudRes.provider}`,
                     moteurLabel: `Mode Hybride Cloud (${cloudRes.provider} · ${cloudRes.model}) + Référentiel Barid`
@@ -1254,22 +1834,14 @@
                 'Test de connectivité Barid Al-Maghrib GA V2.',
                 testCfg
             );
-            return {
-                success: true,
-                provider: res.provider,
-                model: res.model,
-                message: `Connexion validée avec succès (${res.provider} · ${res.model}).`
-            };
+            return { success: true, provider: res.provider, model: res.model, message: `Connexion validée avec succès (${res.provider} · ${res.model}).` };
         } catch (err) {
-            return {
-                success: false,
-                message: `Échec du test Cloud (${err && err.message ? err.message : 'Erreur réseau'}). Le Moteur Expert Barid intégré reste opérationnel.`
-            };
+            return { success: false, message: `Échec du test Cloud (${err && err.message ? err.message : 'Erreur réseau'}). Le Moteur Expert Barid intégré reste opérationnel.` };
         }
     }
 
     // =========================================================================
-    // 10. TÂCHE 4 — CONTRÔLE QUALITÉ & RELECTEUR IA (AVEC AUTO-FIX 1 CLIC)
+    // 11. TÂCHE 4 — CONTRÔLE QUALITÉ & RELECTEUR IA (AVIS TOUJOURS FACULTATIF)
     // =========================================================================
 
     function controlerQualiteFiche(fiche, historiqueBdd) {
@@ -1279,10 +1851,9 @@
 
         const addIssue = (gravite, champ, titre, detail, autoFix) => {
             anomalies.push({ gravite, champ, titre, detail, autoFix: autoFix || null });
-            penalite += gravite === 'CRITIQUE' ? 22 : gravite === 'AVERTISSEMENT' ? 12 : 5;
+            penalite += gravite === 'CRITIQUE' ? 22 : gravite === 'AVERTISSEMENT' ? 12 : 4;
         };
 
-        // 1. Complétude des champs obligatoires
         if (!f.dateAlerte) {
             addIssue('CRITIQUE', 'dateAlerte', 'Date manquante', "La date de l'alerte n'est pas renseignée.", { dateAlerte: todayISO() });
         }
@@ -1290,28 +1861,24 @@
             addIssue('CRITIQUE', 'regionConcernee', 'Région non sélectionnée', 'Sélectionnez la Direction Régionale concernée.', null);
         }
         if (!f.centreConcerne) {
-            addIssue('CRITIQUE', 'centreConcerne', 'Centre non renseigné', "Précisez le centre concerné parmi le référentiel des 140 entités.", null);
+            addIssue('CRITIQUE', 'centreConcerne', 'Centre non renseigné', 'Précisez le centre concerné parmi le référentiel des 140 entités.', null);
         }
         if (f.regionConcernee && f.centreConcerne && CENTRES_PAR_REGION[f.regionConcernee]) {
             if (!CENTRES_PAR_REGION[f.regionConcernee].includes(f.centreConcerne)) {
-                addIssue('AVERTISSEMENT', 'centreConcerne', 'Incohérence Région / Centre', `Le centre « ${f.centreConcerne} » ne figure pas dans le référentiel de la région ${f.regionConcernee}.`, null);
+                addIssue('AVERTISSEMENT', 'centreConcerne', 'Incohérence Région / Centre', `Le centre « ${f.centreConcerne} » ne figure pas dans la région ${f.regionConcernee}.`, null);
             }
         }
         if (!f.etatAlerte) {
             addIssue('CRITIQUE', 'etatAlerte', "État de l'alerte manquant", "Indiquez l'état (Non clôturée, En cours ou Clôturée).", { etatAlerte: 'NON_CLOTUREE' });
         }
 
-        // 2. Qualité rédactionnelle Objet & Constat
-        const objetLen = String(f.objet || '').trim().length;
-        const descLen = String(f.description || '').trim().length;
-        if (objetLen < 12) {
+        if (String(f.objet || '').trim().length < 12) {
             addIssue('CRITIQUE', 'objet', 'Objet trop court ou absent', "L'objet doit synthétiser clairement la nature de l'anomalie (au moins 12 caractères).", null);
         }
-        if (descLen < 35) {
+        if (String(f.description || '').trim().length < 35) {
             addIssue('AVERTISSEMENT', 'description', 'Constat trop succinct', 'Enrichissez la description avec les faits précis (lieu, date, montants ou volumes constatés).', null);
         }
 
-        // 3. Cohérence Niveau de Risque vs Gravité des faits
         const qualif = qualifierRisque(f);
         const order = { FAIBLE: 1, MOYEN: 2, ELEVE: 3, CRITIQUE: 4 };
         if (!f.niveauRisque) {
@@ -1335,7 +1902,6 @@
             });
         }
 
-        // 4. Recommandation SMART (présence d'action + délai)
         const recoTxt = String(f.recommandation || '').trim();
         if (recoTxt.length < 25) {
             const smart = genererRecommandationSMART(f);
@@ -1349,24 +1915,22 @@
             });
         }
 
-        // 5. Contradictions État / Avis responsable
+        // L'avis responsable est strictement facultatif (réservé au chef de centre).
+        // On vérifie uniquement une contradiction explicite si le chef de centre a déjà saisi un avis indiquant "en cours".
         const avisNorm = normalizeText(f.avisResponsable || '');
-        if (f.etatAlerte === 'CLOTUREE' && avisNorm.length < 10) {
-            addIssue('AVERTISSEMENT', 'avisResponsable', 'Alerte clôturée sans justificatif dans « Avis responsable »', "Renseignez les éléments de régularisation ou le visa du responsable avant de clôturer.", null);
-        }
-        if (f.etatAlerte === 'CLOTUREE' && /\b(en cours|non regularise|en attente|non traite)\b/.test(avisNorm)) {
-            addIssue('CRITIQUE', 'etatAlerte', 'Contradiction entre État « Clôturée » et Avis responsable', "L'avis mentionne une action encore en cours : le statut « En cours » ou « Non clôturée » est plus cohérent.", {
+        if (f.etatAlerte === 'CLOTUREE' && avisNorm && /\b(en cours|non regularise|en attente|non traite)\b/.test(avisNorm)) {
+            addIssue('CRITIQUE', 'etatAlerte', 'Contradiction entre État « Clôturée » et Avis du chef de centre', "L'avis du chef de centre mentionne une action encore en cours : le statut « En cours » ou « Non clôturée » est plus cohérent.", {
                 etatAlerte: 'EN_COURS'
             });
         }
 
-        // 6. Contrôle doublons/récurrences intégré si historique fourni
         const dupInfo = Array.isArray(historiqueBdd) && historiqueBdd.length > 0
             ? detecterDoublonsEtRecurrences(f, historiqueBdd)
             : { doublons: [], recurrences: null };
 
         if (dupInfo.doublons.length > 0) {
-            addIssue('AVERTISSEMENT', 'objet', `Doublon potentiel détecté (${dupInfo.doublons.length})`, `Une alerte très proche existe déjà sur ce centre (${dupInfo.doublons[0].reference || dupInfo.doublons[0].dateAlerte}). Vérifiez avant d'archiver.`, null);
+            const d0 = dupInfo.doublons[0];
+            addIssue('AVERTISSEMENT', 'objet', `Doublon potentiel multi-années détecté (${dupInfo.doublons.length})`, `Alerte quasi identique trouvée en BDD sur ce centre (${d0.reference || formatDateFR(d0.dateAlerte)} — ${d0.similarite} % de similarité, ${d0.ancienneteLabel}).`, null);
         }
 
         const score = Math.max(0, Math.min(100, 100 - penalite));
@@ -1384,7 +1948,7 @@
     }
 
     // =========================================================================
-    // 11. TÂCHE 5 — DÉTECTION DOUBLONS & RÉCURRENCES SUR L'HISTORIQUE RÉEL
+    // 12. TÂCHE 5 — DÉTECTION DOUBLONS & RÉCURRENCES MULTI-ANNÉES (TOUTE LA BDD)
     // =========================================================================
 
     function jaccardSimilarity(textA, textB) {
@@ -1401,11 +1965,21 @@
     }
 
     function daysBetweenISO(d1, d2) {
-        if (!d1 || !d2) return 9999;
+        if (!d1 || !d2) return 0;
         const t1 = Date.parse(d1);
         const t2 = Date.parse(d2);
-        if (Number.isNaN(t1) || Number.isNaN(t2)) return 9999;
+        if (Number.isNaN(t1) || Number.isNaN(t2)) return 0;
         return Math.abs(Math.round((t1 - t2) / 86400000));
+    }
+
+    function formatAnciennete(deltaJours, dateIso) {
+        const annee = dateIso && /^\d{4}/.test(dateIso) ? dateIso.slice(0, 4) : '';
+        if (deltaJours === 0) return 'même date';
+        if (deltaJours < 30) return `il y a ${deltaJours} jour(s)`;
+        if (deltaJours < 365) return `il y a ${Math.round(deltaJours / 30)} mois (${annee})`;
+        const ans = Math.floor(deltaJours / 365);
+        const resteMois = Math.round((deltaJours % 365) / 30);
+        return `il y a ${ans} an(s)${resteMois > 0 ? ` et ${resteMois} mois` : ''} (${annee})`;
     }
 
     function detecterDoublonsEtRecurrences(fiche, historiqueBdd) {
@@ -1417,65 +1991,76 @@
         const targetDate = f.dateAlerte || todayISO();
 
         const doublons = [];
-        const memeCentre90j = [];
-        const memeCentreMemeDomaine90j = [];
-        const memeCentreTotal = [];
+        const memeCentreToutesAnnees = [];
+        const memeCentreMemeDomaineToutesAnnees = [];
+        const anneesTrouvees = new Set();
 
+        // BALAYAGE INTÉGRAL MULTI-ANNÉES SUR TOUTE LA BDD (aucune limite 20j ni 90j)
         list.forEach((item) => {
             if (!item || (f.id && item.id === f.id)) return;
             const itemCentre = normalizeText(item.centreConcerne || item.centre || '');
             if (!targetCentre || itemCentre !== targetCentre) return;
 
-            memeCentreTotal.push(item);
+            memeCentreToutesAnnees.push(item);
+            if (item.dateAlerte && /^\d{4}/.test(item.dateAlerte)) {
+                anneesTrouvees.add(item.dateAlerte.slice(0, 4));
+            }
+
             const deltaJours = daysBetweenISO(targetDate, item.dateAlerte);
             const itemText = `${item.objet || ''} ${item.description || ''}`;
             const sim = jaccardSimilarity(targetText, itemText);
             const itemDomain = detectDomains(itemText)[0].domain;
 
-            if (deltaJours <= 20 && sim >= 0.42) {
+            // Doublon potentiel détecté sur TOUTES les années de la BDD (similarité >= 42 %)
+            if (sim >= 0.42) {
                 doublons.push({
                     id: item.id,
                     reference: item.reference || item.id,
                     dateAlerte: item.dateAlerte,
+                    annee: item.dateAlerte ? item.dateAlerte.slice(0, 4) : '',
                     objet: item.objet,
                     etatAlerte: item.etatAlerte,
                     similarite: Math.round(sim * 100),
-                    ecartJours: deltaJours
+                    ecartJours: deltaJours,
+                    ancienneteLabel: formatAnciennete(deltaJours, item.dateAlerte)
                 });
             }
 
-            if (deltaJours <= 90) {
-                memeCentre90j.push(item);
-                if (itemDomain.id === targetDomain.id) {
-                    memeCentreMemeDomaine90j.push(item);
-                }
+            if (itemDomain.id === targetDomain.id) {
+                memeCentreMemeDomaineToutesAnnees.push(item);
             }
         });
 
-        doublons.sort((a, b) => b.similarite - a.similarite);
+        doublons.sort((a, b) => b.similarite - a.similarite || a.ecartJours - b.ecartJours);
 
+        const sortedYears = Array.from(anneesTrouvees).sort();
+        const periodeLabel = sortedYears.length > 1
+            ? `historique BDD ${sortedYears[0]}–${sortedYears[sortedYears.length - 1]}`
+            : (sortedYears.length === 1 ? `historique BDD ${sortedYears[0]}` : 'historique complet BDD');
+
+        // Récurrence critique multi-années : 3e+ anomalie du même type OU 4e+ anomalie cumulée sur le centre
         let alerteRecurrence = null;
-        if (memeCentreMemeDomaine90j.length >= 2) {
-            const totalOccurrences = memeCentreMemeDomaine90j.length + 1;
+        if (memeCentreMemeDomaineToutesAnnees.length >= 2) {
+            const totalOccurrences = memeCentreMemeDomaineToutesAnnees.length + 1;
             alerteRecurrence = {
                 niveau: 'CRITIQUE',
                 nbOccurrences: totalOccurrences,
-                fenetreJours: 90,
+                periodeCouvert: periodeLabel,
                 domaine: targetDomain.label,
                 centre: f.centreConcerne || '',
-                message: `${totalOccurrences}e anomalie de type « ${targetDomain.label} » sur ${f.centreConcerne || 'ce centre'} en 90 jours → mission d'inspection / contrôle approfondi conseillée.`,
-                historique: memeCentreMemeDomaine90j.slice(0, 5)
+                message: `${totalOccurrences}e anomalie de type « ${targetDomain.label} » enregistrée sur ${f.centreConcerne || 'ce centre'} (${periodeLabel}) → mission d'inspection / contrôle approfondi vivement conseillée.`,
+                historique: memeCentreMemeDomaineToutesAnnees.slice(0, 8)
             };
-        } else if (memeCentre90j.length >= 3) {
-            const totalOccurrences = memeCentre90j.length + 1;
+        } else if (memeCentreToutesAnnees.length >= 3) {
+            const totalOccurrences = memeCentreToutesAnnees.length + 1;
             alerteRecurrence = {
                 niveau: 'ELEVE',
                 nbOccurrences: totalOccurrences,
-                fenetreJours: 90,
-                domaine: 'Multi-domaines',
+                periodeCouvert: periodeLabel,
+                domaine: 'Multi-processus',
                 centre: f.centreConcerne || '',
-                message: `${totalOccurrences} alertes cumulées sur ${f.centreConcerne || 'ce centre'} sur les 90 derniers jours → surveillance rapprochée recommandée.`,
-                historique: memeCentre90j.slice(0, 5)
+                message: `${totalOccurrences} alertes cumulées sur ${f.centreConcerne || 'ce centre'} (${periodeLabel}) → mission d'inspection / contrôle approfondi conseillée.`,
+                historique: memeCentreToutesAnnees.slice(0, 8)
             };
         }
 
@@ -1484,15 +2069,15 @@
             recurrences: alerteRecurrence,
             statsCentre: {
                 centre: f.centreConcerne || '',
-                totalHistorique: memeCentreTotal.length,
-                sur90Jours: memeCentre90j.length,
-                memeDomaine90Jours: memeCentreMemeDomaine90j.length
+                totalHistorique: memeCentreToutesAnnees.length,
+                memeDomaineHistorique: memeCentreMemeDomaineToutesAnnees.length,
+                anneesCouvertes: sortedYears
             }
         };
     }
 
     // =========================================================================
-    // 12. TÂCHE 6 — AIDE AU SUIVI (2e CONTRÔLE) & ÉVALUATION AVIS ENTITÉ
+    // 13. TÂCHE 6 — AIDE AU SUIVI (2e CONTRÔLE) SUR L'AVIS DU CHEF DE CENTRE
     // =========================================================================
 
     function evaluerSuiviDeuxiemeControle(fiche, avisEntite) {
@@ -1505,17 +2090,17 @@
             return {
                 statutConseille: 'NON_CLOTUREE',
                 tauxCouverture: 0,
-                decisionLabel: 'Absence de réponse — Relance formelle requise',
+                decisionLabel: 'Aucun avis du chef de centre renseigné — Relance ou suivi à programmer',
                 pointsCouverts: [],
-                pointsManquants: ['Aucune réponse ni justificatif fourni par le responsable du centre'],
-                noteSuivi: `Relance formelle (2e contrôle) — Centre ${f.centreConcerne || 'concerné'} : À ce jour, aucun avis ni pièce justificative n'a été communiqué suite à l'alerte « ${f.objet || ''} » du ${formatDateFR(f.dateAlerte)}. Merci de transmettre sous 48 heures le plan de régularisation et les justificatifs correspondants.`
+                pointsManquants: ["L'avis du chef de centre (facultatif lors de la création) n'a pas encore été renseigné."],
+                noteSuivi: `Relance formelle (2e contrôle) — Centre ${f.centreConcerne || 'concerné'} : À ce jour, aucun avis ni justificatif du chef de centre n'a été communiqué suite à l'alerte « ${f.objet || ''} » du ${formatDateFR(f.dateAlerte)}. Merci de transmettre sous 48 heures les éléments de régularisation.`
             };
         }
 
         const criteres = [
-            { label: 'Preuve / Pièce justificative ou PV', rx: /\b(pv|proces[- ]verbal|justificatif|bordereau|piece|recu|attestation|copie|photo|capture)\b/ },
-            { label: 'Action corrective réalisée', rx: /\b(regularise|regularisee|corrige|corrigee|retabli|retablie|applique|appliquee|mis en place|rembourse|apure|repare|repares)\b/ },
-            { label: 'Mesure préventive / Contrôle interne', rx: /\b(double signature|double comptage|note de service|rappel|sensibilisation|procedure|controle journalier|suivi|formation)\b/ },
+            { label: 'Preuve / Pièce justificative ou PV', rx: /\b(pv|proces[- ]verbal|justificatif|bordereau|piece|recu|attestation|copie|photo|capture|ticket)\b/ },
+            { label: 'Action corrective réalisée', rx: /\b(regularise|regularisee|corrige|corrigee|retabli|retablie|applique|appliquee|mis en place|rembourse|apure|repare|repares|revoque)\b/ },
+            { label: 'Mesure préventive / Contrôle interne', rx: /\b(double signature|double comptage|note de service|rappel|sensibilisation|procedure|controle journalier|suivi|formation|plombage)\b/ },
             { label: 'Engagement / Échéance datée', rx: /\b(\d{2}\/\d{2}\/\d{4}|sous \d+|d ici|prevu|planifie|engage)\b/ }
         ];
 
@@ -1528,9 +2113,8 @@
 
         const enCoursOnly = /\b(en cours|en attente|verification en cours|pas encore|non encore|prochainement)\b/.test(avisNorm);
         const refusOuBlocage = /\b(impossible|refus|conteste|aucune action|non traite)\b/.test(avisNorm);
-
-        // Vérifier le recouvrement lexical entre recommandation et avis
         const simRecoAvis = recoNorm ? jaccardSimilarity(recoNorm, avisNorm) : 0.2;
+
         let tauxCouverture = Math.round((pointsCouverts.length / criteres.length) * 75 + Math.min(25, simRecoAvis * 80));
         if (enCoursOnly) tauxCouverture = Math.min(tauxCouverture, 60);
         if (refusOuBlocage) tauxCouverture = Math.min(tauxCouverture, 25);
@@ -1543,29 +2127,22 @@
         if (tauxCouverture >= 72 && !enCoursOnly && !refusOuBlocage) {
             statutConseille = 'CLOTUREE';
             decisionLabel = 'Réponse satisfaisante — Clôture envisageable après vérification des pièces';
-            noteSuivi = `Suivi 2e contrôle (Avis AC) : Les éléments communiqués par le responsable du centre ${f.centreConcerne || ''} couvrent les axes essentiels de la recommandation (${pointsCouverts.join(', ')}). Sous réserve de vérification matérielle des pièces justificatives, l'alerte peut être passée au statut « Clôturée ».`;
+            noteSuivi = `Avis d'analyse 2e contrôle (AC) : Les éléments communiqués par le chef de centre ${f.centreConcerne || ''} couvrent les axes essentiels de la recommandation (${pointsCouverts.join(', ')}). Sous réserve de vérification matérielle des justificatifs, le passage au statut « Clôturée » est envisageable.`;
         } else if (refusOuBlocage || tauxCouverture < 35) {
             statutConseille = 'NON_CLOTUREE';
             decisionLabel = 'Réponse insuffisante — Maintien « Non clôturée » et escalade conseillée';
-            noteSuivi = `Suivi 2e contrôle — Escalade / Relance : La réponse reçue du centre ${f.centreConcerne || ''} ne permet pas de lever l'anomalie « ${f.objet || ''} » (éléments manquants : ${pointsManquants.slice(0, 2).join(', ')}). Maintien à l'état « Non clôturée » et programmation d'une vérification sur place sous 72 heures.`;
+            noteSuivi = `Avis d'analyse 2e contrôle (Escalade / Relance) : La réponse reçue du centre ${f.centreConcerne || ''} ne suffit pas à lever l'anomalie « ${f.objet || ''} » (manquants : ${pointsManquants.slice(0, 2).join(', ')}). Maintien à « Non clôturée » et contrôle sur place sous 72 heures conseillé.`;
         } else {
             statutConseille = 'EN_COURS';
-            decisionLabel = 'Actions engagées — Maintien « En cours » jusqu\'à justificatifs complets';
-            noteSuivi = `Suivi 2e contrôle : Des actions ont été engagées par le centre ${f.centreConcerne || ''}, mais la clôture reste subordonnée à la transmission des éléments complémentaires (${pointsManquants.slice(0, 2).join(', ')}). Maintien à l'état « En cours » avec nouveau point de contrôle sous 7 jours.`;
+            decisionLabel = "Actions engagées — Maintien « En cours » jusqu'à justificatifs complets";
+            noteSuivi = `Avis d'analyse 2e contrôle (AC) : Des actions sont engagées au centre ${f.centreConcerne || ''}, mais la clôture reste subordonnée aux justificatifs complémentaires (${pointsManquants.slice(0, 2).join(', ')}). Maintien à « En cours » avec point de suivi sous 7 jours.`;
         }
 
-        return {
-            statutConseille,
-            tauxCouverture,
-            decisionLabel,
-            pointsCouverts,
-            pointsManquants,
-            noteSuivi
-        };
+        return { statutConseille, tauxCouverture, decisionLabel, pointsCouverts, pointsManquants, noteSuivi };
     }
 
     // =========================================================================
-    // 13. TÂCHE 7 — SYNTHÈSES DÉCISIONNELLES MULTI-NIVEAUX (CENTRE / RÉGION / NATIONAL)
+    // 14. TÂCHE 7 — SYNTHÈSES DÉCISIONNELLES MULTI-NIVEAUX
     // =========================================================================
 
     function computeKpis(alertes) {
@@ -1591,7 +2168,6 @@
             parRisque[r]++;
             parEtat[e]++;
             matrice[e][r]++;
-
             if (r === 'CRITIQUE' && e !== 'CLOTUREE') critiquesOuvertes++;
             if (!String(a.avisResponsable || '').trim() && e !== 'CLOTUREE') sansAvis++;
             if (a.estSuivi) suivisCount++;
@@ -1613,52 +2189,25 @@
         const centresUniques = Object.keys(parCentre).filter((c) => c !== 'Non précisé').length;
         const couvertureParc = Math.min(100, Math.round((centresUniques / 140) * 1000) / 10);
 
-        const topCentres = Object.values(parCentre)
-            .sort((a, b) => b.critiques - a.critiques || b.ouvertes - a.ouvertes || b.total - a.total)
-            .slice(0, 8);
+        const topCentres = Object.values(parCentre).sort((a, b) => b.critiques - a.critiques || b.ouvertes - a.ouvertes || b.total - a.total).slice(0, 8);
+        const topRegions = Object.keys(parRegion).map((k) => ({ region: k, label: REGION_LABELS[k] || k, total: parRegion[k] })).sort((a, b) => b.total - a.total).slice(0, 10);
+        const topDomaines = Object.keys(parDomaine).map((label) => ({ domaine: label, total: parDomaine[label], part: total ? Math.round((parDomaine[label] / total) * 100) : 0 })).sort((a, b) => b.total - a.total);
 
-        const topRegions = Object.keys(parRegion)
-            .map((k) => ({ region: k, label: REGION_LABELS[k] || k, total: parRegion[k] }))
-            .sort((a, b) => b.total - a.total)
-            .slice(0, 10);
-
-        const topDomaines = Object.keys(parDomaine)
-            .map((label) => ({ domaine: label, total: parDomaine[label], part: total ? Math.round((parDomaine[label] / total) * 100) : 0 }))
-            .sort((a, b) => b.total - a.total);
-
-        return {
-            total,
-            parRisque,
-            parEtat,
-            matrice,
-            tauxCloture,
-            sansAvis,
-            critiquesOuvertes,
-            suivisCount,
-            centresUniques,
-            couvertureParc,
-            topCentres,
-            topRegions,
-            topDomaines
-        };
+        return { total, parRisque, parEtat, matrice, tauxCloture, sansAvis, critiquesOuvertes, suivisCount, centresUniques, couvertureParc, topCentres, topRegions, topDomaines };
     }
 
     function computeDelta(curr, prev, isRate) {
         const diff = Math.round((curr - prev) * 10) / 10;
         const arrow = diff > 0 ? '▲' : diff < 0 ? '▼' : '=';
-        if (isRate) {
-            return { diff, formatted: `${arrow} ${diff > 0 ? '+' : ''}${diff} pts`, pct: diff };
-        }
-        if (prev === 0) {
-            return { diff, formatted: curr > 0 ? `▲ +${curr} (nouveau)` : '= 0', pct: curr > 0 ? 100 : 0 };
-        }
+        if (isRate) return { diff, formatted: `${arrow} ${diff > 0 ? '+' : ''}${diff} pts`, pct: diff };
+        if (prev === 0) return { diff, formatted: curr > 0 ? `▲ +${curr} (nouveau)` : '= 0', pct: curr > 0 ? 100 : 0 };
         const pct = Math.round(((curr - prev) / prev) * 100);
         return { diff, formatted: `${arrow} ${diff > 0 ? '+' : ''}${diff} (${pct > 0 ? '+' : ''}${pct} %)`, pct };
     }
 
     function genererSyntheseMultiNiveaux(alertesCourantes, options) {
         const opts = options || {};
-        const niveau = opts.niveau || 'NATIONAL'; // 'CENTRE' | 'REGION' | 'NATIONAL'
+        const niveau = opts.niveau || 'NATIONAL';
         const perimetreLabel = opts.perimetreLabel || (niveau === 'NATIONAL' ? 'National (Siège & 10 Directions Régionales)' : niveau);
         const periodeLabel = opts.periodeLabel || 'Période sélectionnée';
         const kpi = computeKpis(alertesCourantes);
@@ -1673,66 +2222,38 @@
             precedent: prevKpi
         } : null;
 
-        // Synthèse exécutive narrative
         const syntheseParts = [];
         if (kpi.total === 0) {
             syntheseParts.push(`Sur le périmètre « ${perimetreLabel} » (${periodeLabel}), aucune alerte n'est enregistrée sur la période analysée.`);
         } else {
-            syntheseParts.push(
-                `Sur le périmètre « ${perimetreLabel} » (${periodeLabel}), ${kpi.total} alerte${kpi.total > 1 ? 's ont été recensées' : ' a été recensée'}, dont ${kpi.parRisque.CRITIQUE} de niveau Critique (${kpi.critiquesOuvertes} encore ouverte${kpi.critiquesOuvertes > 1 ? 's' : ''}) et ${kpi.parRisque.ELEVE} de niveau Élevé.`
-            );
-            syntheseParts.push(
-                `Le taux global de clôture s'établit à ${kpi.tauxCloture} % (${kpi.parEtat.CLOTUREE} clôturée${kpi.parEtat.CLOTUREE > 1 ? 's' : ''}, ${kpi.parEtat.EN_COURS} en cours et ${kpi.parEtat.NON_CLOTUREE} non clôturée${kpi.parEtat.NON_CLOTUREE > 1 ? 's' : ''}).`
-            );
+            syntheseParts.push(`Sur le périmètre « ${perimetreLabel} » (${periodeLabel}), ${kpi.total} alerte${kpi.total > 1 ? 's ont été recensées' : ' a été recensée'}, dont ${kpi.parRisque.CRITIQUE} Critique(s) (${kpi.critiquesOuvertes} ouverte(s)) et ${kpi.parRisque.ELEVE} Élevée(s).`);
+            syntheseParts.push(`Le taux de clôture atteint ${kpi.tauxCloture} % (${kpi.parEtat.CLOTUREE} clôturée(s), ${kpi.parEtat.EN_COURS} en cours, ${kpi.parEtat.NON_CLOTUREE} non clôturée(s)).`);
             if (comparatif) {
-                syntheseParts.push(
-                    `Par rapport à la période précédente (${opts.periodePrecedenteLabel || 'N-1'}), le volume d'alertes évolue de ${comparatif.volume.formatted} et le taux de clôture de ${comparatif.tauxCloture.formatted}.`
-                );
+                syntheseParts.push(`Par rapport à ${opts.periodePrecedenteLabel || 'la période N-1'}, le volume évolue de ${comparatif.volume.formatted} et le taux de clôture de ${comparatif.tauxCloture.formatted}.`);
             }
             if (kpi.topDomaines.length > 0) {
-                const top = kpi.topDomaines[0];
-                syntheseParts.push(`La cause racine dominante porte sur le domaine « ${top.domaine} » (${top.total} alerte${top.total > 1 ? 's' : ''}, soit ${top.part} % du portefeuille).`);
+                syntheseParts.push(`Le processus le plus exposé est « ${kpi.topDomaines[0].domaine} » (${kpi.topDomaines[0].total} alerte(s), soit ${kpi.topDomaines[0].part} %).`);
             }
         }
 
-        // Points de vigilance
         const pointsVigilance = [];
-        if (kpi.critiquesOuvertes > 0) {
-            pointsVigilance.push(`${kpi.critiquesOuvertes} alerte(s) de criticité « Critique » demeure(nt) ouverte(s) et exige(nt) une action prioritaire immédiate.`);
-        }
-        if (kpi.sansAvis > 0) {
-            pointsVigilance.push(`${kpi.sansAvis} alerte(s) ouverte(s) n'ont pas encore reçu d'avis du responsable d'entité : relance ciblée nécessaire.`);
-        }
+        if (kpi.critiquesOuvertes > 0) pointsVigilance.push(`${kpi.critiquesOuvertes} alerte(s) Critique(s) demeure(nt) ouverte(s) et exige(nt) un suivi prioritaire sous 72h.`);
+        if (kpi.sansAvis > 0) pointsVigilance.push(`${kpi.sansAvis} alerte(s) ouverte(s) en attente d'avis du chef de centre.`);
         if (kpi.topCentres.length > 0 && kpi.topCentres[0].total >= 2) {
             const c0 = kpi.topCentres[0];
-            pointsVigilance.push(`Foyer d'exposition prioritaire : le centre ${c0.centre} (${c0.region}) concentre ${c0.total} alerte(s) dont ${c0.critiques} critique(s).`);
+            pointsVigilance.push(`Foyer d'exposition principal : ${c0.centre} (${c0.region}) avec ${c0.total} alerte(s) dont ${c0.critiques} critique(s).`);
         }
-        if (kpi.tauxCloture < 50 && kpi.total >= 3) {
-            pointsVigilance.push(`Taux de clôture inférieur à 50 % (${kpi.tauxCloture} %) : renforcer la cadence des contrôles de suivi (2e contrôle).`);
-        }
-        if (pointsVigilance.length === 0 && kpi.total > 0) {
-            pointsVigilance.push('Situation globalement maîtrisée ; maintenir la vigilance sur le respect des délais de clôture.');
-        }
+        if (kpi.tauxCloture < 50 && kpi.total >= 3) pointsVigilance.push(`Taux de clôture inférieur à 50 % (${kpi.tauxCloture} %) : renforcer les 2e contrôles.`);
+        if (!pointsVigilance.length && kpi.total > 0) pointsVigilance.push('Situation globalement maîtrisée ; maintenir la vigilance sur le respect des délais de clôture.');
 
-        // Priorités managériales & recommandations consolidées
         const priorites = [];
-        if (kpi.critiquesOuvertes > 0) {
-            priorites.push('Traiter en priorité absolue les alertes Critiques ouvertes avec PV contradictoires et contrôles de suivi sous 72 heures.');
-        }
-        if (kpi.sansAvis > 0) {
-            priorites.push(`Relancer formellement les chefs de centre concernés pour recueillir les avis responsables manquants (${kpi.sansAvis} dossiers).`);
-        }
-        if (kpi.topDomaines.length > 0) {
-            priorites.push(`Déployer une action préventive ciblée sur la thématique principale « ${kpi.topDomaines[0].domaine} » et partager les bonnes pratiques au niveau régional.`);
-        }
-        priorites.push('Assurer la revue périodique des plans d\'action lors du prochain comité de pilotage Contrôle Permanent.');
+        if (kpi.critiquesOuvertes > 0) priorites.push('Traiter en priorité absolue les alertes Critiques ouvertes avec PV contradictoires et 2e contrôles sous 72 heures.');
+        if (kpi.sansAvis > 0) priorites.push(`Recueillir les avis des chefs de centre pour les ${kpi.sansAvis} dossiers ouverts sans réponse.`);
+        if (kpi.topDomaines.length > 0) priorites.push(`Déployer une action préventive ciblée sur le processus « ${kpi.topDomaines[0].domaine} » au niveau régional.`);
+        priorites.push("Présenter l'avancement du plan d'action au prochain comité Contrôle Permanent.");
 
         return {
-            niveau,
-            perimetreLabel,
-            periodeLabel,
-            kpi,
-            comparatif,
+            niveau, perimetreLabel, periodeLabel, kpi, comparatif,
             syntheseExecutive: syntheseParts.join(' '),
             pointsVigilance,
             prioritesManageriales: priorites,
@@ -1742,38 +2263,32 @@
     }
 
     // =========================================================================
-    // 14. TÂCHE 8 — COACH MÉTIER Q&R & DICTÉE VOCALE (WEB SPEECH API)
+    // 15. TÂCHE 8 — COACH MÉTIER Q&R & DICTÉE VOCALE
     // =========================================================================
 
-    function repondreCoachQuestion(question, contexte) {
+    function repondreCoachQuestion(question) {
         const q = normalizeText(question);
         if (!q) {
-            return "Posez-moi une question sur la qualification d'un risque, la rédaction d'une recommandation SMART, le suivi 2e contrôle, la dictée vocale ou la génération de rapports Word / PDF / PowerPoint.";
+            return "Posez-moi une question sur la qualification des risques, les 9 processus (Finance, Transport, Traitement/Amana, Sécurité, Guichet, Valeurs, SI, Qualité, Gouvernance), les niveaux rédactionnels, les doublons multi-années ou les modèles de rapports Word / PDF / PPT.";
         }
-
         if (/critique|eleve|moyen|faible|cotation|qualifier|risque/.test(q)) {
-            return "Grille de cotation des risques Barid Al-Maghrib (AC) :\n• CRITIQUE (suivi ≤ 72h) : déficit/écart financier majeur (≥ 10 000 DH ou non justifié), suspicion de fraude, rupture grave de sécurité coffre/caméras, récidive critique.\n• ÉLEVÉ (suivi ≤ 7j) : déficit intermédiaire, défaut de double signature, perte d'envois sensibles ou partage d'identifiants SI.\n• MOYEN (suivi ≤ 15j) : retard opérationnel/instances, tenue incomplète de registres, défaut ponctuel de classement.\n• FAIBLE (suivi ≤ 30j) : écart mineur d'affichage ou d'organisation sans impact financier.";
+            return "Grille de cotation des risques Barid Al-Maghrib (AC) :\n• CRITIQUE (suivi ≤ 72h) : déficit/écart financier majeur (≥ 10 000 DH ou sans justificatif), suspicion de fraude, rupture de sûreté coffre/caméras/plombage, récidive multi-années.\n• ÉLEVÉ (suivi ≤ 7j) : défaut de double signature, retard CRBT, partage d'identifiants SI, écart de valeurs.\n• MOYEN (suivi ≤ 15j) : instances postales, tenue incomplète des registres.\n• FAIBLE (suivi ≤ 30j) : écart mineur d'affichage sans impact financier.";
         }
-        if (/brouillon|tiret|dictee|micro|vocal/.test(q)) {
-            return "Mode « Brouillon en tirets → Fiche de A à Z » :\n1. Saisissez 3 à 5 tirets simples (ou cliquez sur le bouton Micro pour dicter en français).\n2. Indiquez idéalement le centre, la date, le montant/fait constaté et un éventuel PV ou avis.\n3. Cliquez sur « Générer la Fiche de A à Z » : AC remplit automatiquement les 11 champs, évalue le risque, rédige la recommandation SMART et détecte les doublons/récurrences. Vous restez toujours libre de tout relire et modifier avant validation.";
+        if (/doublon|recurrence|multi|annee/.test(q)) {
+            return "Détection Doublons & Récurrences Multi-années :\n• AC scanne l'INTÉGRALITÉ de l'historique BDD (même 2, 3 ou 5 ans en arrière, sans limite de 20 ou 90 jours).\n• Tout doublon similaire sur le même centre est signalé avec son pourcentage de similarité et son ancienneté exacte.\n• Dès la 3e anomalie du même processus (ou 4e cumulée) sur ce centre toutes années confondues, AC recommande une mission d'inspection / contrôle approfondi.";
         }
-        if (/smart|recommandation|delai/.test(q)) {
-            return "Une recommandation S.M.A.R.T. validée par la Direction Contrôle Générale comporte 4 éléments :\n1. Action corrective immédiate (PV contradictoire, régularisation, sécurisation).\n2. Mesure préventive durable (double comptage, rétablissement double signature, contrôle 1er niveau).\n3. Responsable cible (ex. Chef de centre sous supervision du SOR).\n4. Échéance précise de 2e contrôle (24h/72h pour Critique, 7j pour Élevé, 15j pour Moyen, 30j pour Faible).";
+        if (/avis|chef de centre|facultatif/.test(q)) {
+            return "Règle sur le champ « Avis responsable / Chef de centre » :\n• Ce champ est strictement réservé à la saisie du chef de centre et reste toujours facultatif.\n• Agent Contrôleur IA ne le remplit jamais automatiquement ; lors d'un 2e contrôle, le bouton « Aide suivi » se contente d'analyser l'avis saisi par le chef de centre pour vous conseiller le statut.";
         }
-        if (/rapport|word|pdf|ppt|powerpoint|comparaison|n-1|validation/.test(q)) {
-            return "Centre de Rapports & Présentations AC :\n• Types disponibles : Journalier (J vs J-1), Hebdomadaire (S vs S-1), Mensuel (M vs M-1), Trimestriel/Semestriel/Annuel (N vs N-1), Période personnalisée, Dossier individuel et Présentation Comité (.pptx modifiable).\n• Validation humaine obligatoire : avant chaque export Word, PDF ou PowerPoint, AC ouvre l'Atelier de Prévisualisation où vous pouvez éditer le titre, ajuster les paragraphes, cocher/décocher les tableaux puis apposer votre visa officiel.";
+        if (/niveau|synthetique|standard|approfondi|style/.test(q)) {
+            return "Niveaux rédactionnels & Styles d'expression AC :\n• Niveau 1 (Synthétique / Flash) : concis et direct.\n• Niveau 2 (Standard / Opérationnel) : équilibré, factuel et SMART.\n• Niveau 3 (Approfondi / Expert Direction) : très développé sur plusieurs axes avec plan d'action court + moyen terme.\n• Vous pouvez également varier le style (Factuel, Institutionnel, Analytique) et améliorer une saisie manuelle à tout moment via « ✨ Améliorer ma saisie manuelle ».";
         }
-        if (/2e controle|suivi|cloture|avis/.test(q)) {
-            return "Aide au suivi (2e contrôle) :\n• Ne passez une alerte à « Clôturée » que lorsque l'avis du responsable et les pièces justificatives (PV, bordereau de régularisation, preuve de remise en conformité) couvrent l'intégralité de la recommandation.\n• Si des actions sont démarrées mais incomplètes, utilisez « En cours » ; en l'absence de réponse ou de justificatif probant, maintenez « Non clôturée » et générez une note de relance AC.";
+        if (/rapport|modele|word|pdf|ppt|powerpoint/.test(q)) {
+            return "Modèles de Rapports Word / PDF / PowerPoint :\n• Vous pouvez choisir parmi les 7 modèles professionnels (Descriptif, Analytique, Comparatif, Contrôle/Audit, Incident/Enquête, Recommandation, Prévisionnel) et les 3 formes destinataires (Synthèse, Détaillé, Suivi).\n• Vous pouvez aussi télécharger des modèles types vierges Word / PDF / PPTX ou importer directement un modèle officiel fourni par votre Direction.";
         }
-        if (/hybride|gemini|openai|cle api|hors ligne/.test(q)) {
-            return "Moteur IA Hybride d'Agent Contrôleur (AC) :\n• Par défaut, AC fonctionne 100 % gratuitement et hors ligne grâce au Moteur Expert Métier Barid Al-Maghrib intégré (aucune clé API requise).\n• L'Administrateur peut activer en option une clé API Google Gemini ou OpenAI dans Feuille 4 (Gestion des accès) : en cas d'indisponibilité réseau ou de quota, AC bascule automatiquement et sans coupure sur le Moteur Expert intégré.";
-        }
-
-        // Si la question ressemble à un cas métier concret, proposer un diagnostic instantané !
         const qualif = qualifierRisque(question);
         const smart = genererRecommandationSMART(question);
-        return `Analyse rapide Agent Contrôleur IA (${qualif.domaineLabel}) :\n• Criticité conseillée : ${qualif.niveauRisque} (score ${qualif.score}/100, suivi sous ${qualif.delaiRecommande}).\n• Risque : ${qualif.risqueIdentifie}\n• Piste de recommandation SMART : ${smart.recommandation}`;
+        return `Diagnostic rapide Agent Contrôleur IA (${qualif.domaineLabel}) :\n• Criticité conseillée : ${qualif.niveauRisque} (score ${qualif.score}/100, suivi sous ${qualif.delaiRecommande}).\n• Risque : ${qualif.risqueIdentifie}\n• Recommandation SMART : ${smart.recommandation}`;
     }
 
     function creerDicteeVocale(callbacks) {
@@ -1782,92 +2297,67 @@
         if (!SpeechRecognition) {
             return {
                 supported: false,
-                start: () => {
-                    if (cb.onError) cb.onError('La dictée vocale Web Speech API nécessite un navigateur compatible (Google Chrome ou Microsoft Edge).');
-                },
+                start: () => { if (cb.onError) cb.onError('La dictée vocale nécessite Google Chrome ou Microsoft Edge (Web Speech API).'); },
                 stop: () => {}
             };
         }
-
         const recognition = new SpeechRecognition();
         recognition.lang = cb.lang || 'fr-FR';
         recognition.continuous = true;
         recognition.interimResults = true;
         let isRunning = false;
-
-        recognition.onstart = () => {
-            isRunning = true;
-            if (cb.onStart) cb.onStart();
-        };
-
+        recognition.onstart = () => { isRunning = true; if (cb.onStart) cb.onStart(); };
         recognition.onresult = (event) => {
             let finalChunk = '';
             let interimChunk = '';
             for (let i = event.resultIndex; i < event.results.length; i++) {
-                const transcript = event.results[i][0].transcript;
-                if (event.results[i].isFinal) finalChunk += transcript;
-                else interimChunk += transcript;
+                const t = event.results[i][0].transcript;
+                if (event.results[i].isFinal) finalChunk += t;
+                else interimChunk += t;
             }
             if (cb.onResult) cb.onResult({ finalText: finalChunk.trim(), interimText: interimChunk.trim() });
         };
-
         recognition.onerror = (event) => {
             isRunning = false;
             const map = {
-                'not-allowed': "Accès au microphone refusé. Autorisez le microphone dans les paramètres du navigateur.",
+                'not-allowed': 'Accès au microphone refusé. Autorisez le microphone dans les paramètres du navigateur.',
                 'no-speech': 'Aucune voix détectée. Parlez près du microphone puis réessayez.',
                 'audio-capture': 'Aucun microphone détecté sur ce poste.',
                 network: 'Erreur réseau du service de reconnaissance vocale.'
             };
             if (cb.onError) cb.onError(map[event.error] || `Erreur dictée vocale (${event.error}).`);
         };
-
-        recognition.onend = () => {
-            isRunning = false;
-            if (cb.onEnd) cb.onEnd();
-        };
-
+        recognition.onend = () => { isRunning = false; if (cb.onEnd) cb.onEnd(); };
         return {
             supported: true,
             isRunning: () => isRunning,
-            start: () => {
-                if (isRunning) return;
-                try { recognition.start(); } catch (e) { if (cb.onError) cb.onError(e.message); }
-            },
-            stop: () => {
-                if (!isRunning) return;
-                try { recognition.stop(); } catch (e) {}
-            }
+            start: () => { if (!isRunning) { try { recognition.start(); } catch (e) { if (cb.onError) cb.onError(e.message); } } },
+            stop: () => { if (isRunning) { try { recognition.stop(); } catch (e) {} } }
         };
     }
 
     // =========================================================================
-    // 15. API PUBLIQUE UNIVERSELLE (PLUG & PLAY)
+    // 16. API PUBLIQUE UNIVERSELLE
     // =========================================================================
 
     function configure(options) {
         const opts = options || {};
-        if (opts.profile && PROFILES[opts.profile]) {
-            runtimeState.activeProfile = opts.profile;
-        }
-        if (opts.hybridConfig) {
-            saveLocalHybridConfig(opts.hybridConfig);
-        }
+        if (opts.profile && PROFILES[opts.profile]) runtimeState.activeProfile = opts.profile;
+        if (opts.hybridConfig) saveLocalHybridConfig(opts.hybridConfig);
         return getActiveProfile();
     }
 
-    function getActiveProfile() {
-        return PROFILES[runtimeState.activeProfile] || PROFILES.GA_V2;
-    }
+    function getActiveProfile() { return PROFILES[runtimeState.activeProfile] || PROFILES.GA_V2; }
 
     const api = {
         IDENTITY,
         PROFILES,
+        WRITING_LEVELS,
+        EXPRESSION_STYLES,
+        EXEMPLES_PROCESSUS,
         CENTRES_PAR_REGION,
         REGION_LABELS,
         KNOWLEDGE_DOMAINS,
-
-        // Configuration & Mode Hybride
         configure,
         getActiveProfile,
         getHybridConfig,
@@ -1877,10 +2367,9 @@
         isCloudModeReady,
         testCloudConnection,
         getLastEngineUsed: () => runtimeState.lastEngineUsed,
-
-        // Les 9 tâches métier (Tâches 1 à 8 ici, Tâche 9 dans agent-controleur-livrables.js)
         genererFicheDepuisBrouillon,
         redigerFicheLocaleDepuisBrouillon,
+        ameliorerSaisieManuelle,
         qualifierRisque,
         genererRecommandationSMART,
         controlerQualiteFiche,
@@ -1889,29 +2378,13 @@
         genererSyntheseMultiNiveaux,
         repondreCoachQuestion,
         creerDicteeVocale,
-
-        // Utilitaires exposés pour agent-controleur-livrables.js et intégrations futures (FCI, Audit, Inspection)
         utils: {
-            normalizeText,
-            tokenize,
-            formatDateFR,
-            formatMontantDH,
-            formatMontantCompactDH,
-            todayISO,
-            extractDateISO,
-            extractMontants,
-            extractRegionAndCentre,
-            parseBrouillonBullets,
-            detectDomains,
-            computeKpis,
-            computeDelta
+            normalizeText, tokenize, formatDateFR, formatMontantDH, formatMontantCompactDH,
+            todayISO, extractDateISO, extractMontants, extractRegionAndCentre,
+            parseBrouillonBullets, detectDomains, computeKpis, computeDelta
         }
     };
 
-    if (typeof module !== 'undefined' && module.exports) {
-        module.exports = api;
-    }
-    if (globalScope) {
-        globalScope.AgentControleurIA = api;
-    }
+    if (typeof module !== 'undefined' && module.exports) module.exports = api;
+    if (globalScope) globalScope.AgentControleurIA = api;
 })(typeof window !== 'undefined' ? window : (typeof global !== 'undefined' ? global : this));

@@ -1076,7 +1076,7 @@
                         <strong>🧠 Activer la réflexion IA Générative complète (type Gemini / Antigravity / ChatGPT — 100 % gratuit avec Google Gemini) :</strong>
                         <ol style="margin:6px 0 0 18px;padding:0;">
                             <li>Ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-weight:800;color:#1D4ED8;text-decoration:underline;">Google AI Studio (aistudio.google.com/apikey)</a> avec votre compte Google et cliquez sur <strong>« Créer une clé »</strong> (les nouvelles clés commencent par <code>AQ.</code> ou <code>AIza...</code> — 100 % gratuit).</li>
-                            <li>Sélectionnez ci-dessous <strong>Mode Hybride (IA Générative Cloud)</strong>, fournisseur <strong>Google Gemini</strong>, modèle <code>gemini-2.5-flash</code>, puis collez votre clé API.</li>
+                            <li>Sélectionnez ci-dessous <strong>Mode Hybride (IA Générative Cloud)</strong>, fournisseur <strong>Google Gemini</strong>, modèle <code>gemini-3.5-flash-lite</code> (ou <code>gemini-3.8-flash</code>), puis collez votre clé API.</li>
                             <li>Cliquez sur <strong>Tester la connexion</strong> puis <strong>Enregistrer &amp; Synchroniser Firestore</strong>. Agent Contrôleur IA réfléchira, restructurera et dialoguera alors librement comme Antigravity / Gemini !</li>
                         </ol>
                     </div>
@@ -1101,8 +1101,8 @@
 
                         <div class="ac-field" id="ac-admin-model-wrap">
                             <label for="ac-admin-model">Modèle IA Cloud</label>
-                            <input type="text" id="ac-admin-model" class="ac-input" value="gemini-2.5-flash" placeholder="ex : gemini-2.5-flash, gpt-4o-mini ou llama-3.3-70b-versatile">
-                            <small class="ac-hint">Recommandés : <code>gemini-2.5-flash</code> (Gemini gratuit), <code>gpt-4o-mini</code> / <code>gpt-4o</code> (OpenAI), <code>llama-3.3-70b-versatile</code> (Groq).</small>
+                            <input type="text" id="ac-admin-model" class="ac-input" value="gemini-3.5-flash-lite" placeholder="ex : gemini-3.5-flash-lite, gemini-3.8-flash, gpt-4o-mini">
+                            <small class="ac-hint">Recommandés : <code>gemini-3.5-flash-lite</code> ou <code>gemini-3.8-flash</code> (Gemini — auto-détecté si besoin), <code>gpt-4o-mini</code> (OpenAI), <code>llama-3.3-70b-versatile</code> (Groq).</small>
                         </div>
 
                         <div class="ac-field" id="ac-admin-key-wrap">
@@ -1172,7 +1172,7 @@
             function defaultModelFor(provider) {
                 if (provider === 'OPENAI') return 'gpt-4o-mini';
                 if (provider === 'GROQ') return 'llama-3.3-70b-versatile';
-                return 'gemini-2.5-flash';
+                return 'gemini-3.5-flash-lite';
             }
 
             function syncUI(cfg) {
@@ -1251,8 +1251,12 @@
                     showMsg('warn', 'Collez d\'abord une clé API Gemini, OpenAI ou Groq pour tester la connexion Cloud.');
                     return;
                 }
-                showMsg('warn', `Test de connexion vers ${cfg.provider} (${cfg.model}) en cours...`);
+                showMsg('warn', `Test de connexion vers ${cfg.provider} (${cfg.model}) en cours (auto-détection active)...`);
                 const res = await IA.testCloudConnection(cfg);
+                if (res.success && res.model && res.model !== modelEl.value.trim()) {
+                    modelEl.value = res.model;
+                    refreshVisibility();
+                }
                 showMsg(res.success ? 'ok' : 'err', res.message);
             });
 
@@ -1260,7 +1264,7 @@
                 const expertCfg = {
                     mode: 'EXPERT_LOCAL',
                     provider: 'GEMINI',
-                    model: 'gemini-2.5-flash',
+                    model: 'gemini-3.5-flash-lite',
                     apiKey: '',
                     shareWithCollaborators: false
                 };

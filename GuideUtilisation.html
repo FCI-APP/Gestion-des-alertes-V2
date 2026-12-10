@@ -642,7 +642,7 @@
                 </div>
                 <h2>Direction Contrôle Générale</h2>
                 <div class="subtitle">Division Contrôle Permanent</div>
-                <span class="sidebar-app-pill">Gestion Des Alertes V1</span>
+                <span class="sidebar-app-pill">Gestion Des Alertes V2</span>
             </div>
 
             <div class="sidebar-nav-title">Navigation Feuilles</div>
@@ -708,7 +708,7 @@
                 <button type="button" id="btn-logout" class="btn btn-sidebar-logout">Déconnexion</button>
             </div>
             <div class="sidebar-footer">
-                Gestion des alertes V2<br>© 2026 - 2027
+                Gestion des alertes V2<br>© 2027 - 2028
             </div>
         </div>
     </aside>
@@ -1094,7 +1094,7 @@
                     </div>`;
                 const stratText = strat ? (strat.titre + ' ' + strat.accroche + ' ' + strat.paragraphes.join(' ') + ' ' + strat.conclusion) : '';
                 const compareText = Array.isArray(p.comparatifAvantApres) ? p.comparatifAvantApres.map(r => `${r.axe} ${r.avant} ${r.apres}`).join(' ') : '';
-                searchIndex.push({ target: 'rub-1', cat: '1. Introduction', title: 'Introduction GA V1, Comparatif Avant/Après & Valeur ajoutée (Régions & Siège)', text: stratText + ' ' + compareText + ' ' + p.intro + ' ' + p.perimetre.map(x => x.titre + ' ' + x.description).join(' ') });
+                searchIndex.push({ target: 'rub-1', cat: '1. Introduction', title: 'Introduction GA V2, Comparatif Avant/Après & Valeur ajoutée (Régions & Siège)', text: stratText + ' ' + compareText + ' ' + p.intro + ' ' + p.perimetre.map(x => x.titre + ' ' + x.description).join(' ') });
 
                 // Registre des captures visibles (pour navigation Lightbox)
                 visibleCaptures.length = 0;
@@ -1916,7 +1916,7 @@
                     const link = document.createElement('a');
                     const profSlug = String(activeProfile || 'ALL').replace(/[^a-zA-Z0-9_-]+/g, '_');
                     link.href = url;
-                    link.download = `GA_Guide_Utilisation_V1_${profSlug}_${stamp}.doc`;
+                    link.download = `GA_Guide_Utilisation_V2_${profSlug}_${stamp}.doc`;
                     document.body.appendChild(link);
                     link.click();
                     link.remove();

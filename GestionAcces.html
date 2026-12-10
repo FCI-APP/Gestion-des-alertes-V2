@@ -1061,33 +1061,43 @@
                 </div>
 
                 <div style="padding:16px;background:#F8FAFC;border-radius:0 0 10px 10px;">
+                    <div style="margin-bottom:12px;padding:11px 13px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:9px;font-size:0.82rem;color:#1E3A8A;line-height:1.45;">
+                        <strong>🧠 Activer la réflexion IA Générative complète (type Gemini / Antigravity / ChatGPT — 100 % gratuit avec Google Gemini) :</strong>
+                        <ol style="margin:6px 0 0 18px;padding:0;">
+                            <li>Ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-weight:800;color:#1D4ED8;text-decoration:underline;">Google AI Studio (aistudio.google.com/apikey)</a> avec votre compte Google et cliquez sur <strong>« Create API key »</strong> (gratuit, sans carte bancaire).</li>
+                            <li>Sélectionnez ci-dessous <strong>Mode Hybride (IA Générative Cloud)</strong>, fournisseur <strong>Google Gemini</strong>, modèle <code>gemini-2.5-flash</code>, puis collez votre clé API.</li>
+                            <li>Cliquez sur <strong>Tester la connexion</strong> puis <strong>Enregistrer &amp; Synchroniser Firestore</strong>. Agent Contrôleur IA réfléchira, restructurera et dialoguera alors librement comme Antigravity / Gemini !</li>
+                        </ol>
+                    </div>
+
                     <div class="ac-form-grid">
                         <div class="ac-field">
                             <label for="ac-admin-mode">Mode de fonctionnement d'Agent Contrôleur IA (AC)</label>
                             <select id="ac-admin-mode" class="ac-input">
-                                <option value="EXPERT_LOCAL">Niveau 1 uniquement : Moteur Expert Barid intégré (100 % gratuit, hors ligne)</option>
-                                <option value="HYBRID_CLOUD">Mode Hybride : IA Cloud (Gemini / OpenAI) + bascule automatique vers Moteur Expert</option>
+                                <option value="EXPERT_LOCAL">Niveau 1 uniquement : Moteur Expert Barid intégré (hors ligne, 0 clé API)</option>
+                                <option value="HYBRID_CLOUD">Mode Hybride : IA Générative Cloud (Gemini / ChatGPT / Groq) + bascule auto Moteur Expert</option>
                             </select>
                         </div>
 
                         <div class="ac-field" id="ac-admin-provider-wrap">
-                            <label for="ac-admin-provider">Fournisseur IA Cloud (Niveau 2)</label>
+                            <label for="ac-admin-provider">Fournisseur IA Générative Cloud (Niveau 2)</label>
                             <select id="ac-admin-provider" class="ac-input">
-                                <option value="GEMINI">Google Gemini API</option>
-                                <option value="OPENAI">OpenAI API</option>
+                                <option value="GEMINI">Google Gemini API (Recommandé · Gratuit via Google AI Studio)</option>
+                                <option value="OPENAI">OpenAI API (ChatGPT / GPT-4o)</option>
+                                <option value="GROQ">Groq API (Llama 3.3 70B · Gratuit &amp; ultra-rapide)</option>
                             </select>
                         </div>
 
                         <div class="ac-field" id="ac-admin-model-wrap">
                             <label for="ac-admin-model">Modèle IA Cloud</label>
-                            <input type="text" id="ac-admin-model" class="ac-input" value="gemini-2.0-flash" placeholder="ex : gemini-2.0-flash ou gpt-4o-mini">
-                            <small class="ac-hint">Recommandés : <code>gemini-2.0-flash</code> (Gemini) ou <code>gpt-4o-mini</code> (OpenAI).</small>
+                            <input type="text" id="ac-admin-model" class="ac-input" value="gemini-2.5-flash" placeholder="ex : gemini-2.5-flash, gpt-4o-mini ou llama-3.3-70b-versatile">
+                            <small class="ac-hint">Recommandés : <code>gemini-2.5-flash</code> (Gemini gratuit), <code>gpt-4o-mini</code> / <code>gpt-4o</code> (OpenAI), <code>llama-3.3-70b-versatile</code> (Groq).</small>
                         </div>
 
                         <div class="ac-field" id="ac-admin-key-wrap">
                             <label for="ac-admin-apikey">Clé API Cloud (stockée dans <code>ga_v2_ia_config</code> — jamais dans le code source)</label>
                             <div style="display:flex;gap:6px;">
-                                <input type="password" id="ac-admin-apikey" class="ac-input" autocomplete="new-password" placeholder="Collez votre clé API Gemini ou OpenAI (laisser vide pour Mode Expert local)">
+                                <input type="password" id="ac-admin-apikey" class="ac-input" autocomplete="new-password" placeholder="Collez votre clé API Gemini, OpenAI ou Groq (laisser vide pour Mode Expert local)">
                                 <button type="button" class="ac-btn ac-btn-ghost" id="ac-admin-toggle-key" style="white-space:nowrap;">Voir</button>
                             </div>
                         </div>
@@ -1153,11 +1163,17 @@
 
             if (!modeEl) return;
 
+            function defaultModelFor(provider) {
+                if (provider === 'OPENAI') return 'gpt-4o-mini';
+                if (provider === 'GROQ') return 'llama-3.3-70b-versatile';
+                return 'gemini-2.5-flash';
+            }
+
             function syncUI(cfg) {
                 const c = cfg || IA.getHybridConfig();
                 modeEl.value = c.mode === 'HYBRID_CLOUD' ? 'HYBRID_CLOUD' : 'EXPERT_LOCAL';
-                provEl.value = c.provider === 'OPENAI' ? 'OPENAI' : 'GEMINI';
-                modelEl.value = c.model || (provEl.value === 'OPENAI' ? 'gpt-4o-mini' : 'gemini-2.0-flash');
+                provEl.value = ['GEMINI', 'OPENAI', 'GROQ'].includes(c.provider) ? c.provider : 'GEMINI';
+                modelEl.value = c.model || defaultModelFor(provEl.value);
                 keyEl.value = c.apiKey || '';
                 shareEl.checked = Boolean(c.shareWithCollaborators);
                 refreshVisibility();
@@ -1174,7 +1190,7 @@
                 if (pillEl) {
                     const ready = isCloud && keyEl.value.trim().length >= 10;
                     pillEl.textContent = ready
-                        ? `Mode Hybride (${provEl.value} · ${modelEl.value.trim() || 'défaut'})`
+                        ? `🧠 IA Générative (${provEl.value} · ${modelEl.value.trim() || defaultModelFor(provEl.value)})`
                         : 'Moteur Expert Barid (Intégré · 0 clé API)';
                 }
             }
@@ -1187,11 +1203,7 @@
 
             modeEl.addEventListener('change', refreshVisibility);
             provEl.addEventListener('change', () => {
-                if (provEl.value === 'OPENAI' && (!modelEl.value || modelEl.value.startsWith('gemini'))) {
-                    modelEl.value = 'gpt-4o-mini';
-                } else if (provEl.value === 'GEMINI' && (!modelEl.value || modelEl.value.startsWith('gpt'))) {
-                    modelEl.value = 'gemini-2.0-flash';
-                }
+                modelEl.value = defaultModelFor(provEl.value);
                 refreshVisibility();
             });
             keyEl.addEventListener('input', refreshVisibility);
@@ -1209,7 +1221,7 @@
                 return {
                     mode: modeEl.value,
                     provider: provEl.value,
-                    model: modelEl.value.trim() || (provEl.value === 'OPENAI' ? 'gpt-4o-mini' : 'gemini-2.0-flash'),
+                    model: modelEl.value.trim() || defaultModelFor(provEl.value),
                     apiKey: modeEl.value === 'HYBRID_CLOUD' ? keyEl.value.trim() : '',
                     shareWithCollaborators: modeEl.value === 'HYBRID_CLOUD' ? shareEl.checked : false
                 };
@@ -1230,7 +1242,7 @@
             $('ac-admin-test').addEventListener('click', async () => {
                 const cfg = readFormCfg();
                 if (!cfg.apiKey) {
-                    showMsg('warn', 'Collez d\'abord une clé API Gemini ou OpenAI pour tester la connexion Cloud.');
+                    showMsg('warn', 'Collez d\'abord une clé API Gemini, OpenAI ou Groq pour tester la connexion Cloud.');
                     return;
                 }
                 showMsg('warn', `Test de connexion vers ${cfg.provider} (${cfg.model}) en cours...`);
@@ -1242,7 +1254,7 @@
                 const expertCfg = {
                     mode: 'EXPERT_LOCAL',
                     provider: 'GEMINI',
-                    model: 'gemini-2.0-flash',
+                    model: 'gemini-2.5-flash',
                     apiKey: '',
                     shareWithCollaborators: false
                 };

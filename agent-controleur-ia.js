@@ -989,10 +989,10 @@
     const DEFAULT_HYBRID_CONFIG = {
         mode: 'EXPERT_LOCAL',
         provider: 'GEMINI',
-        model: 'gemini-2.0-flash',
+        model: 'gemini-2.5-flash',
         apiKey: '',
         shareWithCollaborators: false,
-        temperature: 0.25,
+        temperature: 0.35,
         updatedAt: '',
         updatedBy: ''
     };
@@ -2335,11 +2335,11 @@
         if (isCloudModeReady() && !opts.forceLocal) {
             try {
                 const sys = [
-                    'Tu es Agent Contrôleur IA (AC), expert Contrôle Permanent à Barid Al-Maghrib.',
-                    `Tâche : reformuler et améliorer de manière nettement plus professionnelle le périmètre « ${cible} » (itération n°${iteration}).`,
+                    'Tu es Agent Contrôleur IA (AC), expert senior Contrôle Permanent & Audit à Barid Al-Maghrib (niveau rédactionnel Gemini / Antigravity / ChatGPT).',
+                    `Tâche : repenser, restructurer et élever nettement la qualité du périmètre « ${cible} » (itération n°${iteration}) pour qu'elle soit différente et meilleure que le texte actuel.`,
                     `Niveau demandé : ${level}. Style : ${candidate._meta.styleLabel}.`,
-                    directivesText ? `Consignes d'amélioration prioritaires de l'utilisateur : ${directivesText}.` : 'Améliore la précision métier, la clarté et la force institutionnelle.',
-                    'Ne génère JAMAIS avisResponsable. Réponds UNIQUEMENT en JSON valide avec les clés pertinentes parmi : objet, description, niveauRisque, risqueIdentifie, recommandation.'
+                    directivesText ? `Propositions validées à intégrer de façon fluide et structurée (JAMAIS de copier-coller brut) : ${directivesText}.` : 'Améliore la précision métier, la clarté, la structuration et l\'impact Direction Générale.',
+                    'RÈGLE ABSOLUE : ne génère JAMAIS avisResponsable. Réponds UNIQUEMENT en JSON valide avec les clés pertinentes parmi : objet, description, niveauRisque, risqueIdentifie, recommandation.'
                 ].join(' ');
                 const usr = [
                     `Processus : ${primary.processus}. Centre : ${f.centreConcerne || candidate.centreConcerne}.`,
@@ -2347,15 +2347,20 @@
                     sourceSeed ? `Faits source : ${sourceSeed}` : ''
                 ].join('\n');
                 const cloudRes = await callCloudLLM(sys, usr);
-                const parsed = JSON.parse(String(cloudRes.text || '').replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
-                if (parsed.objet) candidate.objet = String(parsed.objet).trim();
-                if (parsed.description) candidate.description = String(parsed.description).trim();
-                if (parsed.risqueIdentifie) candidate.risqueIdentifie = String(parsed.risqueIdentifie).trim();
-                if (parsed.recommandation) candidate.recommandation = String(parsed.recommandation).trim();
-                candidate._meta.moteur = `HYBRIDE_${cloudRes.provider}`;
-                candidate._meta.moteurLabel = `Mode Hybride Cloud (${cloudRes.provider} · ${cloudRes.model}) — Reformulation #${iteration}`;
+                const parsed = parseJsonRobust(cloudRes.text);
+                if (parsed) {
+                    if (parsed.objet) candidate.objet = String(parsed.objet).trim();
+                    if (parsed.description) candidate.description = String(parsed.description).trim();
+                    if (parsed.risqueIdentifie) candidate.risqueIdentifie = String(parsed.risqueIdentifie).trim();
+                    if (parsed.recommandation) candidate.recommandation = String(parsed.recommandation).trim();
+                    if (['FAIBLE', 'MOYEN', 'ELEVE', 'CRITIQUE'].includes(parsed.niveauRisque)) candidate.niveauRisque = parsed.niveauRisque;
+                    candidate._meta.moteur = `HYBRIDE_${cloudRes.provider}`;
+                    candidate._meta.moteurLabel = `IA Générative Active (${cloudRes.provider} · ${cloudRes.model}) — Reformulation #${iteration}`;
+                    candidate._meta.isOfflineMode = false;
+                }
             } catch (err) {
                 candidate._meta.fallbackReason = err && err.message ? err.message : 'Bascule Moteur Expert';
+                candidate._meta.isOfflineMode = true;
             }
         }
 
@@ -2400,6 +2405,107 @@
         let patch = null;
         let insertedSentence = '';
         const asksComplianceRate = /\btaux\s+(?:de\s+)?(?:conformite|non[-\s]?conformite|d[\s']?anomalie|d[\s']?erreur|de\s+respect|de\s+couverture)\b/.test(nMsg);
+
+        // 0. MODE IA GÉNÉRATIVE CLOUD (GEMINI / OPENAI / GROQ) — RÉFLEXION COMPLÈTE TYPE ANTIGRAVITY / CHATGPT
+        //    Lorsque une clé API Cloud est activée, le LLM réfléchit, restructure et intègre naturellement la proposition
+        //    SANS JAMAIS faire de copier-coller mécanique !
+        if (isCloudModeReady() && !opts.forceLocal) {
+            try {
+                const level = resolveWritingLevel(opts.niveauRedaction);
+                const styleKey = opts.styleExpression && opts.styleExpression !== 'AUTO' ? opts.styleExpression : 'AUTO';
+                const recentHist = Array.isArray(opts.history)
+                    ? opts.history.slice(-6).map((h) => `${h.role === 'user' ? 'Contrôleur' : 'AC'}: ${h.text}`).join('\n')
+                    : '';
+
+                const sysPrompt = [
+                    'Tu es Agent Contrôleur IA (AC), un expert senior de très haut niveau en Contrôle Permanent, Audit Interne et Gestion des Risques à Barid Al-Maghrib (Direction Contrôle Générale).',
+                    'Tu réfléchis, raisonnes et dialogues avec la profondeur, la clarté et la finesse rédactionnelle de Gemini / Antigravity / ChatGPT.',
+                    'RÈGLE D\'OR ANTI-COPIER-COLLER : NE FAIS JAMAIS de copier-coller littéral de la proposition de l\'utilisateur ni d\'ajout mécanique en fin de phrase ! Comprends son intention métier, repense et RESTRUCTURE harmonieusement le texte ciblé pour intégrer l\'idée de manière fluide, logique, professionnelle et institutionnelle.',
+                    `Niveau rédactionnel souhaité : ${level}. Style demandé : ${styleKey}.`,
+                    `Périmètre demandé par l'utilisateur : ${opts.cible === 'AUTO' ? `Auto (probablement ${cible})` : opts.cible}.`,
+                    'RÈGLE ABSOLUE BARID AL-MAGHRIB : ne génère et ne modifie JAMAIS le champ avisResponsable (réservé au chef de centre).',
+                    'Si l\'utilisateur demande un indicateur chiffré (ex : taux de conformité) et que les chiffres d\'échantillon existent dans le texte/brouillon, calcule-le exactement ; sinon intègre-le de façon élégante dans la structure de l\'alerte avec un marqueur clair [__ %] et propose-lui dans reponseAgent de te communiquer le chiffre exact.',
+                    'Réponds UNIQUEMENT en JSON valide (sans texte hors JSON) avec cette structure exacte :',
+                    '{"cibleAppliquee":"ALERTE|RECOMMANDATION|RISQUE|TOUT","objet":"(si modifié ou TOUT)","description":"(si ALERTE ou TOUT)","niveauRisque":"FAIBLE|MOYEN|ELEVE|CRITIQUE (si RISQUE ou TOUT)","risqueIdentifie":"(si RISQUE ou TOUT)","recommandation":"(si RECOMMANDATION ou TOUT)","reponseAgent":"Réponse conversationnelle intelligente, naturelle et structurée expliquant comment tu as intégré sa demande","modifications":["point précis 1","point précis 2"],"suggestionsSuivantes":["proposition 1","proposition 2","proposition 3"]}'
+                ].join(' ');
+
+                const usrPrompt = [
+                    `Processus détecté : ${primary.processus} | Centre : ${f.centreConcerne || 'Non précisé'} | Région : ${f.regionConcernee || 'Non précisée'} | Date : ${f.dateAlerte || todayISO()}.`,
+                    `État actuel de la fiche :`,
+                    `- Objet : ${f.objet || '(vide)'}`,
+                    `- Alerte (Description) : ${f.description || '(vide)'}`,
+                    `- Niveau de risque : ${f.niveauRisque || '(vide)'}`,
+                    `- Risque identifié : ${f.risqueIdentifie || '(vide)'}`,
+                    `- Recommandation : ${f.recommandation || '(vide)'}`,
+                    opts.brouillon ? `\nBrouillon source du contrôleur :\n${opts.brouillon}` : '',
+                    activeProposals.length > 1 ? `\nAutres propositions validées à conserver dans la fiche : ${activeProposals.join(' ; ')}` : '',
+                    recentHist ? `\nHistorique récent de notre conversation :\n${recentHist}` : '',
+                    `\nNOUVELLE PROPOSITION DU CONTRÔLEUR À TRAITER (Itération #${iteration}) :\n"${msg}"`
+                ].filter(Boolean).join('\n');
+
+                const cloudRes = await callCloudLLM(sysPrompt, usrPrompt);
+                const parsed = parseJsonRobust(cloudRes.text);
+                if (parsed && typeof parsed === 'object') {
+                    const cloudCible = ['ALERTE', 'RECOMMANDATION', 'RISQUE', 'TOUT'].includes(parsed.cibleAppliquee)
+                        ? parsed.cibleAppliquee
+                        : cible;
+                    const validRisques = new Set(['FAIBLE', 'MOYEN', 'ELEVE', 'CRITIQUE']);
+                    const cloudPatch = {};
+                    const keepAlerte = cloudCible === 'ALERTE' || cloudCible === 'TOUT';
+                    const keepRisque = cloudCible === 'RISQUE' || cloudCible === 'TOUT';
+                    const keepReco = cloudCible === 'RECOMMANDATION' || cloudCible === 'TOUT';
+
+                    if (cloudCible === 'TOUT' && parsed.objet) cloudPatch.objet = String(parsed.objet).trim();
+                    if (keepAlerte && parsed.description) cloudPatch.description = String(parsed.description).trim();
+                    if (keepRisque && parsed.risqueIdentifie) cloudPatch.risqueIdentifie = String(parsed.risqueIdentifie).trim();
+                    if (keepRisque && validRisques.has(parsed.niveauRisque)) cloudPatch.niveauRisque = parsed.niveauRisque;
+                    if (keepReco && parsed.recommandation) cloudPatch.recommandation = String(parsed.recommandation).trim();
+                    // Si la fiche était vide au départ (génération depuis brouillon via dialogue), compléter date/centre/région via extracteur local
+                    if (!f.description && opts.brouillon) {
+                        const localSeed = redigerFicheLocaleDepuisBrouillon(opts.brouillon, opts);
+                        if (!f.dateAlerte && localSeed.dateAlerte) cloudPatch.dateAlerte = localSeed.dateAlerte;
+                        if (!f.regionConcernee && localSeed.regionConcernee) cloudPatch.regionConcernee = localSeed.regionConcernee;
+                        if (!f.centreConcerne && localSeed.centreConcerne) cloudPatch.centreConcerne = localSeed.centreConcerne;
+                        if (!f.etatAlerte && localSeed.etatAlerte) cloudPatch.etatAlerte = localSeed.etatAlerte;
+                    }
+                    delete cloudPatch.avisResponsable;
+
+                    if (Object.keys(cloudPatch).length > 0) {
+                        const cLabels = {
+                            ALERTE: 'Alerte (Description)',
+                            RECOMMANDATION: 'Recommandation SMART',
+                            RISQUE: 'Risque & Criticité',
+                            TOUT: 'Toute la fiche (Objet, Alerte, Risque, Recommandation)'
+                        };
+                        runtimeState.lastEngineUsed = `HYBRIDE_${cloudRes.provider}`;
+                        cloudPatch._meta = {
+                            moteur: `HYBRIDE_${cloudRes.provider}`,
+                            moteurLabel: `IA Générative Active (${cloudRes.provider} · ${cloudRes.model})`,
+                            cible: cloudCible,
+                            iteration,
+                            styleLabel: `Synthèse IA ${cloudRes.provider} (${cloudRes.model})`,
+                            niveauRedaction: level,
+                            isOfflineMode: false
+                        };
+                        return {
+                            patch: cloudPatch,
+                            cibleDetectee: cloudCible,
+                            cibleLabel: cLabels[cloudCible] || 'Toute la fiche',
+                            reponseAgent: parsed.reponseAgent ? String(parsed.reponseAgent).trim() : `J'ai restructuré et enrichi **${cLabels[cloudCible]}** en intégrant votre proposition de manière fluide.`,
+                            modifications: Array.isArray(parsed.modifications) && parsed.modifications.length
+                                ? parsed.modifications.map((x) => String(x))
+                                : [`Restructuration intelligente par ${cloudRes.provider} (${cloudRes.model}) sur ${cLabels[cloudCible]}`],
+                            suggestionsSuivantes: Array.isArray(parsed.suggestionsSuivantes) && parsed.suggestionsSuivantes.length
+                                ? parsed.suggestionsSuivantes.slice(0, 3).map((x) => String(x))
+                                : ['Rendre le ton plus ferme (Direction)', 'Préciser les preuves de clôture', 'Passer en format normé Audit / FRAP'],
+                            _meta: cloudPatch._meta
+                        };
+                    }
+                }
+            } catch (cloudErr) {
+                modifications.push(`⚠️ Bascule temporaire Moteur Expert local (${cloudErr && cloudErr.message ? cloudErr.message : 'Cloud indisponible'})`);
+            }
+        }
 
         // 1. Détection éventuelle d'une demande explicite de changement de niveau de risque
         let forcedRiskLevel = '';
@@ -2570,13 +2676,29 @@
             reponseAgent,
             modifications,
             suggestionsSuivantes,
-            _meta: patch._meta || {}
+            _meta: Object.assign({}, patch._meta || {}, { isOfflineMode: true })
         };
     }
 
     // =========================================================================
-    // 10. CONNECTEUR IA CLOUD HYBRIDE (GEMINI / OPENAI) + BASCULE AUTOMATIQUE
+    // 10. CONNECTEUR IA CLOUD HYBRIDE (GEMINI / OPENAI / GROQ) + BASCULE AUTO
     // =========================================================================
+
+    function parseJsonRobust(rawText) {
+        const cleaned = String(rawText || '').trim();
+        if (!cleaned) return null;
+        const noFence = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+        try {
+            return JSON.parse(noFence);
+        } catch (e) {
+            const first = noFence.indexOf('{');
+            const last = noFence.lastIndexOf('}');
+            if (first !== -1 && last > first) {
+                try { return JSON.parse(noFence.slice(first, last + 1)); } catch (e2) {}
+            }
+            return null;
+        }
+    }
 
     async function callCloudLLM(promptSystem, promptUser, overrideConfig) {
         const cfg = Object.assign({}, runtimeState.hybridConfig, overrideConfig || {});
@@ -2584,17 +2706,23 @@
         if (!apiKey) throw new Error('Clé API Cloud non renseignée');
 
         const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), 18000) : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 30000) : null;
+        const provider = String(cfg.provider || 'GEMINI').toUpperCase();
+        const temp = Number(cfg.temperature ?? 0.35);
 
         try {
-            if (cfg.provider === 'OPENAI') {
-                const model = cfg.model || 'gpt-4o-mini';
-                const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            if (provider === 'OPENAI' || provider === 'GROQ') {
+                const isGroq = provider === 'GROQ';
+                const endpoint = isGroq
+                    ? 'https://api.groq.com/openai/v1/chat/completions'
+                    : 'https://api.openai.com/v1/chat/completions';
+                const model = cfg.model || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini');
+                const res = await fetch(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
                     body: JSON.stringify({
                         model,
-                        temperature: Number(cfg.temperature ?? 0.3),
+                        temperature: temp,
                         response_format: { type: 'json_object' },
                         messages: [
                             { role: 'system', content: promptSystem },
@@ -2603,34 +2731,56 @@
                     }),
                     signal: controller ? controller.signal : undefined
                 });
-                if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`);
+                if (!res.ok) {
+                    const errHint = res.status === 401 ? 'Clé API invalide ou expirée' : res.status === 429 ? 'Quota temporairement atteint' : `HTTP ${res.status}`;
+                    throw new Error(`${provider} ${errHint}`);
+                }
                 const data = await res.json();
                 const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-                if (!content) throw new Error('Réponse OpenAI vide');
-                return { provider: 'OPENAI', model, text: content };
+                if (!content) throw new Error(`Réponse ${provider} vide`);
+                return { provider, model, text: content };
             }
 
-            const model = cfg.model || 'gemini-2.0-flash';
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-            const res = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    systemInstruction: { parts: [{ text: promptSystem }] },
-                    contents: [{ role: 'user', parts: [{ text: promptUser }] }],
-                    generationConfig: {
-                        temperature: Number(cfg.temperature ?? 0.3),
-                        responseMimeType: 'application/json'
-                    }
-                }),
-                signal: controller ? controller.signal : undefined
-            });
-            if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
-            const data = await res.json();
-            const content = data && data.candidates && data.candidates[0] && data.candidates[0].content &&
-                data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
-            if (!content) throw new Error('Réponse Gemini vide');
-            return { provider: 'GEMINI', model, text: content };
+            // GOOGLE GEMINI — chaîne de bascule automatique si un modèle est indisponible (404/429/503)
+            const requestedModel = (cfg.model || 'gemini-2.5-flash').trim();
+            const candidateModels = Array.from(new Set([requestedModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite']));
+            let lastErr = null;
+
+            for (let i = 0; i < candidateModels.length; i++) {
+                const model = candidateModels[i];
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        systemInstruction: { parts: [{ text: promptSystem }] },
+                        contents: [{ role: 'user', parts: [{ text: promptUser }] }],
+                        generationConfig: {
+                            temperature: temp,
+                            responseMimeType: 'application/json'
+                        }
+                    }),
+                    signal: controller ? controller.signal : undefined
+                });
+                if (res.status === 401 || res.status === 403) {
+                    throw new Error('Clé API Gemini invalide ou refusée (vérifiez votre clé Google AI Studio)');
+                }
+                if (!res.ok) {
+                    lastErr = new Error(`Gemini (${model}) HTTP ${res.status}`);
+                    if (res.status === 404 || res.status === 429 || res.status === 503) continue;
+                    throw lastErr;
+                }
+                const data = await res.json();
+                const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+                const textParts = parts.filter((p) => p && typeof p.text === 'string' && !p.thought).map((p) => p.text);
+                const content = (textParts.length ? textParts : parts.map((p) => (p && p.text) || '')).join('').trim();
+                if (!content) {
+                    lastErr = new Error(`Réponse Gemini (${model}) vide`);
+                    continue;
+                }
+                return { provider: 'GEMINI', model, text: content };
+            }
+            throw lastErr || new Error('Service Gemini indisponible');
         } finally {
             if (timer) clearTimeout(timer);
         }
@@ -2642,27 +2792,29 @@
         runtimeState.lastEngineUsed = 'MOTEUR_EXPERT_BARID';
 
         if (!isCloudModeReady() || opts.forceLocal) {
+            baseExpert._meta.isOfflineMode = true;
             return baseExpert;
         }
 
         const level = baseExpert._meta.niveauRedaction;
         const directivesText = String(opts.directives || '').trim();
         const levelDirective = level === 'SYNTHETIQUE'
-            ? 'Niveau SYNTHÉTIQUE (concis, 1 à 2 phrases directes par champ).'
+            ? 'Niveau SYNTHÉTIQUE (concis, 1 à 2 phrases directes et percutantes par champ).'
             : level === 'APPROFONDI'
-                ? 'Niveau APPROFONDI EXPERT DIRECTION (très développé, multi-axes, structuré en étapes court et moyen terme).'
-                : 'Niveau STANDARD OPÉRATIONNEL (professionnel, précis, chiffré et structuré).';
+                ? 'Niveau APPROFONDI EXPERT DIRECTION (très développé, analyse causale, multi-axes, structuré en étapes court et moyen terme).'
+                : 'Niveau STANDARD OPÉRATIONNEL (professionnel, précis, chiffré, fluide et structuré).';
 
         try {
             const systemPrompt = [
-                'Tu es Agent Contrôleur IA (AC), expert Contrôle Permanent à Barid Al-Maghrib (Direction Contrôle Générale).',
+                'Tu es Agent Contrôleur IA (AC), expert senior en Contrôle Permanent, Audit Interne et Gestion des Risques à Barid Al-Maghrib (Direction Contrôle Générale).',
+                'Tu réfléchis et rédiges avec le niveau d\'intelligence, de structure et de fluidité de Gemini / Antigravity / ChatGPT.',
                 levelDirective,
                 `Style & format demandés : ${baseExpert._meta.styleLabel}.`,
-                directivesText ? `Consignes d'amélioration spécifiques de l'utilisateur à appliquer impérativement : ${directivesText}.` : '',
-                'Varie le style rédactionnel selon le processus (Finance, Transport, Traitement/Amana, Sécurité, Guichet, Valeurs, SI, Gouvernance).',
+                directivesText ? `PROPOSITIONS VALIDÉES PAR LE CONTRÔLEUR À INTÉGRER NATURELLEMENT (NE JAMAIS FAIRE DE COPIER-COLLER BRUT — tisse-les harmonieusement dans la structure des bons champs) : ${directivesText}.` : '',
+                'Adapte ton vocabulaire métier au processus détecté (Finance/Caisse, Transport/Acheminement, Traitement/Amana, Sécurité, Guichet, Valeurs fiduciaires, SI, Gouvernance).',
                 'RÈGLE ABSOLUE : ne génère JAMAIS le champ avisResponsable (strictement réservé à la saisie du chef de centre).',
                 'Produis UNIQUEMENT un objet JSON valide avec les clés :',
-                'objet, description, niveauRisque (FAIBLE|MOYEN|ELEVE|CRITIQUE), risqueIdentifie, recommandation (SMART avec délai précis), etatAlerte (NON_CLOTUREE|EN_COURS|CLOTUREE).'
+                'objet, description, niveauRisque (FAIBLE|MOYEN|ELEVE|CRITIQUE), risqueIdentifie, recommandation (SMART avec pilote, preuves et délai précis), etatAlerte (NON_CLOTUREE|EN_COURS|CLOTUREE).'
             ].filter(Boolean).join(' ');
 
             const userPrompt = [
@@ -2672,8 +2824,8 @@
             ].join('\n');
 
             const cloudRes = await callCloudLLM(systemPrompt, userPrompt);
-            const cleanedJson = String(cloudRes.text || '').replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-            const parsed = JSON.parse(cleanedJson);
+            const parsed = parseJsonRobust(cloudRes.text);
+            if (!parsed) throw new Error('JSON IA invalide');
 
             const validEtats = new Set(['NON_CLOTUREE', 'EN_COURS', 'CLOTUREE']);
             const validRisques = new Set(['FAIBLE', 'MOYEN', 'ELEVE', 'CRITIQUE']);
@@ -2688,7 +2840,8 @@
                 avisResponsable: '',
                 _meta: Object.assign({}, baseExpert._meta, {
                     moteur: `HYBRIDE_${cloudRes.provider}`,
-                    moteurLabel: `Mode Hybride Cloud (${cloudRes.provider} · ${cloudRes.model}) + Référentiel Barid`
+                    moteurLabel: `IA Générative Active (${cloudRes.provider} · ${cloudRes.model}) + Référentiel Barid`,
+                    isOfflineMode: false
                 })
             });
             runtimeState.lastEngineUsed = merged._meta.moteur;
@@ -2696,6 +2849,7 @@
         } catch (err) {
             baseExpert._meta.fallbackReason = err && err.message ? err.message : 'Service Cloud indisponible';
             baseExpert._meta.moteurLabel = 'Moteur Expert Barid Al-Maghrib (Bascule auto)';
+            baseExpert._meta.isOfflineMode = true;
             return baseExpert;
         }
     }
@@ -3164,6 +3318,31 @@
         return `Diagnostic rapide Agent Contrôleur IA (${qualif.domaineLabel}) :\n• Criticité conseillée : ${qualif.niveauRisque} (score ${qualif.score}/100, suivi sous ${qualif.delaiRecommande}).\n• Risque : ${qualif.risqueIdentifie}\n• Recommandation SMART : ${smart.recommandation}`;
     }
 
+    async function repondreCoachQuestionAsync(question, ficheContext) {
+        const q = String(question || '').trim();
+        if (!q) return repondreCoachQuestion('');
+        if (isCloudModeReady()) {
+            try {
+                const f = ficheContext || {};
+                const sys = [
+                    'Tu es Agent Contrôleur IA (AC), Coach Senior en Contrôle Permanent, Audit Interne et Conformité à Barid Al-Maghrib (Direction Contrôle Générale).',
+                    'Réponds de façon claire, structurée, approfondie et opérationnelle (niveau Gemini / Antigravity / ChatGPT) à la question du contrôleur.',
+                    'Réponds UNIQUEMENT en JSON valide : {"reponse": "texte structuré en français"}'
+                ].join(' ');
+                const usr = [
+                    f.objet || f.description ? `Contexte fiche en cours — Objet: ${f.objet || ''} | Alerte: ${f.description || ''} | Risque: ${f.niveauRisque || ''}` : '',
+                    `Question du contrôleur : ${q}`
+                ].filter(Boolean).join('\n');
+                const res = await callCloudLLM(sys, usr);
+                const parsed = parseJsonRobust(res.text);
+                if (parsed && parsed.reponse) {
+                    return `[IA Générative · ${res.provider} ${res.model}]\n${String(parsed.reponse).trim()}`;
+                }
+            } catch (e) {}
+        }
+        return repondreCoachQuestion(q);
+    }
+
     function creerDicteeVocale(callbacks) {
         const cb = callbacks || {};
         const SpeechRecognition = globalScope.SpeechRecognition || globalScope.webkitSpeechRecognition;
@@ -3253,6 +3432,7 @@
         evaluerSuiviDeuxiemeControle,
         genererSyntheseMultiNiveaux,
         repondreCoachQuestion,
+        repondreCoachQuestionAsync,
         creerDicteeVocale,
         utils: {
             normalizeText, tokenize, formatDateFR, formatMontantDH, formatMontantCompactDH,

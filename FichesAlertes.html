@@ -1217,6 +1217,8 @@
                             </div>
                         </div>
 
+                        <div id="ac-chat-llm-banner" style="padding:7px 13px;font-size:0.75rem;border-bottom:1px solid #CBD5E1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"></div>
+
                         <div id="ac-chat-messages" class="ac-chat-messages"></div>
 
                         <div class="ac-chat-composer">
@@ -4114,11 +4116,29 @@
 
             function updateEngineBadge() {
                 const badge = $('ac-engine-badge');
-                if (!badge) return;
+                const chatBanner = $('ac-chat-llm-banner');
                 const cfg = IA.getHybridConfig();
-                badge.textContent = IA.isCloudModeReady()
-                    ? `Mode Hybride (${cfg.provider} · ${cfg.model}) + Expert Barid`
-                    : 'Moteur Expert Barid (Intégré · 0 clé API)';
+                const isCloud = IA.isCloudModeReady();
+                if (badge) {
+                    badge.textContent = isCloud
+                        ? `🧠 IA Générative (${cfg.provider} · ${cfg.model})`
+                        : '⚙️ Moteur Expert Barid (Hors-ligne · 0 clé API)';
+                }
+                if (chatBanner) {
+                    if (isCloud) {
+                        chatBanner.style.background = '#ECFDF5';
+                        chatBanner.style.color = '#065F46';
+                        chatBanner.innerHTML = `
+                            <span><strong>🧠 IA Générative Active (${esc(cfg.provider)} · ${esc(cfg.model)})</strong> — Réflexion, synthèse et restructuration complète type Gemini / Antigravity (sans copier-coller).</span>
+                            <a href="GestionAcces.html#ac-admin-ia-panel" style="font-weight:800;color:#047857;text-decoration:underline;">Paramètres IA ⚙</a>`;
+                    } else {
+                        chatBanner.style.background = '#FFFBEB';
+                        chatBanner.style.color = '#92400E';
+                        chatBanner.innerHTML = `
+                            <span><strong>⚙️ Mode hors-ligne (Moteur Expert local)</strong> — Pour une vraie réflexion IA générative type <strong>Gemini / Antigravity / ChatGPT</strong> (restructuration naturelle complète), activez gratuitement votre clé Google Gemini :</span>
+                            <a href="GestionAcces.html#ac-admin-ia-panel" class="ac-btn ac-btn-primary" style="padding:3px 10px;font-size:0.73rem;text-decoration:none;">🧠 Activer Gemini (Gratuit) →</a>`;
+                    }
+                }
             }
 
             IA.loadHybridConfigFromCloud().then(updateEngineBadge).catch(updateEngineBadge);
@@ -4768,10 +4788,13 @@
                     if (coachPanel.style.display !== 'none' && coachInput) coachInput.focus();
                 });
             }
-            function askCoach(q) {
+            async function askCoach(q) {
                 if (!coachReply) return;
-                coachReply.textContent = IA.repondreCoachQuestion(q, readFormSnapshot());
                 coachReply.style.display = '';
+                coachReply.textContent = IA.isCloudModeReady() ? '⏳ Agent Contrôleur IA réfléchit...' : '';
+                coachReply.textContent = typeof IA.repondreCoachQuestionAsync === 'function'
+                    ? await IA.repondreCoachQuestionAsync(q, readFormSnapshot())
+                    : IA.repondreCoachQuestion(q, readFormSnapshot());
             }
             const btnCoachAsk = $('ac-coach-ask');
             if (btnCoachAsk && coachInput) {

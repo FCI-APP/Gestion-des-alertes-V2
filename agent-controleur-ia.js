@@ -1867,10 +1867,160 @@
         return frapLines.join('\n');
     }
 
+    // =========================================================================
+    // 9 BIS. CATALOGUE DE 20 PROPOSITIONS D'AMÉLIORATION & MOTEUR « REFORMULER »
+    //        (Applicable à « Générer la Fiche » ET « Reformuler » en boucle)
+    // =========================================================================
+
+    const DIRECTIVES_AMELIORATION_CATALOG = Object.freeze([
+        // Ton & Niveau
+        { id: 'PLUS_FORMEL', cat: 'Ton & Niveau', label: 'Plus formel · Style Direction Générale' },
+        { id: 'PLUS_CONCIS', cat: 'Ton & Niveau', label: 'Plus concis & direct (Synthèse Flash)' },
+        { id: 'PLUS_DEVELOPPE', cat: 'Ton & Niveau', label: 'Plus développé & approfondi (Expertise)' },
+        { id: 'TON_FERME', cat: 'Ton & Niveau', label: 'Ton ferme · Urgence & mesures conservatoires' },
+        { id: 'TON_PEDAGOGIQUE', cat: 'Ton & Niveau', label: 'Ton constructif & accompagnement centre' },
+        // Format & Style
+        { id: 'FORMAT_PUCES', cat: 'Format & Style', label: 'Structurer en puces / points clés' },
+        { id: 'FORMAT_PARAGRAPHE', cat: 'Format & Style', label: 'Paragraphe fluide continu (sans puces)' },
+        { id: 'FORMAT_FRAP', cat: 'Format & Style', label: 'Format normé Audit / FRAP' },
+        { id: 'PLAN_3_ETAPES', cat: 'Format & Style', label: 'Plan en 3 phases (Immédiat / Préventif / Suivi)' },
+        { id: 'CHRONOLOGIQUE', cat: 'Format & Style', label: 'Présentation narrative & chronologique' },
+        // Exigences Métier & Contrôle
+        { id: 'REF_PROCEDURES', cat: 'Exigences Métier', label: 'Renforcer la référence aux procédures Barid' },
+        { id: 'SEPARATION_TACHES', cat: 'Exigences Métier', label: 'Insister sur séparation des tâches & double signature' },
+        { id: 'PISTE_AUDIT', cat: 'Exigences Métier', label: "Insister sur piste d'audit & pièces justificatives" },
+        { id: 'IMPACT_FINANCIER', cat: 'Exigences Métier', label: 'Mettre en avant les impacts financiers & comptables' },
+        { id: 'RESPONSABILITE_N1', cat: 'Exigences Métier', label: 'Souligner la responsabilité managériale (1er niveau)' },
+        { id: 'RISQUE_FRAUDE', cat: 'Exigences Métier', label: 'Signaler un risque de fraude / malveillance' },
+        { id: 'RISQUE_IMAGE', cat: 'Exigences Métier', label: "Mettre en avant le risque d'image & qualité client" },
+        // Urgence & Suivi
+        { id: 'DELAI_URGENT', cat: 'Urgence & Suivi', label: 'Durcir le délai de suivi (24h / 48h — urgence)' },
+        { id: 'PREUVES_CLOTURE', cat: 'Urgence & Suivi', label: 'Préciser les preuves documentaires de clôture' },
+        { id: 'MISSION_INSPECTION', cat: 'Urgence & Suivi', label: "Proposer une mission d'inspection approfondie" }
+    ]);
+
+    function inferDirectiveOverrides(directivesText, currentLevel, currentStyleOpt) {
+        const dNorm = normalizeText(directivesText || '');
+        let level = resolveWritingLevel(currentLevel);
+        let styleOpt = currentStyleOpt;
+
+        if (/\b(concis|court|flash|synthetique|resumer|bref)\b/.test(dNorm)) level = 'SYNTHETIQUE';
+        else if (/\b(developp|approfondi|detaille|expertise|complet|enrichir|fort)\b/.test(dNorm)) level = 'APPROFONDI';
+
+        if (/\b(frap|norme audit|audit)\b/.test(dNorm)) styleOpt = 'AUDIT_FRAP';
+        else if (/\b(puces|points cles|liste)\b/.test(dNorm)) styleOpt = 'STRUCTURE_POINTS';
+        else if (/\b(paragraphe|fluide|sans puces|formel|direction generale)\b/.test(dNorm)) styleOpt = 'INSTITUTIONNEL';
+        else if (/\b(3 phases|3 etapes|analytique|plan en 3)\b/.test(dNorm)) styleOpt = 'ANALYTIQUE';
+        else if (/\b(chronologique|narratif|sequentiel)\b/.test(dNorm)) styleOpt = 'CHRONOLOGIQUE';
+        else if (/\b(direct|terrain)\b/.test(dNorm)) styleOpt = 'FACTUEL';
+
+        return { level, styleOpt, dNorm };
+    }
+
+    function appliquerDirectivesSurChamps(fields, directivesText, primary, cible) {
+        const rawDir = String(directivesText || '').trim();
+        if (!rawDir) return fields;
+        const dNorm = normalizeText(rawDir);
+        const voice = getProcessVoice(primary);
+        const out = Object.assign({}, fields);
+        const applyAlerte = !cible || cible === 'TOUT' || cible === 'ALERTE';
+        const applyRisque = !cible || cible === 'TOUT' || cible === 'RISQUE';
+        const applyReco = !cible || cible === 'TOUT' || cible === 'RECOMMANDATION';
+
+        const appendOnce = (text, snippet) => {
+            if (!text || !snippet) return text;
+            const snNorm = normalizeText(snippet).slice(0, 32);
+            if (snNorm && normalizeText(text).includes(snNorm)) return text;
+            return `${text.trim()}\n${snippet}`;
+        };
+
+        // Directives sur ALERTE
+        if (applyAlerte && out.description) {
+            if (/\b(procedure|procedures|referentiel|barid)\b/.test(dNorm)) {
+                out.description = appendOnce(out.description, `Écart caractérisé au regard des ${voice.referentiel}.`);
+            }
+            if (/\b(piste d audit|justificatif|piece|documentaire)\b/.test(dNorm)) {
+                out.description = appendOnce(out.description, `L'absence de pièces justificatives probantes compromet la reconstitution de la piste d'audit sur les opérations vérifiées.`);
+            }
+            if (/\b(separation des taches|double signature)\b/.test(dNorm)) {
+                out.description = appendOnce(out.description, `Ces constats mettent directement en cause le respect de la séparation des tâches et de la double validation hiérarchique.`);
+            }
+            if (/\b(responsabilite manageriale|1er niveau|premier niveau|supervision)\b/.test(dNorm)) {
+                out.description = appendOnce(out.description, `Ils traduisent par ailleurs une insuffisance manifeste de la supervision et du contrôle de premier niveau au sein du centre.`);
+            }
+            if (/\b(ferme|urgence|conservatoire)\b/.test(dNorm)) {
+                out.description = appendOnce(out.description, `La gravité des faits constatés impose une prise en charge hiérarchique immédiate et des mesures conservatoires sans délai.`);
+            }
+        }
+
+        // Directives sur RISQUE
+        if (applyRisque && out.risqueIdentifie) {
+            if (/\b(impact financier|financiers|comptable)\b/.test(dNorm)) {
+                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Enjeu financier & comptable : risque de perte pécuniaire directe, d'altération des arrêtés comptables et d'écarts non apurés.`);
+            }
+            if (/\b(fraude|malveillance|detournement)\b/.test(dNorm)) {
+                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Alerte fraude / malveillance : la faille de contrôle constatée crée une vulnérabilité propice aux détournements ou manipulations non détectées.`);
+            }
+            if (/\b(image|client|qualite de service|reputation)\b/.test(dNorm)) {
+                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Risque d'image & qualité de service : dégradation de la confiance client, hausse des réclamations et impact réputationnel pour Barid Al-Maghrib.`);
+            }
+            if (/\b(separation des taches|double signature)\b/.test(dNorm)) {
+                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Rupture de séparation des tâches : l'exécution et la validation non dissociées neutralisent les barrières de contrôle interne.`);
+            }
+            if (/\b(responsabilite manageriale|1er niveau)\b/.test(dNorm)) {
+                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Risque de gouvernance : défaillance du pilotage de premier niveau favorisant l'installation durable des écarts.`);
+            }
+        }
+
+        // Directives sur RECOMMANDATION
+        if (applyReco && out.recommandation) {
+            if (/\b(24h|48h|durcir|delai|urgence)\b/.test(dNorm)) {
+                out.recommandation = out.recommandation.replace(/\bsous (?:72 heures|7 jours|15 jours|30 jours)\b/gi, 'sous 24h à 48h (urgence absolue)');
+                if (!/24h|48h/i.test(out.recommandation)) {
+                    out.recommandation = appendOnce(out.recommandation, `Échéance impérative resserrée : exécution des mesures conservatoires sous 24h et contrôle de suivi sous 48h.`);
+                }
+            }
+            if (/\b(preuve|preuves|cloture|justificatif)\b/.test(dNorm)) {
+                out.recommandation = appendOnce(out.recommandation, `Preuves documentaires obligatoires pour lever l'alerte : ${capitalizeFirst(voice.preuveAttendue)}.`);
+            }
+            if (/\b(inspection|mission d inspection|controle approfondi)\b/.test(dNorm)) {
+                out.recommandation = appendOnce(out.recommandation, `Escalade recommandée : programmer une mission d'inspection / contrôle approfondi sur le périmètre « ${primary.processus} » afin d'écarter tout risque systémique.`);
+            }
+            if (/\b(preventif|anti-recidive|durable)\b/.test(dNorm)) {
+                out.recommandation = appendOnce(out.recommandation, `Volet préventif anti-récidive : instaurer une check-list périodique visée par la hiérarchie et organiser une sensibilisation ciblée de l'équipe.`);
+            }
+            if (/\b(pedagogique|constructif|accompagnement)\b/.test(dNorm)) {
+                out.recommandation = appendOnce(out.recommandation, `Accompagnement opérationnel : appuyer le chef de centre par un atelier de rappel pratique des procédures avec le Service Opérations Régional.`);
+            }
+        }
+
+        // Intégrer proprement une éventuelle consigne personnalisée libre qui ne correspond pas aux mots-clés standards
+        const knownTagsRx = /(plus formel|direction generale|plus concis|synthese flash|plus developpe|expertise|ton ferme|mesures conservatoires|constructif|accompagnement|puces|points cles|paragraphe fluide|sans puces|norme audit|frap|3 phases|chronologique|procedures barid|separation des taches|double signature|piste d audit|pieces justificatives|impacts financiers|responsabilite manageriale|fraude|malveillance|image|qualite client|24h|48h|preuves documentaires|inspection approfondie|anti-recidive)/;
+        const customClauses = rawDir
+            .split(/[;\n]+/)
+            .map((s) => s.trim())
+            .filter((s) => s.length >= 6 && !knownTagsRx.test(normalizeText(s)));
+
+        if (customClauses.length > 0) {
+            const customNote = customClauses.map((c) => ensureSentenceEnd(capitalizeFirst(c))).join(' ');
+            if (applyReco && out.recommandation) {
+                out.recommandation = appendOnce(out.recommandation, `Précision complémentaire demandée : ${customNote}`);
+            } else if (applyAlerte && out.description) {
+                out.description = appendOnce(out.description, `Précision complémentaire : ${customNote}`);
+            } else if (applyRisque && out.risqueIdentifie) {
+                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Point d'attention spécifique : ${customNote}`);
+            }
+        }
+
+        return out;
+    }
+
     function redigerFicheLocaleDepuisBrouillon(brouillonText, options) {
         const opts = options || {};
-        const level = resolveWritingLevel(opts.niveauRedaction);
-        const styleIdx = resolveStyleIndex(opts.styleExpression);
+        const directivesText = String(opts.directives || '').trim();
+        const over = inferDirectiveOverrides(directivesText, opts.niveauRedaction, opts.styleExpression);
+        const level = opts.skipStyleOverride ? resolveWritingLevel(opts.niveauRedaction) : over.level;
+        const styleIdx = resolveStyleIndex(opts.skipStyleOverride ? opts.styleExpression : over.styleOpt);
         const bullets = parseBrouillonBullets(brouillonText);
         const fullText = bullets.join('\n');
         const norm = normalizeText(fullText);
@@ -1889,8 +2039,6 @@
             niveauRisque: qualif.niveauRisque
         }, { niveauRedaction: level, styleExpression: styleIdx });
 
-        // Conserver tous les constats factuels (y compris mention d'un PV établi lors du contrôle),
-        // tout en NE remplissant JAMAIS le champ « avisResponsable » (strictement réservé au Chef de centre).
         const faitBullets = [];
         let contexteMission = '';
         bullets.forEach((b, idx) => {
@@ -1917,21 +2065,12 @@
                 ? 'contrôle de suivi (2e contrôle)'
                 : 'contrôle permanent';
 
-        const ctx = {
-            norm,
-            maxMontant,
-            montantFormate,
-            montantDetaille,
-            centreLabel,
-            dateFr,
-            typeControle,
-            rawClean: bullets.join(' ; ')
-        };
+        const ctx = { norm, maxMontant, montantFormate, montantDetaille, centreLabel, dateFr, typeControle, rawClean: bullets.join(' ; ') };
 
         const objet = pickVariant(primary.objets(ctx), styleIdx);
         const description = buildStructuredDescription(primary, ctx, faitBullets, contexteMission, level, styleIdx);
 
-        return {
+        let result = {
             dateAlerte,
             regionConcernee: loc.regionConcernee,
             centreConcerne: loc.centreConcerne,
@@ -1942,31 +2081,38 @@
             niveauRisque: qualif.niveauRisque,
             risqueIdentifie: qualif.risqueIdentifie,
             recommandation: recoObj.recommandation,
-            // RÈGLE STRICTE : L'avis du responsable (chef de centre) n'est JAMAIS saisi par l'IA
-            avisResponsable: '',
-            _meta: {
-                moteur: 'MOTEUR_EXPERT_BARID',
-                moteurLabel: 'Moteur Expert Barid Al-Maghrib (Intégré)',
-                processus: primary.processus,
-                domaine: primary.label,
-                scoreRisque: qualif.score,
-                delaiSuivi: recoObj.delaiSuivi,
-                niveauRedaction: level,
-                styleIndex: styleIdx,
-                confianceCentre: loc.confianceCentre,
-                montantDetecte: maxMontant,
-                nbTirets: bullets.length
-            }
+            avisResponsable: ''
         };
+
+        if (directivesText) {
+            result = appliquerDirectivesSurChamps(result, directivesText, primary, 'TOUT');
+            result.avisResponsable = '';
+        }
+
+        const styleKeys = ['FACTUEL', 'INSTITUTIONNEL', 'ANALYTIQUE', 'CHRONOLOGIQUE', 'STRUCTURE_POINTS', 'AUDIT_FRAP'];
+        const styleKey = styleKeys[styleIdx] || 'FACTUEL';
+        result._meta = {
+            moteur: 'MOTEUR_EXPERT_BARID',
+            moteurLabel: 'Moteur Expert Barid Al-Maghrib (Intégré)',
+            processus: primary.processus,
+            domaine: primary.label,
+            scoreRisque: qualif.score,
+            delaiSuivi: recoObj.delaiSuivi,
+            niveauRedaction: level,
+            styleIndex: styleIdx,
+            styleLabel: (EXPRESSION_STYLES[styleKey] && EXPRESSION_STYLES[styleKey].label) || styleKey,
+            directivesAppliquees: directivesText,
+            confianceCentre: loc.confianceCentre,
+            montantDetecte: maxMontant,
+            nbTirets: bullets.length
+        };
+        return result;
     }
 
     // Amélioration IA d'une fiche déjà saisie manuellement par l'utilisateur (sans toucher à avisResponsable)
     async function ameliorerSaisieManuelle(ficheActuelle, options) {
         const f = ficheActuelle || {};
         const opts = options || {};
-        const level = resolveWritingLevel(opts.niveauRedaction);
-        const styleIdx = resolveStyleIndex(opts.styleExpression);
-
         const rawSeed = [
             f.centreConcerne ? `${f.centreConcerne}, contrôle le ${formatDateFR(f.dateAlerte) || formatDateFR(todayISO())}` : '',
             f.objet || '',
@@ -1974,20 +2120,120 @@
         ].filter(Boolean).join('\n- ');
 
         const improved = await genererFicheDepuisBrouillon(rawSeed, Object.assign({}, opts, {
-            niveauRedaction: level,
-            styleExpression: styleIdx,
             controleur: f.controleur || opts.controleur || '',
             regionUtilisateur: f.regionConcernee || opts.regionUtilisateur || ''
         }));
 
-        // Conserver les métadonnées déjà choisies manuellement par l'utilisateur
         improved.dateAlerte = f.dateAlerte || improved.dateAlerte;
         improved.regionConcernee = f.regionConcernee || improved.regionConcernee;
         improved.centreConcerne = f.centreConcerne || improved.centreConcerne;
         improved.controleur = f.controleur || improved.controleur;
         improved.etatAlerte = f.etatAlerte || improved.etatAlerte;
-        improved.avisResponsable = ''; // Ne jamais toucher à l'avis du chef de centre
+        improved.avisResponsable = '';
         return improved;
+    }
+
+    // REFORMULATION ITÉRATIVE CIBLÉE (ALERTE | RISQUE | RECOMMANDATION | TOUT) JUSQU'À SATISFACTION
+    async function reformulerChampOuFiche(ficheActuelle, options) {
+        const f = ficheActuelle || {};
+        const opts = options || {};
+        const cible = ['ALERTE', 'RISQUE', 'RECOMMANDATION', 'TOUT'].includes(opts.cible) ? opts.cible : 'TOUT';
+        const directivesText = String(opts.directives || '').trim();
+        const iteration = Math.max(1, Number(opts.iteration || 1));
+
+        // Base de faits : privilégier le brouillon source s'il existe, sinon la fiche saisie
+        const sourceSeed = String(opts.brouillon || '').trim() || [
+            f.centreConcerne ? `${f.centreConcerne}, contrôle le ${formatDateFR(f.dateAlerte) || formatDateFR(todayISO())}` : '',
+            f.objet || '',
+            f.description || ''
+        ].filter(Boolean).join('\n- ');
+
+        // Progression qualitative : à chaque itération sans style verrouillé, faire tourner les 6 styles
+        // et éviter de reproduire le texte déjà présent dans le champ cible
+        const over = inferDirectiveOverrides(directivesText, opts.niveauRedaction, opts.styleExpression);
+        let level = over.level;
+        if (iteration >= 2 && !/\b(concis|court|flash|synthetique)\b/.test(over.dNorm) && level === 'SYNTHETIQUE') {
+            level = 'STANDARD';
+        } else if (iteration >= 3 && !/\b(concis|court|flash|synthetique)\b/.test(over.dNorm) && level === 'STANDARD') {
+            level = 'APPROFONDI';
+        }
+
+        const primary = detectDomains(`${sourceSeed} ${f.objet || ''} ${f.description || ''}`)[0].domain;
+        let styleIdx = resolveStyleIndex(over.styleOpt);
+        const currentTargetText = cible === 'ALERTE' ? (f.description || '')
+            : cible === 'RISQUE' ? (f.risqueIdentifie || '')
+                : cible === 'RECOMMANDATION' ? (f.recommandation || '')
+                    : `${f.description || ''}|${f.risqueIdentifie || ''}|${f.recommandation || ''}`;
+
+        // Générer une version locale garantie différente du texte précédent
+        let candidate = null;
+        for (let attempt = 0; attempt < 6; attempt++) {
+            const tryStyle = (styleIdx + attempt) % 6;
+            const gen = redigerFicheLocaleDepuisBrouillon(sourceSeed, {
+                niveauRedaction: level,
+                styleExpression: tryStyle,
+                directives: directivesText,
+                skipStyleOverride: attempt > 0,
+                controleur: f.controleur || '',
+                regionUtilisateur: f.regionConcernee || ''
+            });
+            const candidateText = cible === 'ALERTE' ? gen.description
+                : cible === 'RISQUE' ? gen.risqueIdentifie
+                    : cible === 'RECOMMANDATION' ? gen.recommandation
+                        : `${gen.description}|${gen.risqueIdentifie}|${gen.recommandation}`;
+            candidate = gen;
+            if (normalizeText(candidateText) !== normalizeText(currentTargetText)) {
+                styleIdx = tryStyle;
+                break;
+            }
+        }
+
+        // Si Mode Hybride Cloud actif, demander une reformulation générative guidée par les directives exactes
+        if (isCloudModeReady() && !opts.forceLocal) {
+            try {
+                const sys = [
+                    'Tu es Agent Contrôleur IA (AC), expert Contrôle Permanent à Barid Al-Maghrib.',
+                    `Tâche : reformuler et améliorer de manière nettement plus professionnelle le périmètre « ${cible} » (itération n°${iteration}).`,
+                    `Niveau demandé : ${level}. Style : ${candidate._meta.styleLabel}.`,
+                    directivesText ? `Consignes d'amélioration prioritaires de l'utilisateur : ${directivesText}.` : 'Améliore la précision métier, la clarté et la force institutionnelle.',
+                    'Ne génère JAMAIS avisResponsable. Réponds UNIQUEMENT en JSON valide avec les clés pertinentes parmi : objet, description, niveauRisque, risqueIdentifie, recommandation.'
+                ].join(' ');
+                const usr = [
+                    `Processus : ${primary.processus}. Centre : ${f.centreConcerne || candidate.centreConcerne}.`,
+                    `Textes actuels — Objet: ${f.objet || ''} | Alerte: ${f.description || ''} | Risque: ${f.risqueIdentifie || ''} | Recommandation: ${f.recommandation || ''}`,
+                    sourceSeed ? `Faits source : ${sourceSeed}` : ''
+                ].join('\n');
+                const cloudRes = await callCloudLLM(sys, usr);
+                const parsed = JSON.parse(String(cloudRes.text || '').replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
+                if (parsed.objet) candidate.objet = String(parsed.objet).trim();
+                if (parsed.description) candidate.description = String(parsed.description).trim();
+                if (parsed.risqueIdentifie) candidate.risqueIdentifie = String(parsed.risqueIdentifie).trim();
+                if (parsed.recommandation) candidate.recommandation = String(parsed.recommandation).trim();
+                candidate._meta.moteur = `HYBRIDE_${cloudRes.provider}`;
+                candidate._meta.moteurLabel = `Mode Hybride Cloud (${cloudRes.provider} · ${cloudRes.model}) — Reformulation #${iteration}`;
+            } catch (err) {
+                candidate._meta.fallbackReason = err && err.message ? err.message : 'Bascule Moteur Expert';
+            }
+        }
+
+        // Construire le patch strictement limité à la cible demandée (et JAMAIS avisResponsable)
+        const patch = {};
+        if (cible === 'ALERTE') {
+            patch.description = candidate.description;
+        } else if (cible === 'RISQUE') {
+            patch.niveauRisque = candidate.niveauRisque;
+            patch.risqueIdentifie = candidate.risqueIdentifie;
+        } else if (cible === 'RECOMMANDATION') {
+            patch.recommandation = candidate.recommandation;
+        } else {
+            patch.objet = candidate.objet;
+            patch.description = candidate.description;
+            patch.niveauRisque = candidate.niveauRisque;
+            patch.risqueIdentifie = candidate.risqueIdentifie;
+            patch.recommandation = candidate.recommandation;
+        }
+        patch._meta = Object.assign({}, candidate._meta, { cible, iteration });
+        return patch;
     }
 
     // =========================================================================
@@ -2010,7 +2256,7 @@
                     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
                     body: JSON.stringify({
                         model,
-                        temperature: Number(cfg.temperature ?? 0.25),
+                        temperature: Number(cfg.temperature ?? 0.3),
                         response_format: { type: 'json_object' },
                         messages: [
                             { role: 'system', content: promptSystem },
@@ -2035,7 +2281,7 @@
                     systemInstruction: { parts: [{ text: promptSystem }] },
                     contents: [{ role: 'user', parts: [{ text: promptUser }] }],
                     generationConfig: {
-                        temperature: Number(cfg.temperature ?? 0.25),
+                        temperature: Number(cfg.temperature ?? 0.3),
                         responseMimeType: 'application/json'
                     }
                 }),
@@ -2062,6 +2308,7 @@
         }
 
         const level = baseExpert._meta.niveauRedaction;
+        const directivesText = String(opts.directives || '').trim();
         const levelDirective = level === 'SYNTHETIQUE'
             ? 'Niveau SYNTHÉTIQUE (concis, 1 à 2 phrases directes par champ).'
             : level === 'APPROFONDI'
@@ -2072,11 +2319,13 @@
             const systemPrompt = [
                 'Tu es Agent Contrôleur IA (AC), expert Contrôle Permanent à Barid Al-Maghrib (Direction Contrôle Générale).',
                 levelDirective,
-                'Varie le style rédactionnel institutionnel selon le processus (Finance, Transport, Traitement/Amana, Sécurité, Guichet, Valeurs, SI, Gouvernance).',
+                `Style & format demandés : ${baseExpert._meta.styleLabel}.`,
+                directivesText ? `Consignes d'amélioration spécifiques de l'utilisateur à appliquer impérativement : ${directivesText}.` : '',
+                'Varie le style rédactionnel selon le processus (Finance, Transport, Traitement/Amana, Sécurité, Guichet, Valeurs, SI, Gouvernance).',
                 'RÈGLE ABSOLUE : ne génère JAMAIS le champ avisResponsable (strictement réservé à la saisie du chef de centre).',
                 'Produis UNIQUEMENT un objet JSON valide avec les clés :',
                 'objet, description, niveauRisque (FAIBLE|MOYEN|ELEVE|CRITIQUE), risqueIdentifie, recommandation (SMART avec délai précis), etatAlerte (NON_CLOTUREE|EN_COURS|CLOTUREE).'
-            ].join(' ');
+            ].filter(Boolean).join(' ');
 
             const userPrompt = [
                 `Processus identifié : ${baseExpert._meta.processus}. Date : ${baseExpert.dateAlerte}. Région : ${baseExpert.regionConcernee || 'Non précisée'}. Centre : ${baseExpert.centreConcerne || 'Non précisé'}.`,
@@ -2098,7 +2347,6 @@
                 risqueIdentifie: parsed.risqueIdentifie ? String(parsed.risqueIdentifie).trim() : baseExpert.risqueIdentifie,
                 recommandation: parsed.recommandation ? String(parsed.recommandation).trim() : baseExpert.recommandation,
                 etatAlerte: validEtats.has(parsed.etatAlerte) ? parsed.etatAlerte : baseExpert.etatAlerte,
-                // Toujours vide côté IA (réservé au chef de centre)
                 avisResponsable: '',
                 _meta: Object.assign({}, baseExpert._meta, {
                     moteur: `HYBRIDE_${cloudRes.provider}`,
@@ -2641,6 +2889,7 @@
         PROFILES,
         WRITING_LEVELS,
         EXPRESSION_STYLES,
+        DIRECTIVES_AMELIORATION_CATALOG,
         EXEMPLES_PROCESSUS,
         CENTRES_PAR_REGION,
         REGION_LABELS,
@@ -2657,6 +2906,7 @@
         genererFicheDepuisBrouillon,
         redigerFicheLocaleDepuisBrouillon,
         ameliorerSaisieManuelle,
+        reformulerChampOuFiche,
         qualifierRisque,
         genererRecommandationSMART,
         controlerQualiteFiche,

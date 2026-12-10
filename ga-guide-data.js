@@ -1,5 +1,6 @@
 /**
- * Gestion Des Alertes (GA) V1 — Données structurées du Guide d'utilisation interactif
+ * Gestion Des Alertes (GA) V2 — Données structurées du Guide d'utilisation interactif
+ * Avec module universel « Agent Contrôleur IA (AC) » & Centre de Rapports (Word / PDF / PPTX)
  * Direction Contrôle Générale — Division Contrôle Permanent — Barid Al-Maghrib
  * Mode consultation seule : zéro modification de la base de données.
  */
@@ -7,17 +8,17 @@
     'use strict';
 
     window.GAGuideData = {
-        version: 'Guide GA V1.2 — Illustré & Annoté',
+        version: 'Guide GA V2.0 — Officiel avec Agent Contrôleur IA (AC)',
         dateMaj: '2026',
 
         captureLogin: {
             src: 'guide-assets/01_login.png',
-            titre: 'Portail de connexion sécurisé GA V1 (login.html)',
-            legende: 'Connexion sécurisée Firebase Authentication : suivez les repères numérotés 1 → 2 → 3 ci-dessous.',
+            titre: 'Portail de connexion sécurisé GA V2 (login.html)',
+            legende: 'Connexion sécurisée Firebase Authentication (mêmes 41 comptes nominatifs que GA V1, session isolée GA V2) : suivez les repères numérotés 1 → 2 → 3 ci-dessous.',
             annotations: [
                 { num: 1, label: 'Nom d\'utilisateur', detail: 'Saisissez votre nom d\'utilisateur personnel (« Saisissez votre nom d\'utilisateur », sans exemples affichés).' },
                 { num: 2, label: 'Mot de passe', detail: 'Saisissez votre mot de passe confidentiel (le bouton « Voir » permet de vérifier la saisie).' },
-                { num: 3, label: 'Se connecter', detail: 'Valide votre session sécurisée Firebase et ouvre automatiquement la Feuille 1 (Fiche des alertes).' }
+                { num: 3, label: 'Se connecter', detail: 'Valide votre session sécurisée Firebase et ouvre automatiquement la Feuille 1 (Fiche des alertes + Agent Contrôleur IA).' }
             ]
         },
 
@@ -26,31 +27,31 @@
                 id: 'ALL',
                 label: 'Tous les profils',
                 short: 'Tous',
-                summary: 'Affiche l\'intégralité du guide illustré & annoté GA V1 (flèches numérotées + captures Admin + exemples Mode démo, Espace Siège, Espace Régions et Administration).'
+                summary: 'Affiche l\'intégralité du guide officiel GA V2 (socle illustré & annoté + module Agent Contrôleur IA (AC), Studio Rapports Word/PDF/PPTX, exports directs Excel/Word/PDF, Espace Siège, Régions et Administration).'
             },
             {
                 id: 'CONTROLEUR',
                 label: 'Contrôleur régional',
                 short: 'Contrôleur régional',
-                summary: '34 comptes répartis sur 10 Directions Régionales (135 centres). Saisie, partage (Siège + région), archivage BDD, consultation des alertes reçues et analyses Centre & Région.'
+                summary: '34 comptes répartis sur 10 Directions Régionales (135 centres). Saisie manuelle ou assistée par Agent Contrôleur IA (AC), partage (Siège + région), archivage BDD V2, synthèses décisionnelles, Studio Rapports et analyses Centre & Région.'
             },
             {
                 id: 'CHEF_SERVICE',
                 label: 'Chef de service (Siège)',
                 short: 'Chef de service',
-                summary: '5 comptes Siège (chef service-001 à chef service-005). Visibilité nationale, publication au réseau national (hors créateur & région d\'origine), analyses Centre, Région et National, archivage Année/Mois.'
+                summary: '5 comptes Siège (chef service-001 à chef service-005). Visibilité nationale, Agent Contrôleur IA (AC), publication au réseau national, analyses Centre/Région/National, Studio Présentations Comité N vs N-1 et archivage Année/Mois V2.'
             },
             {
                 id: 'DIRECTEUR',
                 label: 'Directeur (Siège)',
                 short: 'Directeur',
-                summary: '1 compte Siège (directeur-001). Supervision globale, publication au réseau national, suivi décisionnel multi-niveaux (Centre / Région / National) et exports consolidés.'
+                summary: '1 compte Siège (directeur-001). Supervision globale, publication au réseau national, synthèses multi-niveaux enrichies par IA Générative, Studio Rapports & Présentations PPTX N vs N-1 et exports directs Excel/Word/PDF.'
             },
             {
                 id: 'ADMIN',
                 label: 'Administrateur (Siège)',
                 short: 'Administrateur',
-                summary: '1 compte Siège (admin-siege). Tous les privilèges Siège + accès exclusif à la Feuille 4 (Gestion des accès : licences, sauvegardes Cloud, provisionnement comptes et mots de passe) et gestion globale de l\'archivage.'
+                summary: '1 compte Siège (admin-siege). Tous les privilèges Siège + accès exclusif à la Feuille 4 (5 onglets : Licences, Sauvegardes Cloud V2, Provisionnement, Mots de passe et Onglet 5 — Configuration Moteur IA Hybride Gemini / OpenAI / Groq).'
             }
         ],
 
@@ -59,26 +60,31 @@
         // =====================================================================
         presentation: {
             introductionStrategique: {
-                titre: "Introduction — Pourquoi Gestion Des Alertes (GA) V1 transforme le contrôle permanent à Barid Al-Maghrib",
-                accroche: "Passer d'une gestion informelle, dispersée et manuelle à un dispositif institutionnel unifié, sécurisé, traçable et piloté en temps réel au service des Directions Régionales et du Siège.",
+                titre: "Introduction — Pourquoi Gestion Des Alertes (GA) V2 avec Agent Contrôleur IA (AC) transforme le contrôle permanent à Barid Al-Maghrib",
+                accroche: "Allier la rigueur institutionnelle du socle GA V1 (conservé 100 % intact) à la puissance du module universel « Agent Contrôleur IA (AC) » et du Centre de Rapports & Présentations Word / PDF / PowerPoint modifiable.",
                 paragraphes: [
-                    "Avant la mise en place de Gestion Des Alertes (GA) V1, la remontée et le suivi des alertes de contrôle permanent reposaient essentiellement sur des circuits non unifiés (e-mails, messageries, fichiers tableurs individuels, appels téléphoniques ou supports papier). Cette absence d'organisation centralisée exposait les équipes à des délais de transmission, des informations incomplètes ou hétérogènes, des risques de perte de données, des envois en doublon, une faible visibilité sur l'état de clôture des anomalies et un travail manuel considérable de consolidation tant au niveau régional qu'au Siège.",
-                    "Conçue spécifiquement pour répondre aux exigences opérationnelles de la Division Contrôle Permanent (Direction Contrôle Générale — Barid Al-Maghrib), l'application Gestion Des Alertes (GA) V1 marque une véritable avancée organisationnelle et digitale. Elle instaure un cadre de travail unique, structuré et moderne reliant en temps réel les 10 Directions Régionales (140 centres du réseau) et le Siège : chaque anomalie détectée est désormais formalisée selon un référentiel commun de 11 informations, partagée instantanément, publiée intelligemment au réseau sans aucun doublon, centralisée dans une base Cloud sécurisée haute capacité et analysée en un clic sur 3 niveaux (Centre, Région et National).",
-                    "Cette nouvelle organisation crée une valeur ajoutée immédiate et mesurable pour tous les acteurs. Au niveau des Directions Régionales, les contrôleurs gagnent un temps précieux, sécurisent leurs constats grâce à des droits d'édition protégés, suivent facilement l'avancement de leurs centres et disposent d'indicateurs locaux clairs. Au niveau du Siège (Direction et Chefs de service), GA V1 garantit une gouvernance globale en temps réel, une traçabilité nominative irréprochable de chaque action, un archivage pérenne classé par Année/Mois et des synthèses décisionnelles prêtes à l'emploi (Excel, Word, PDF) permettant d'anticiper les risques majeurs et de protéger durablement l'ensemble du réseau."
+                    "Gestion Des Alertes (GA) V2 conserve l'intégralité du dispositif éprouvé de GA V1 — 5 feuilles, 41 comptes nominatifs Firebase, 10 Directions Régionales (140 centres), workflow sécurisé Partager → Archiver, publication nationale sans doublon et archivage haute capacité Année/Mois — tout en fonctionnant dans un espace strictement isolé (collections Firestore dédiées ga_v2_*, dépôt d'archives privé dédié FCI-APP/Gestion-des-alertes-V2-archives et base locale IndexedDB GA_V2_HighCapacity_DB) garantissant zéro impact sur GA V1 en production.",
+                    "La grande innovation de GA V2 est l'intégration du module universel Plug & Play « Agent Contrôleur IA (AC) » (conçu par AIT BABA ISMAIL, Contrôleur Permanent — Région Marrakech). À partir d'un simple brouillon en tirets (sans limite de lignes) ou d'une dictée vocale, AC structure automatiquement les 11 champs de la fiche selon 9 processus métiers Barid Al-Maghrib, 3 niveaux rédactionnels et 6 styles d'expression, qualifie le risque, formule une recommandation SMART, contrôle la qualité, détecte les doublons et récurrences multi-années sur toute la BDD et dialogue en direct avec le contrôleur via le menu « 🔄 Reformuler ▾ » et « 💬 Proposer votre amélioration ».",
+                    "Pour le pilotage managérial et les Comités de Direction, GA V2 introduit des Synthèses Décisionnelles Multi-Niveaux en temps réel sur les Feuilles 2 et 3, un Centre de Rapports & Présentations à la demande (7 périodicités, 7 modèles professionnels, 3 formes, Agenda Date début/fin, comparatifs automatiques N vs N-1, import de trames Direction et Visa de validation humaine obligatoire), ainsi que les 3 boutons de téléchargement direct « Exporter Excel », « Exporter Word » et « Exporter PDF » (moteur PDF 1.4 natif 100 % hors-ligne) sur l'ensemble des 5 feuilles."
                 ],
                 highlights: [
-                    { valeur: 'Temps réel', libelle: 'Remontée immédiate Région → Siège dès le partage, sans délai ni perte d\'information' },
-                    { valeur: '100 % Traçable', libelle: 'Historique nominatif horodaté de chaque action (Archivage, Modification, Suivi, Publication, Suppression)' },
-                    { valeur: '3 Niveaux', libelle: 'Pilotage instantané Centre, Région et National couvrant les 10 Directions Régionales (140 centres)' },
-                    { valeur: 'Haute capacité', libelle: 'Base Cloud Firestore + stockage local IndexedDB + archivage pérenne organisé par Année / Mois' }
+                    { valeur: 'Agent IA (AC)', libelle: 'Mode Hybride : Moteur Expert Barid gratuit (0 clé API) + IA Générative Cloud (Gemini 3.5 / OpenAI / Groq)' },
+                    { valeur: '100 % Isolé V2', libelle: 'Collections Firestore ga_v2_* + archives dédiées V2 · GA V1 en production 100 % intacte' },
+                    { valeur: 'Studio Rapports', libelle: 'Word (.doc), PDF (.pdf) natif et PowerPoint modifiable (.pptx) avec comparatifs N vs N-1 & Visa obligatoire' },
+                    { valeur: '3 Exports / Feuille', libelle: 'Exporter Excel, Exporter Word et Exporter PDF direct (sans fenêtre d\'impression) sur les 5 feuilles' }
                 ],
-                conclusion: "En résumé, Gestion Des Alertes (GA) V1 ne se limite pas à digitaliser une fiche : elle dote la Division Contrôle Permanent d'une véritable colonne vertébrale opérationnelle et décisionnelle qui renforce la réactivité des régions, éclaire le pilotage du Siège et élève durablement le niveau de maîtrise des risques au sein de Barid Al-Maghrib."
+                conclusion: "En résumé, Gestion Des Alertes (GA) V2 dote la Division Contrôle Permanent d'un véritable copilote IA souverain, modulaire et contrôlé par l'humain : le contrôleur reste toujours seul décideur (saisie manuelle ou assistée, validation obligatoire avant export, avis du chef de centre strictement préservé), tout en divisant par cinq le temps de rédaction et de reporting."
             },
             comparatifAvantApres: [
                 {
-                    axe: 'Formalisation & qualité des alertes',
-                    avant: 'Saisies hétérogènes par e-mail, fichiers Excel ou comptes rendus libres, avec risques d\'oublis de champs essentiels.',
-                    apres: 'Fiche unique normalisée à 11 informations (dont champs obligatoires contrôlés), niveaux de risque harmonisés et synthèse bleue automatique.'
+                    axe: 'Rédaction des fiches d\'alertes (11 champs)',
+                    avant: 'Rédaction intégralement manuelle de chaque champ (Objet, Alerte, Risque, Recommandation), risque d\'hétérogénéité stylistique ou d\'oublis.',
+                    apres: 'Saisie manuelle libre OU génération complète depuis un brouillon en tirets / dictée vocale par Agent Contrôleur IA (AC) avec 9 processus, 3 niveaux rédactionnels, 6 styles et dialogue interactif d\'amélioration.'
+                },
+                {
+                    axe: 'Détection des doublons & récurrences',
+                    avant: 'Vérification visuelle longue dans les tableaux pour repérer une anomalie déjà signalée des mois ou années auparavant.',
+                    apres: 'Analyse automatique multi-années sur l\'intégralité de la BDD : alerte doublon (% de similarité) et détection des foyers récurrents conseillant une mission d\'inspection / contrôle approfondi.'
                 },
                 {
                     axe: 'Partage Région ↔ Siège & diffusion réseau',
@@ -86,76 +92,71 @@
                     apres: 'Partage instantané vers le Siège et la région d\'origine dès le clic sur « Partager », suivi d\'une publication nationale ciblée par le Siège uniquement vers les régions non encore destinataires.'
                 },
                 {
-                    axe: 'Centralisation & pérennité des archives',
+                    axe: 'Centralisation & pérennité des archives V2',
                     avant: 'Fichiers dispersés sur les postes individuels, vulnérables aux suppressions accidentelles ou aux changements de poste.',
-                    apres: 'Base Cloud Firestore synchronisée en direct + stockage haute capacité IndexedDB + archivage structuré par Année / Mois (archives/AAAA/MM/) avec restauration sélective.'
+                    apres: 'Collections Firestore dédiées ga_v2_* + IndexedDB GA_V2_HighCapacity_DB + dépôt privé dédié FCI-APP/Gestion-des-alertes-V2-archives (archives/AAAA/MM/, auto-partitionnement > 12 Mo).'
                 },
                 {
                     axe: 'Traçabilité & gouvernance des droits',
                     avant: 'Impossible de savoir rapidement qui a modifié, suivi ou supprimé une alerte et à quelle date ; aucune séparation des droits d\'édition.',
-                    apres: 'Traçabilité nominative horodatée visible dans la BDD et l\'Historique ; édition réservée au Siège, au créateur et à sa région, lecture seule sécurisée pour les autres destinataires.'
-                },
-                {
-                    axe: 'Suivi (2e contrôle) & maîtrise des clôtures',
-                    avant: 'Relances manuelles chronophages et visibilité limitée sur les anomalies critiques ou non clôturées.',
-                    apres: 'Bouton « Suivi » dédié, compteurs temps réel (Clôturées, En cours, Non clôturées, Suivi), codes couleurs immédiats et identification prioritaire des risques majeurs.'
+                    apres: 'Traçabilité nominative horodatée visible dans la BDD et l\'Historique ; édition réservée au Siège, au créateur et à sa région ; avis du chef de centre strictement protégé et jamais altéré par l\'IA.'
                 },
                 {
                     axe: 'Analyse & pilotage (Centre / Région / National)',
                     avant: 'Consolidation manuelle fastidieuse sur plusieurs fichiers Excel, retards dans la vision globale et comparaisons difficiles.',
-                    apres: 'Tableaux de bord temps réel accessibles à tout moment sur 3 niveaux permanents (Centre, Région, National) : couverture des centres, benchmarks, 4 graphiques, matrice État × Risque et lecture analytique automatique.'
+                    apres: 'Tableaux de bord 3 niveaux synchronisés avec les Synthèses Décisionnelles Multi-Niveaux AC (comparatifs N vs N-1, récurrences multi-années, enrichissement IA Générative et téléchargement direct Word / PDF).'
                 },
                 {
-                    axe: 'Restitution & reporting décisionnel',
-                    avant: 'Mise en forme répétitive des tableaux, notes de synthèse et rapports pour la hiérarchie.',
-                    apres: 'Exports professionnels en un clic (Excel, Word .doc et Imprimer / PDF) directement exploitables en comité de direction et en réunions régionales.'
+                    axe: 'Restitution & Centre de Rapports / Présentations',
+                    avant: 'Mise en forme répétitive des rapports périodiques et présentations PowerPoint pour les Comités de Direction.',
+                    apres: 'Studio Rapports & Présentations (7 périodicités, 7 modèles, 3 formes, Agenda Date début/fin, trames Direction, prévisualisation + Visa obligatoire) + boutons directs Exporter Excel / Word / PDF sur les 5 feuilles.'
                 },
                 {
-                    axe: 'Sécurité, administration & prise en main',
-                    avant: 'Absence de contrôle centralisé des comptes et apprentissage informel dépendant de la disponibilité des collègues.',
-                    apres: 'Authentification sécurisée Firebase, gestion centralisée des comptes/licences/mots de passe par l\'Administrateur, Mode démo intégré (6 scénarios) et Guide interactif illustré & annoté.'
+                    axe: 'Sécurité, administration IA & prise en main',
+                    avant: 'Absence de pilotage centralisé des paramètres IA et d\'accompagnement interactif.',
+                    apres: 'Feuille 4 enrichie d\'un 5e onglet « Agent Contrôleur IA (AC) » (bascule Moteur Expert local / IA Cloud Gemini 3.5 · OpenAI · Groq + partage aux 40 collaborateurs) et Guide V2 complet exportable.'
                 }
             ],
-            intro: "L'application Gestion Des Alertes (GA) V1 est l'outil institutionnel de la Division Contrôle Permanent (Direction Contrôle Générale — Barid Al-Maghrib) dédié à la détection, au partage en temps réel, à la publication ciblée au réseau, à la centralisation haute capacité (Cloud Firestore + IndexedDB + GitHub Année/Mois) et au pilotage analytique des alertes de contrôle permanent.",
+            intro: "L'application Gestion Des Alertes (GA) V2 est la plateforme intelligente de la Division Contrôle Permanent (Direction Contrôle Générale — Barid Al-Maghrib) réunissant le socle collaboratif Cloud/Archives V2 et le module universel « Agent Contrôleur IA (AC) » (rédaction assistée, contrôle qualité, doublons multi-années, synthèses N vs N-1 et Studio Rapports Word / PDF / PowerPoint).",
             perimetre: [
                 {
-                    titre: '1. Fiche des alertes (Saisie, Partage & Publication)',
+                    titre: '1. Fiche des alertes & Agent Contrôleur IA (AC)',
                     badge: 'Feuille 1',
-                    description: 'Saisie structurée d\'une alerte avec workflow sécurisé en 2 étapes (1. Partager → 2. Archiver), Mode démo (6 scénarios réalistes), espace « Afficher les alertes » avec bouton « Consulter la fiche », espace « Publier » réservé au Siège et espace de modification/suivi/suppression à droits maîtrisés.'
+                    description: 'Saisie manuelle ou assistée par Agent Contrôleur IA (brouillon sans limite + dictée vocale → 11 champs, menu Reformuler à 5 options, dialogue « Proposer votre amélioration », qualification risque, recommandation SMART, contrôle qualité, doublons multi-années, Coach Q&R) + workflow Partager → Archiver + exports Excel / Word / PDF.'
                 },
                 {
-                    titre: '2. BDD des alertes & Archives Année/Mois',
+                    titre: '2. BDD des alertes, Synthèse IA & Archives V2',
                     badge: 'Feuille 2',
-                    description: 'Base centralisée Cloud Firestore synchronisée en direct (12 colonnes dont l\'Historique des actions avec nom d\'utilisateur), stockage local haute capacité (IndexedDB + localStorage) et archivage automatique GitHub privé séparé par Année / Mois (archives/AAAA/MM/) avec auto-partitionnement (> 12 Mo).'
+                    description: 'Base Cloud isolée ga_v2_* (12 colonnes + Historique), panneau Synthèse Décisionnelle AC synchronisé avec vos filtres (téléchargement direct Word/PDF + Studio Rapports), archivage Année/Mois sur FCI-APP/Gestion-des-alertes-V2-archives et exports directs Excel / Word / PDF.'
                 },
                 {
-                    titre: '3. Analyse et pilotage (Centre / Région / National)',
+                    titre: '3. Analyse, Pilotage 3 Niveaux & Studio Comité',
                     badge: 'Feuille 3',
-                    description: 'Pilotage décisionnel accessible à tout moment via 3 sous-onglets permanents dans la barre latérale (Analyse par centre, Analyse par région, Analyse nationale Siège), synthèse bleue automatique, benchmarks comparatifs, couverture des 140 centres, 4 graphiques Chart.js, matrice État × Risque et exports Excel/Word.'
+                    description: '3 sous-onglets permanents (Centre, Région, National Siège), panneau Synthèse Multi-Niveaux & Studio Présentations Comité PPTX (comparatifs N vs N-1, récurrences multi-années, enrichissement IA Générative), 4 graphiques Chart.js, matrice État × Risque et exports directs Excel / Word / PDF.'
                 },
                 {
-                    titre: '4. Gestion des accès & Administration (Admin)',
+                    titre: '4. Gestion des accès & Configuration IA Hybride (Admin)',
                     badge: 'Feuille 4',
-                    description: 'Espace privé réservé à l\'Administrateur regroupant 4 onglets : activation/suspension des licences, sauvegardes & restauration Cloud/JSON + masques + audit, provisionnement sécurisé Firebase Auth et gestion exclusive des mots de passe.'
+                    description: 'Espace privé Administrateur à 5 onglets : Licences (40 comptes), Sauvegardes & Restauration Cloud V2, Provisionnement Firebase Auth, Mots de passe et Onglet 5 « Agent Contrôleur IA (AC) » (Moteur Expert local vs IA Cloud Gemini / OpenAI / Groq + partage collaborateurs) + exports Excel / Word / PDF.'
                 }
             ],
             avantages: {
                 siege: {
                     titre: 'Valeur ajoutée — Espace Siège (Admin, Directeur, 5 Chefs de service)',
                     points: [
-                        { cle: 'Diffusion nationale intelligente sans doublons', texte: 'Le bouton « Publier » du Siège est alimenté par toutes les alertes partagées et cible uniquement les autres régions n\'ayant pas encore reçu l\'alerte (sans doublonner le contrôleur créateur ni sa région d\'origine).' },
-                        { cle: 'Traçabilité nominative intégrale', texte: 'Chaque action (Archivage, Modification, Suivi, Suppression, Partage, Publication) est enregistrée avec le nom d\'utilisateur et l\'horodatage dans la 12e colonne de la BDD et dans la fenêtre Historique.' },
-                        { cle: 'Pilotage consolidé sur 3 niveaux', texte: 'Bascule instantanée entre Analyse nationale (140 centres, Top 3 régions), Analyse par région (couverture territoriale du parc) et Analyse par centre (benchmark vs moyenne régionale et nationale).' },
-                        { cle: 'Archivage longue durée haute capacité', texte: 'Dépôt privé dédié FCI-APP/Gestion-des-alertes-archives classé automatiquement par archives/AAAA/MM/ avec auto-partitionnement > 12 Mo et restauration sélective par Année/Mois.' }
+                        { cle: 'Studio Rapports & Présentations Comité N vs N-1', texte: 'Production en quelques secondes de rapports Word (.doc), PDF (.pdf) natif et présentations PowerPoint modifiables (.pptx) avec comparatifs automatiques N vs N-1, 7 modèles professionnels, trames de la Direction et Visa humain obligatoire.' },
+                        { cle: 'Pilotage centralisé du Moteur IA Hybride', texte: 'Depuis Feuille 4 → Onglet 5, l\'Administrateur choisit entre le Moteur Expert Barid intégré (0 clé API) et l\'IA Générative Cloud (Google Gemini 3.5, OpenAI ou Groq) et décide d\'en activer ou non le partage aux 40 collaborateurs.' },
+                        { cle: 'Diffusion nationale intelligente & Traçabilité intégrale', texte: 'Publication réseau ciblée sans doublons, journal nominatif complet (y compris exports de rapports et synthèses) et pilotage consolidé des 140 centres sur 3 niveaux.' },
+                        { cle: 'Archivage longue durée dédié V2', texte: 'Dépôt privé dédié FCI-APP/Gestion-des-alertes-V2-archives classé automatiquement par archives/AAAA/MM/ avec auto-partitionnement > 12 Mo et restauration sélective.' }
                     ]
                 },
                 regions: {
                     titre: 'Valeur ajoutée — Directions Régionales (34 Contrôleurs · 10 Régions)',
                     points: [
-                        { cle: 'Partage instantané vers le Siège et la région', texte: 'Dès le clic sur « Partager », l\'alerte apparaît immédiatement dans « Afficher les alertes » du Siège et des contrôleurs de la région, même avant son archivage définitif.' },
-                        { cle: 'Protection stricte des droits d\'édition', texte: 'Seuls le Siège, le créateur, le contrôleur concerné et sa région peuvent Modifier, Suivre ou Supprimer une alerte ; pour les autres comptes destinataires d\'une publication nationale, l\'alerte reste consultable en lecture seule.' },
-                        { cle: 'Analyses Centre & Région dédiées', texte: 'Chaque contrôleur suit le taux de clôture, les risques majeurs ouverts, la couverture des centres de sa région et le détail de ses interventions, avec exports Excel et Word en un clic.' },
-                        { cle: 'Test et prise en main immédiate', texte: 'Le bouton « Mode démo » pré-remplit la fiche avec 6 scénarios postaux réalistes adaptés à la région connectée pour s\'entraîner ou présenter l\'outil rapidement.' }
+                        { cle: 'Du brouillon en tirets à la fiche complète en 1 clic', texte: 'Saisissez librement vos notes terrain (sans limite de lignes) ou dictez au micro : Agent Contrôleur IA structure les 11 champs selon le processus métier, le niveau rédactionnel et le style choisis, tout en vous laissant modifier ou dialoguer avec lui.' },
+                        { cle: 'Détection multi-années des doublons & récurrences', texte: 'AC compare instantanément votre constat à tout l\'historique BDD (sur plusieurs années) pour signaler les doublons et recommander une mission d\'inspection en cas de récurrence sur un centre.' },
+                        { cle: 'Avis du chef de centre strictement protégé', texte: 'Le champ « Avis du responsable » reste 100 % réservé au chef de centre (jamais rempli ni modifié par l\'IA, toujours facultatif).' },
+                        { cle: 'Exports directs Excel, Word et PDF partout', texte: 'Chaque feuille dispose des 3 boutons de téléchargement direct (Excel, Word .doc et PDF .pdf natif hors-ligne sans fenêtre d\'impression) + téléchargement direct de la synthèse IA.' }
                     ]
                 }
             }
@@ -167,29 +168,109 @@
         premiereUtilisation: [
             {
                 num: '01',
-                titre: 'Se connecter avec son compte personnel',
+                titre: 'Se connecter avec son compte personnel (mêmes 41 comptes que GA V1)',
                 profils: ['ALL'],
-                detail: 'Ouvrez la page de connexion (login.html), saisissez votre nom d\'utilisateur et votre mot de passe personnel. L\'authentification vérifie votre licence active sur Firebase Auth.'
+                detail: 'Ouvrez la page de connexion GA V2 (login.html), saisissez votre nom d\'utilisateur et votre mot de passe habituels. La session GA V2 est strictement isolée de GA V1.'
             },
             {
                 num: '02',
-                titre: 'Vérifier son espace et son périmètre dans la barre latérale',
+                titre: 'Tester immédiatement Agent Contrôleur IA (AC) sur la Feuille 1',
                 profils: ['ALL'],
-                detail: 'En bas à gauche de la barre jaune, l\'encadré affiche votre type de compte, votre identifiant et votre périmètre (« Espace Siège » ou « Région X »). La Feuille 4 (Gestion des accès) n\'apparaît que pour l\'Administrateur ; le sous-onglet « Analyse nationale » est réservé à l\'Espace Siège.'
+                detail: 'Dans « 1. Fiches des alertes », cliquez sur « Charger un exemple » (8 scénarios couvrant tous les processus dont Finance, Transport, Traitement, Sécurité...) puis sur « Générer la fiche », ou tapez vos propres notes en tirets. Testez ensuite « 🔄 Reformuler ▾ » et « 💬 Proposer votre amélioration ».'
             },
             {
                 num: '03',
-                titre: 'Découvrir le formulaire avec le bouton « Mode démo »',
+                titre: 'Explorer les Synthèses IA, le Studio Rapports et les 3 exports directs',
                 profils: ['ALL'],
-                detail: 'Sur la Feuille 1 (Fiche des alertes), cliquez sur « Mode démo » en haut à droite pour pré-remplir automatiquement un scénario réaliste adapté à votre région (6 scénarios disponibles). Vous pouvez ainsi tester librement l\'affichage des couleurs, l\'export Word ou le circuit Partager → Archiver.'
+                detail: 'Sur les Feuilles 2 et 3, utilisez le panneau « Agent Contrôleur IA (AC) » pour télécharger la synthèse en Word/PDF ou ouvrir le Studio Rapports (Word, PDF, PowerPoint modifiable avec comparatif N vs N-1). Sur chacune des 5 feuilles, les boutons « Exporter Excel », « Exporter Word » et « Exporter PDF » téléchargent directement vos fichiers.'
             },
             {
                 num: '04',
-                titre: 'Configurer l\'archivage Année/Mois GitHub (Siège / Admin)',
+                titre: 'Configurer l\'archivage V2 & le Moteur IA Hybride (Siège / Admin)',
                 profils: ['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE'],
-                detail: 'Dans la Feuille 2 (BDD des alertes) → bouton « Archives Année/Mois » → « Configurer Token GitHub », renseignez le Fine-grained Personal Access Token limité au dépôt privé FCI-APP/Gestion-des-alertes-archives (Contents : Read and write) pour activer l\'archivage automatique dans archives/AAAA/MM/.'
+                detail: 'Feuille 2 → « Archives Année/Mois » → « Configurer Token GitHub » (limité à FCI-APP/Gestion-des-alertes-V2-archives). Pour l\'Admin : Feuille 4 → Onglet 5 « 5. Agent Contrôleur IA (AC) » pour activer l\'IA Générative Cloud (Gemini clé AQ. / OpenAI / Groq) et la partager aux 40 collaborateurs.'
             }
         ],
+
+        // =====================================================================
+        // RUBRIQUE 4 BIS : MODULE UNIVERSEL AGENT CONTRÔLEUR IA (AC) & STUDIO RAPPORTS
+        // =====================================================================
+        agentControleur: {
+            intro: "Conçu comme un module universel Plug & Play (agent-controleur-ia.js, agent-controleur-livrables.js, agent-controleur-ui.css), Agent Contrôleur IA (AC) accompagne le contrôleur de bout en bout sur les Feuilles 1, 2, 3 et 4 tout en maintenant une gouvernance humaine stricte.",
+            architecture: [
+                {
+                    titre: 'Moteur Expert Barid intégré (Gratuit · 0 clé API)',
+                    badge: 'Autonome 100 %',
+                    description: 'Fonctionne immédiatement hors-ligne et sans aucune clé API grâce aux référentiels métiers Barid Al-Maghrib (9 processus, 6 styles, 3 niveaux rédactionnels, matrices de risques, recommandations SMART et contrôle qualité).'
+                },
+                {
+                    titre: 'IA Générative Cloud (Gemini 3.5 · OpenAI · Groq)',
+                    badge: 'Option Hybride Admin',
+                    description: 'Configurable par l\'Administrateur dans Feuille 4 → Onglet 5 (support natif des nouvelles clés Google AI Studio « AQ. » sur gemini-3.5-flash-lite). Active une véritable compréhension et reformulation intelligente dans tous les dialogues, générations et synthèses Comité, avec bascule automatique sur le Moteur Expert en cas de coupure.'
+                },
+                {
+                    titre: 'Gouvernance & Garde-fous métiers stricts',
+                    badge: 'Contrôle humain',
+                    description: '1) L\'utilisateur choisit librement saisie manuelle ou assistée par IA. 2) L\'« Avis du responsable / chef de centre » n\'est JAMAIS rempli ni modifié par l\'IA (toujours facultatif). 3) Tout rapport du Studio exige prévisualisation + case de validation humaine + Visa avant export.'
+                }
+            ],
+            taches: [
+                {
+                    num: 'Tâche 1',
+                    feuille: 'Feuille 1',
+                    nom: 'Brouillon en tirets (sans limite) & Dictée vocale → 11 champs',
+                    detail: 'Saisissez autant de lignes que nécessaire (ou dictez via 🎙️ Dictée vocale), choisissez le processus parmi 9 domaines (Caisse & Finance, Transport & Acheminement, Traitement & Distribution, Guichet, Colis, Sécurité/CCTV, Conformité/RH, IT/Systèmes, Bâtiment), le niveau rédactionnel (Essentiel / Standard / Approfondi) et le style d\'expression (6 styles distincts), puis cliquez sur « Générer la fiche ».'
+                },
+                {
+                    num: 'Tâche 2',
+                    feuille: 'Feuille 1',
+                    nom: 'Bouton « 🔄 Reformuler ▾ » (5 options) & Dialogue interactif « 💬 Proposer votre amélioration »',
+                    detail: 'Permet de reformuler séparément l\'Alerte, la Recommandation, le Risque ou toute la fiche jusqu\'à satisfaction complète (avec bouton Annuler). L\'option « 💬 Proposer votre amélioration » ouvre un espace de dialogue direct Utilisateur ↔ AC avec bouton « ✓ Valider » : vos consignes validées (ex. intégrer le taux de conformité, renforcer le ton, préciser un délai) sont restructurées intelligemment et mémorisées sur la session.'
+                },
+                {
+                    num: 'Tâche 3',
+                    feuille: 'Feuille 1',
+                    nom: 'Qualification automatique des risques',
+                    detail: 'Évalue le niveau de criticité (Critique, Élevé, Moyen, Faible) à partir des faits saisis (montants, récurrence, impact sécurité/financier/client) et propose une justification structurée du champ Risque.'
+                },
+                {
+                    num: 'Tâche 4',
+                    feuille: 'Feuille 1',
+                    nom: 'Génération de Recommandations SMART',
+                    detail: 'Rédige une recommandation Spécifique, Mesurable, Atteignable, Réaliste et Temporellement définie (responsable, action précise, preuve attendue, échéance) adaptée au processus et au style retenu.'
+                },
+                {
+                    num: 'Tâche 5',
+                    feuille: 'Feuille 1',
+                    nom: 'Contrôle qualité IA avant partage/archivage',
+                    detail: 'Attribue un score qualité /100, vérifie la complétude des champs obligatoires, la cohérence entre gravité du constat et niveau de risque, la présence de délais dans la recommandation, tout en respectant le caractère facultatif et réservé de l\'Avis du chef de centre.'
+                },
+                {
+                    num: 'Tâche 6',
+                    feuille: 'Feuille 1 · 2 · 3',
+                    nom: 'Détection des Doublons & Récurrences multi-années (toute la BDD)',
+                    detail: 'Analyse l\'intégralité de l\'historique enregistré en BDD (sans limitation de jours ni d\'années) : affiche le pourcentage de similarité en cas de doublon potentiel sur le centre et déclenche une alerte récurrence critique conseillant une mission d\'inspection / contrôle approfondi dès 3 anomalies sur le même centre.'
+                },
+                {
+                    num: 'Tâche 7',
+                    feuille: 'Feuille 1',
+                    nom: 'Aide au suivi (2ᵉ contrôle)',
+                    detail: 'Lorsqu\'une alerte existante est chargée pour suivi, AC prépare une note de recontrôle structurée (vérification des preuves, levée ou maintien de l\'écart, recommandation d\'escalade si persistance) sans jamais effacer le constat initial.'
+                },
+                {
+                    num: 'Tâche 8',
+                    feuille: 'Feuille 2 · 3',
+                    nom: 'Synthèses Décisionnelles Multi-Niveaux & Téléchargement direct Word / PDF',
+                    detail: 'Panneau synchronisé en direct avec vos filtres, onglets KPI et vues Centre / Région / National : affiche les KPIs, le comparatif N vs N-1, la note exécutive (enrichissable par IA Générative en 1 clic), les points de vigilance, les priorités managériales, les récurrences multi-années et le bouton « 📥 Télécharger la synthèse (Word / PDF) ▾ » (téléchargement direct .doc et .pdf natif hors-ligne).'
+                },
+                {
+                    num: 'Tâche 9',
+                    feuille: 'Feuille 1 · 2 · 3',
+                    nom: 'Coach Q&R & Centre de Rapports / Présentations (Word · PDF · PPTX)',
+                    detail: 'Coach Q&R répond à vos questions méthodologiques Contrôle Permanent. Le Centre de Rapports & Présentations génère des livrables sur mesure : 7 périodicités, 7 modèles professionnels, 3 formes, Agenda Date début/fin avec comparatif automatique N vs N-1, téléchargement de modèles vierges, import d\'une trame officielle Direction, enrichissement IA et validation humaine obligatoire (Visa) avant export Word (.doc), PDF (.pdf) natif ou PowerPoint modifiable (.pptx).'
+                }
+            ]
+        },
 
         // =====================================================================
         // RUBRIQUE 3 : DÉCOUVERTE DE L'INTERFACE & CODES COULEURS
@@ -202,7 +283,7 @@
                 },
                 {
                     nom: 'Bandeau supérieur d\'actions',
-                    description: 'Regroupe les actions rapides de la feuille active : Actualiser, Réinitialiser / Mode démo (Feuille 1), Archives Année/Mois / Historique / Vider BDD (Feuille 2), Exports Excel/Word et Imprimer / PDF.'
+                    description: 'Regroupe les actions rapides de la feuille active : Actualiser, Réinitialiser / Mode démo (Feuille 1), Archives Année/Mois / Historique / Vider BDD (Feuille 2), Studio Rapports IA (Feuilles 2 & 3), ainsi que les 3 boutons de téléchargement direct « Exporter Excel », « Exporter Word » et « Exporter PDF » présents sur toutes les 5 feuilles.'
                 },
                 {
                     nom: 'Les 5 compteurs KPI cliquables',
@@ -297,32 +378,34 @@
                     { champ: 'Avis du responsable', obligatoire: 'Facultatif', exemple: 'Procès-verbal établi sur place ; vérification des opérations de la veille engagée.', explication: 'Réponse, observations ou plan d\'action du responsable du centre (alimente le KPI Taux de réponse entité).' }
                 ],
                 boutons: [
+                    { nom: 'Agent Contrôleur IA (AC) — Générer / Reformuler / Dialoguer', profils: ['ALL'], role: 'Panneau IA complet intégré : brouillon en tirets sans limite + dictée vocale (9 processus, 8 exemples, 3 niveaux rédactionnels, 6 styles) → « Générer la fiche », menu « 🔄 Reformuler ▾ » (Alerte, Recommandation, Risque, Reformuler tout, 💬 Proposer votre amélioration avec bouton ✓ Valider), Qualification risque, Recommandation SMART, Contrôle qualité IA, Doublons & Récurrences multi-années, Aide suivi 2e contrôle, Coach Q&R et Studio Rapports.' },
+                    { nom: 'Exporter Excel / Exporter Word / Exporter PDF', profils: ['ALL'], role: 'Télécharge directement la fiche des alertes (les 11 champs + résumé centre) au format Excel (.xls/.xlsx), Word (.doc) ou PDF (.pdf natif hors-ligne, sans fenêtre d\'impression).' },
                     { nom: 'Partager', profils: ['ALL'], role: 'Étape 1 obligatoire : envoie immédiatement l\'alerte dans « Afficher les alertes » (Contrôleur → Siège + sa région ; Siège → comptes Siège) sans vider la fiche.' },
-                    { nom: 'Archiver', profils: ['ALL'], role: 'Étape 2 obligatoire (après Partager) : enregistre définitivement l\'alerte dans la BDD Cloud Firestore (visible immédiatement dans la BDD des utilisateurs concernés), déclenche l\'auto-archivage Année/Mois si actif et vide la fiche.' },
+                    { nom: 'Archiver', profils: ['ALL'], role: 'Étape 2 obligatoire (après Partager) : enregistre définitivement l\'alerte dans la BDD Cloud Firestore V2 (ga_v2_alertes), déclenche l\'auto-archivage Année/Mois V2 si actif et vide la fiche.' },
                     { nom: 'Afficher les alertes [N]', profils: ['ALL'], role: 'Ouvre les alertes partagées/diffusées reçues (onglets Non lues / Historique). Sous chaque alerte figure le bouton « Consulter la fiche » (tous comptes) + « Publier » (Siège uniquement) + bouton « Vider » en haut.' },
                     { nom: 'Publier [N]', profils: ['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE'], role: 'Réservé strictement au Siège. Alimenté par toutes les alertes partagées ; publier une alerte la diffuse aux autres régions (hors créateur et région d\'origine déjà destinataires) et décrémente automatiquement le compteur. Dispose de son propre bouton « Vider ».' },
                     { nom: 'Mode démo', profils: ['ALL'], role: 'Pré-remplit la fiche avec 1 des 6 scénarios réalistes Barid Al-Maghrib adaptés à votre profil pour tester ou démontrer l\'outil sans polluer la BDD.' },
                     { nom: 'Réinitialiser', profils: ['ALL'], role: 'Remet à zéro tous les compteurs et boutons de la feuille (Afficher les alertes, Publier, Partager, filtres et formulaire).' },
                     { nom: 'Charger / Modifier / Suivi / Supprimer', profils: ['ALL'], role: 'Dans l\'Espace de modification : charge une alerte archivée. Les actions Modifier, Suivi (2e contrôle) et Supprimer sont autorisées uniquement au Siège, au créateur, au contrôleur et à la région de l\'alerte (verrouillées en lecture seule pour les autres).' }
                 ],
-                astuce: 'Respectez toujours l\'ordre : 1) Remplir la fiche (ou cliquer sur Mode démo) → 2) Cliquer sur Partager (la fiche reste remplie) → 3) Cliquer sur Archiver (l\'alerte passe en BDD et la fiche se vide).'
+                astuce: 'Vous pouvez saisir manuellement OU rédiger via Agent Contrôleur IA (AC) — puis dialoguer avec « 💬 Proposer votre amélioration » jusqu\'à satisfaction. L\'Avis du chef de centre reste toujours facultatif et réservé au chef de centre. Respectez enfin l\'ordre : 1) Partager → 2) Archiver.'
             },
             {
                 id: 'feuille-2',
                 code: 'Feuille 2',
-                titre: 'BDD des alertes & Archives Année/Mois (BDDAlertes.html)',
+                titre: 'BDD des alertes, Synthèse IA & Archives V2 (BDDAlertes.html)',
                 lien: 'BDDAlertes.html',
                 profils: ['ALL'],
-                resume: 'Tableau consolidé temps réel de toutes les alertes accessibles avec filtres croisés, traçabilité complète des actions et module d\'archivage haute capacité par Année/Mois.',
+                resume: 'Tableau consolidé temps réel de toutes les alertes GA V2 accessibles avec filtres croisés, panneau Synthèse Décisionnelle Agent Contrôleur IA, Centre de Rapports, traçabilité complète et archivage Année/Mois V2.',
                 captures: [
                     {
                         src: 'guide-assets/05_bdd_alertes.png',
                         titre: 'Feuille 2 — BDD des alertes peuplée avec les exemples démo multi-régions',
                         legende: 'Repères 1 à 6 : état stockage haute capacité, Archives Année/Mois, Historique nominatif, Vider BDD, filtres croisés et tableau 12 colonnes.',
                         annotations: [
-                            { num: 1, label: 'Statut stockage haute capacité', detail: 'Affiche le moteur local (IndexedDB + localStorage), le quota Mo, Cloud Firestore et le dépôt GitHub.' },
+                            { num: 1, label: 'Statut stockage haute capacité', detail: 'Affiche le moteur local (IndexedDB GA_V2_HighCapacity_DB), le quota Mo, Cloud Firestore ga_v2_* et le dépôt GitHub V2.' },
                             { num: 2, label: 'Archives Année/Mois', detail: 'Ouvre le gestionnaire d\'archivage haute capacité classé dans archives/AAAA/MM/.' },
-                            { num: 3, label: 'Historique', detail: 'Affiche le journal complet des actions (y compris suppressions) avec nom d\'utilisateur.' },
+                            { num: 3, label: 'Historique', detail: 'Affiche le journal complet des actions (y compris suppressions et exports de rapports) avec nom d\'utilisateur.' },
                             { num: 4, label: 'Vider BDD', detail: 'Admin : snapshot automatique avant vidage global ; Collaborateur : masquage personnel sécurisé.' },
                             { num: 5, label: 'Filtres croisés', detail: 'Filtre en direct par Date, Région, Centre, Contrôleur, État, Niveau de risque et Recherche.' },
                             { num: 6, label: 'Tableau consolidé 12 colonnes', detail: 'Affiche chaque alerte archivée avec ses badges Suivi / Modifié et l\'Historique des actions.' }
@@ -330,25 +413,26 @@
                     },
                     {
                         src: 'guide-assets/06_bdd_archives_annee_mois.png',
-                        titre: 'Fenêtre « Archives Année/Mois » — Archivage haute capacité (archives/AAAA/MM/)',
+                        titre: 'Fenêtre « Archives Année/Mois » — Archivage haute capacité V2 (archives/AAAA/MM/)',
                         legende: 'Repères 1 à 5 : configuration IndexedDB/GitHub, archivage complet BDD, configuration du Token, export JSON et classement mensuel.',
                         annotations: [
-                            { num: 1, label: 'Moteur local & Dépôt privé', detail: 'Confirme le quota IndexedDB et le dépôt cible FCI-APP/Gestion-des-alertes-archives.' },
-                            { num: 2, label: 'Archiver toute la BDD', detail: 'Envoie toutes les alertes et actions dans archives/AAAA/MM/ (auto-partitionnement > 12 Mo).' },
-                            { num: 3, label: 'Configurer Token GitHub', detail: 'Enregistre le Fine-grained Token (Contents : Read and write) pour l\'auto-archivage Siège.' },
+                            { num: 1, label: 'Moteur local & Dépôt privé V2', detail: 'Confirme le quota IndexedDB V2 et le dépôt cible privé FCI-APP/Gestion-des-alertes-V2-archives.' },
+                            { num: 2, label: 'Archiver toute la BDD', detail: 'Envoie toutes les alertes et actions V2 dans archives/AAAA/MM/ (auto-partitionnement > 12 Mo).' },
+                            { num: 3, label: 'Configurer Token GitHub', detail: 'Enregistre le Fine-grained Token (Contents : Read and write sur Gestion-des-alertes-V2-archives).' },
                             { num: 4, label: 'Exporter Backup JSON', detail: 'Télécharge une sauvegarde JSON structurée par Année/Mois (accessible à tous les comptes).' },
                             { num: 5, label: 'Classement archives/AAAA/MM/', detail: 'Aperçu immédiat des dossiers mensuels (archives/2026/12/, archives/2026/11/...) et volumes.' }
                         ]
                     }
                 ],
                 boutons: [
-                    { nom: 'Archives Année/Mois', profils: ['ALL'], role: 'Ouvre le gestionnaire haute capacité : état IndexedDB + quota, classement local par archives/AAAA/MM/, export Backup JSON (tous comptes), et pour le Siège : configuration dépôt/token GitHub, archivage complet BDD, listing et restauration par Année/Mois.' },
-                    { nom: 'Historique', profils: ['ALL'], role: 'Affiche le journal chronologique complet de toutes les actions (Archivage, Modification, Suivi, Suppression, Partage, Publication) avec le nom de l\'utilisateur auteur — y compris les alertes supprimées.' },
+                    { nom: 'Panneau Agent Contrôleur IA — Synthèse & Rapports', profils: ['ALL'], role: 'Synchronisé avec vos filtres et onglets KPI : affiche KPIs, comparatif N vs N-1, récurrences multi-années, enrichissement IA Générative, téléchargement direct « 📥 Télécharger la synthèse (Word / PDF) ▾ » et ouverture du Centre de Rapports (Word / PDF / PPTX).' },
+                    { nom: 'Exporter Excel / Exporter Word / Exporter PDF', profils: ['ALL'], role: 'Télécharge directement le registre filtré des alertes au format Excel (.xlsx/.xls), Word (.doc) ou PDF (.pdf natif multi-pages, sans fenêtre d\'impression).' },
+                    { nom: 'Archives Année/Mois', profils: ['ALL'], role: 'Ouvre le gestionnaire haute capacité V2 : état IndexedDB + quota, classement local par archives/AAAA/MM/, export Backup JSON (tous comptes), et pour le Siège : configuration dépôt/token GitHub V2, archivage complet BDD, listing et restauration par Année/Mois.' },
+                    { nom: 'Historique', profils: ['ALL'], role: 'Affiche le journal chronologique complet de toutes les actions (Archivage, Modification, Suivi, Suppression, Partage, Publication, Exports) avec le nom de l\'utilisateur auteur — y compris les alertes supprimées.' },
                     { nom: 'Vider BDD', profils: ['ALL'], role: 'Pour l\'Administrateur : crée un snapshot Cloud automatique avant vidage global. Pour tout autre compte : masquage strictement personnel sans affecter la BDD des autres utilisateurs.' },
-                    { nom: 'Exporter Excel / Imprimer PDF', profils: ['ALL'], role: 'Exporte les lignes filtrées au format Excel (.xlsx / .csv) avec les 12 colonnes (incluant l\'historique des actions) ou prépare une impression propre.' },
                     { nom: 'Filtres croisés & Vider filtres', profils: ['ALL'], role: 'Filtre en direct par Date début/fin, Région, Centre, Contrôleur, État, Niveau de risque et Recherche texte libre.' }
                 ],
-                astuce: 'La 12e colonne « Historique des actions » affiche directement les dernières opérations et le nom de l\'utilisateur sur chaque ligne ; cliquez sur « Historique » en haut pour consulter également les suppressions.'
+                astuce: 'Le panneau Agent Contrôleur IA de la Feuille 2 recalcule automatiquement la synthèse décisionnelle dès que vous changez un filtre ou un onglet KPI : cliquez sur « 📥 Télécharger la synthèse (Word / PDF) ▾ » pour obtenir immédiatement une note prête à transmettre.'
             },
             {
                 id: 'feuille-3',
@@ -395,40 +479,43 @@
                     }
                 ],
                 boutons: [
+                    { nom: 'Panneau Agent Contrôleur IA — Synthèse Multi-Niveaux & Studio Comité', profils: ['ALL'], role: 'Synchronisé avec la vue active (Centre, Région ou National) et vos filtres : génère la Note Comité de Direction (enrichissable par IA Générative), affiche les écarts N vs N-1 et récurrences multi-années, propose « 📥 Télécharger la synthèse (Word / PDF) ▾ », « 📄 Studio Rapports » et « 🎯 Présentation Comité PPTX ».' },
+                    { nom: 'Exporter Excel / Exporter Word / Exporter PDF', profils: ['ALL'], role: 'Télécharge directement le rapport analytique du niveau actif (Centre, Région ou National) en Excel multi-onglets, Word (.doc) ou PDF (.pdf natif hors-ligne, sans fenêtre d\'impression).' },
                     { nom: 'Analyse par centre', profils: ['ALL'], role: 'Met le focus sur le filtre Centre, compare le centre sélectionné à la Moyenne Régionale et Nationale (taux de clôture, risques majeurs, avis responsable), affiche les contrôleurs intervenants et adapte le graphique 3 par contrôleur.' },
                     { nom: 'Analyse par région', profils: ['ALL'], role: 'Verrouille le filtre Centre et analyse la région (verrouillée sur la région du compte pour un contrôleur) : couverture du parc de centres (X / Y centres avec puces cliquables), benchmark vs National (ou cible 75 %) et graphique par Centre.' },
                     { nom: 'Analyse nationale', profils: ['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE'], role: 'Réservée à l\'Espace Siège (désactivée pour les contrôleurs). Consolidation des 140 centres, Top 3 régions meilleure clôture, Top 3 régions plus forte exposition, cartographie cliquable et comparatif par Région.' },
-                    { nom: 'Matrice croisée État × Risque', profils: ['ALL'], role: 'Chaque cellule chiffrée est cliquable pour filtrer instantanément le tableau de bord sur le croisement choisi (ex. Non clôturée × Critique).' },
-                    { nom: 'Exporter Excel / Note Word', profils: ['ALL'], role: 'Génère un classeur Excel multi-onglets ou une Note de Pilotage Word intégrant automatiquement le niveau actif (Centre, Région ou National).' }
+                    { nom: 'Matrice croisée État × Risque', profils: ['ALL'], role: 'Chaque cellule chiffrée est cliquable pour filtrer instantanément le tableau de bord sur le croisement choisi (ex. Non clôturée × Critique).' }
                 ],
-                astuce: 'Les 3 sous-onglets (Centre / Région / National) restent toujours visibles dans le menu latéral gauche, quelle que soit la feuille ouverte, pour accéder en 1 clic au niveau souhaité.'
+                astuce: 'Les 3 sous-onglets (Centre / Région / National) restent toujours visibles dans le menu latéral gauche. Le panneau Agent Contrôleur IA s\'adapte automatiquement au niveau affiché et prépare votre Présentation Comité PowerPoint (.pptx) N vs N-1 en 1 clic.'
             },
             {
                 id: 'feuille-4',
                 code: 'Feuille 4',
-                titre: 'Gestion des accès & Administration (GestionAcces.html)',
+                titre: 'Gestion des accès, Administration & Configuration IA (GestionAcces.html)',
                 lien: 'GestionAcces.html',
                 profils: ['ADMIN'],
-                resume: 'Espace privé strictement réservé à l\'Administrateur (admin-siege) pour piloter la sécurité, les licences, les sauvegardes Cloud et les mots de passe des 41 comptes GA V1.',
+                resume: 'Espace privé strictement réservé à l\'Administrateur (admin-siege) pour piloter les 40 licences, sauvegardes Cloud V2, comptes Firebase Auth, mots de passe et le Moteur IA Hybride Agent Contrôleur (5e onglet).',
                 captures: [
                     {
                         src: 'guide-assets/09_gestion_acces.png',
-                        titre: 'Feuille 4 — Espace privé Administrateur (4 onglets de gouvernance)',
-                        legende: 'Repères 1 à 3 : déverrouillage Firebase Admin, 4 onglets de gouvernance et pilotage des 40 licences.',
+                        titre: 'Feuille 4 — Espace privé Administrateur (5 onglets de gouvernance GA V2)',
+                        legende: 'Repères 1 à 3 : déverrouillage Firebase Admin, onglets de gouvernance (enrichis de l\'Onglet 5 Agent Contrôleur IA) et pilotage des 40 licences.',
                         annotations: [
-                            { num: 1, label: 'Déverrouillage Admin Firebase', detail: 'Authentifie la session Administrateur avant toute modification de licence, snapshot ou mot de passe.' },
-                            { num: 2, label: '4 onglets d\'administration', detail: 'Licences & Accès, Sauvegarde & Restauration Cloud, Comptes Firebase Auth et Mots de passe.' },
-                            { num: 3, label: 'Pilotage des 40 licences', detail: 'Recherche, filtrage par région et activation/suspension instantanée des comptes collaborateurs.' }
+                            { num: 1, label: 'Déverrouillage Admin Firebase', detail: 'Authentifie la session Administrateur avant toute modification de licence, snapshot, mot de passe ou configuration IA Cloud.' },
+                            { num: 2, label: '5 onglets d\'administration', detail: 'Licences & Accès, Sauvegarde & Restauration Cloud V2, Comptes Firebase Auth, Mots de passe et Onglet 5 — Agent Contrôleur IA (AC).' },
+                            { num: 3, label: 'Pilotage des 40 licences', detail: 'Recherche, filtrage par région, activation/suspension instantanée et exports directs Excel / Word / PDF.' }
                         ]
                     }
                 ],
                 boutons: [
                     { nom: 'Onglet 1 — Licences & Accès', profils: ['ADMIN'], role: 'Active ou suspend instantanément n\'importe lequel des 40 comptes collaborateurs (le compte admin-siege est protégé contre toute désactivation).' },
-                    { nom: 'Onglet 2 — Sauvegarde, Restauration & Audit', profils: ['ADMIN'], role: 'Crée des snapshots Firestore, restaure un point de sauvegarde ou un fichier JSON par utilisateur, lève les masques « Vider BDD » d\'un collaborateur et consulte le journal d\'audit.' },
+                    { nom: 'Onglet 2 — Sauvegarde, Restauration & Audit V2', profils: ['ADMIN'], role: 'Crée des snapshots Firestore V2 (ga_v2_backups), restaure un point de sauvegarde ou un fichier JSON par utilisateur, lève les masques « Vider BDD » et consulte le journal d\'audit V2.' },
                     { nom: 'Onglet 3 — Provisionnement Comptes', profils: ['ADMIN'], role: 'Initialise et synchronise les comptes utilisateurs sur Firebase Authentication.' },
-                    { nom: 'Onglet 4 — Gestion des mots de passe', profils: ['ADMIN'], role: 'Modifie de manière sécurisée le mot de passe d\'un compte, génère des mots de passe robustes et exporte le récapitulatif de session.' }
+                    { nom: 'Onglet 4 — Gestion des mots de passe', profils: ['ADMIN'], role: 'Modifie de manière sécurisée le mot de passe d\'un compte, génère des mots de passe robustes et exporte le récapitulatif de session.' },
+                    { nom: 'Onglet 5 — 🧠 Agent Contrôleur IA (AC)', profils: ['ADMIN'], role: 'Configure le Moteur IA Hybride : Moteur Expert Barid intégré (0 clé API) OU IA Générative Cloud (Google Gemini gemini-3.5-flash-lite compatible clés AQ., OpenAI ou Groq), bouton « Tester la connexion IA Cloud », sauvegarde Firestore (ga_v2_ia_config) et case de partage sécurisé aux 40 collaborateurs.' },
+                    { nom: 'Exporter Excel / Exporter Word / Exporter PDF', profils: ['ADMIN'], role: 'Télécharge directement la liste des 40 comptes, licences, affectations, KPIs et statut IA au format Excel, Word (.doc) ou PDF (.pdf natif).' }
                 ],
-                astuce: 'Déverrouillez toujours la session Administrateur Firebase en haut de la Feuille 4 avant de modifier une licence, créer un snapshot ou changer un mot de passe.'
+                astuce: 'Dans l\'Onglet 5 (Agent Contrôleur IA), saisissez votre clé Google AI Studio (commençant par AQ.), cliquez sur « Tester la connexion IA Cloud » puis sur « Enregistrer & Synchroniser Firestore » en cochant le partage pour activer l\'IA Générative chez les 40 collaborateurs.'
             }
         ],
 
@@ -437,13 +524,13 @@
         // =====================================================================
         procedures: [
             {
-                titre: 'Procédure A — Créer, partager et archiver une nouvelle alerte',
+                titre: 'Procédure A — Créer, partager et archiver une nouvelle alerte (Manuel ou Agent IA)',
                 profils: ['ALL'],
                 etapes: [
                     'Ouvrez « 1. Fiches des alertes » (FichesAlertes.html) et vérifiez que le badge affiche « Nouvelle saisie ».',
-                    'Renseignez tous les champs obligatoires : Date, Région, Centre, Nom contrôleur, État, Niveau de risque, Objet, Alerte, Risque et Recommandation (plus l\'Avis du responsable si disponible).',
-                    'Cliquez sur « Partager » : l\'alerte est immédiatement transmise dans « Afficher les alertes » du Siège et de la région concernée. La fiche reste remplie à l\'écran.',
-                    'Cliquez ensuite sur « Archiver » : l\'alerte est enregistrée dans la BDD Cloud Firestore (visible immédiatement dans la BDD des comptes autorisés), archivée dans archives/AAAA/MM/ si le token GitHub est actif, et la fiche se vide automatiquement.'
+                    'Au choix : remplissez manuellement les 11 champs OU saisissez vos notes en tirets (ou dictez au micro) dans Agent Contrôleur IA (AC) puis cliquez sur « Générer la fiche ».',
+                    'Relisez et ajustez librement les champs (ou utilisez « 🔄 Reformuler ▾ » / « 💬 Proposer votre amélioration »). Laissez l\'« Avis du responsable » vide s\'il n\'a pas encore été transmis par le chef de centre.',
+                    'Cliquez sur « Partager » (l\'alerte est transmise au Siège et à votre région, la fiche reste remplie) puis sur « Archiver » (l\'alerte est enregistrée dans la BDD Firestore V2 et la fiche se vide).'
                 ]
             },
             {
@@ -462,28 +549,58 @@
                 etapes: [
                     'Pour consulter une alerte reçue : ouvrez « Afficher les alertes » et cliquez sur « Consulter la fiche » en dessous de l\'alerte (votre compteur personnel se décrémente).',
                     'Pour travailler sur une alerte déjà archivée en BDD : utilisez les filtres de l\'Espace de modification (à droite) puis cliquez sur « Charger ».',
-                    'Si vous êtes habilité (Siège, créateur, contrôleur ou région de l\'alerte), les boutons « Modifier », « Suivi » et « Supprimer » sont actifs ; sinon ils restent verrouillés en lecture seule.',
-                    'Après modification ou enregistrement d\'un suivi (2e contrôle), l\'opération est immédiatement tracée avec votre nom d\'utilisateur dans la 12e colonne de la BDD et dans la fenêtre « Historique ».'
+                    'Avant un 2ᵉ contrôle, vous pouvez cliquer sur « Aide suivi 2ᵉ contrôle » dans Agent Contrôleur IA pour préparer une note de recontrôle structurée sans altérer le constat initial.',
+                    'Si vous êtes habilité (Siège, créateur, contrôleur ou région de l\'alerte), cliquez sur « Modifier », « Suivi » ou « Supprimer » : l\'opération est immédiatement tracée avec votre nom d\'utilisateur.'
                 ]
             },
             {
-                titre: 'Procédure D — Piloter l\'analyse Centre / Région / National',
+                titre: 'Procédure D — Piloter l\'analyse Centre / Région / National & Synthèses IA',
                 profils: ['ALL'],
                 etapes: [
-                    'Cliquez directement dans la barre latérale gauche sur « Analyse par centre », « Analyse par région » ou « Analyse nationale » (Siège).',
+                    'Cliquez dans la barre latérale gauche sur « Analyse par centre », « Analyse par région » ou « Analyse nationale » (Siège).',
                     'Ajustez la période (Date début / Date fin) ou les filtres déverrouillés (Centre ou Région selon l\'onglet actif).',
-                    'Consultez la Synthèse bleue, le panneau Benchmark & Couverture territoriale, les 4 graphiques et la Matrice État × Risque (cliquez sur une cellule ou une ligne de classement pour zoomer instantanément).',
-                    'Cliquez sur « Exporter Excel » ou « Note Word » pour télécharger un rapport déjà titré selon le niveau d\'analyse actif.'
+                    'Consultez le panneau « Agent Contrôleur IA (AC) — Synthèse Multi-Niveaux » : cliquez si besoin sur « 🧠 Rédiger Note Comité par IA Générative » puis sur « 📥 Télécharger la synthèse (Word / PDF) ▾ » pour obtenir directement le fichier .doc ou .pdf.',
+                    'Utilisez aussi les 3 boutons du bandeau supérieur (« Exporter Excel », « Exporter Word », « Exporter PDF ») pour exporter le tableau de bord complet.'
                 ]
             },
             {
-                titre: 'Procédure E — Archiver ou restaurer par Année / Mois sur GitHub (Siège)',
+                titre: 'Procédure E — Archiver ou restaurer par Année / Mois sur GitHub V2 (Siège)',
                 profils: ['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE'],
                 etapes: [
                     'Ouvrez « 2. BDD des alertes » puis cliquez sur « Archives Année/Mois » en haut à droite.',
-                    'Lors de la première utilisation sur un poste, cliquez sur « Configurer Token GitHub » et collez votre Fine-grained Token limité à FCI-APP/Gestion-des-alertes-archives (Contents : Read and write).',
-                    'Cliquez sur « Archiver toute la BDD (Année/Mois) » pour envoyer toutes les alertes et l\'historique classés dans archives/AAAA/MM/ (auto-partitionnement automatique au-delà de 12 Mo).',
+                    'Lors de la première utilisation sur un poste, cliquez sur « Configurer Token GitHub » et collez votre Fine-grained Token limité au dépôt privé FCI-APP/Gestion-des-alertes-V2-archives (Contents : Read and write).',
+                    'Cliquez sur « Archiver toute la BDD (Année/Mois) » pour envoyer toutes les alertes V2 et l\'historique classés dans archives/AAAA/MM/ (auto-partitionnement automatique au-delà de 12 Mo).',
                     'Pour contrôler ou restaurer : filtrez éventuellement une Année et/ou un Mois, puis cliquez sur « Lister archives GitHub » ou « Restaurer depuis GitHub ».'
+                ]
+            },
+            {
+                titre: 'Procédure F — Dialoguer avec Agent Contrôleur IA (AC) via « 🔄 Reformuler ▾ »',
+                profils: ['ALL'],
+                etapes: [
+                    'Sur la Feuille 1, après avoir saisi ou généré votre fiche, cliquez sur « 🔄 Reformuler ▾ » juste à côté de « Générer la fiche ».',
+                    'Pour améliorer un champ précis, choisissez « Alerte », « Recommandation », « Risque » ou « Reformuler tout » (chaque clic propose une formulation enrichie avec bouton Annuler).',
+                    'Pour donner une consigne personnalisée (ex. « intègre le taux de conformité dans l\'alerte », « adopte un ton plus ferme »), choisissez « 💬 Proposer votre amélioration ».',
+                    'Saisissez votre consigne dans le champ de dialogue puis cliquez sur « ✓ Valider » : AC restructure intelligemment le texte concerné et mémorise votre consigne active pour le reste de la session.'
+                ]
+            },
+            {
+                titre: 'Procédure G — Générer et valider un Rapport ou une Présentation Comité (Word · PDF · PPTX)',
+                profils: ['ALL'],
+                etapes: [
+                    'Depuis Feuille 1, Feuille 2 ou Feuille 3, cliquez sur le bouton doré « 📄 Centre de Rapports & Présentations (Word · PDF · PPT) » (ou « 🎯 Présentation Comité PPTX » sur Feuille 3).',
+                    'Étape 1 — Choisissez la périodicité (7 types), le Modèle professionnel (7 modèles), la Forme (Synthèse / Détaillé / Suivi) et les dates via l\'Agenda Date début / Date fin (comparatif N vs N-1 calculé automatiquement). Vous pouvez aussi télécharger un modèle vierge ou importer une trame de la Direction.',
+                    'Étape 2 — Cliquez sur « Prévisualiser le rapport », relisez/modifiez librement les textes (ou cliquez sur « 🧠 Enrichir par IA Générative »).',
+                    'Étape 3 — Cochez la case obligatoire de validation humaine (Visa Contrôle Permanent) puis cliquez sur « Valider & Générer Word », « Valider & Générer PDF » (téléchargement direct .pdf) ou « Valider & Générer PowerPoint (.pptx) ».'
+                ]
+            },
+            {
+                titre: 'Procédure H — Configurer le Moteur IA Hybride Gemini / OpenAI / Groq (Admin)',
+                profils: ['ADMIN'],
+                etapes: [
+                    'Connectez-vous avec le compte Administrateur (admin-siege) et ouvrez « 4. Gestion des accès ».',
+                    'Cliquez sur le 5ᵉ onglet en haut : « 5. 🧠 Agent Contrôleur IA (AC) ».',
+                    'Sélectionnez « Mode Hybride Cloud » → Fournisseur « Google Gemini » → Modèle « gemini-3.5-flash-lite » → collez votre clé API Google AI Studio (commençant par AQ. ou AIza).',
+                    'Cliquez sur « Tester la connexion IA Cloud » pour vérifier le succès, cochez « Activer l\'option IA Cloud pour les 40 collaborateurs actifs » si souhaité, puis cliquez sur « Enregistrer & Synchroniser Firestore ».'
                 ]
             }
         ],
@@ -493,9 +610,39 @@
         // =====================================================================
         faq: [
             {
+                q: 'Combien de lignes peut contenir le brouillon dans Agent Contrôleur IA (AC) ?',
+                profils: ['ALL'],
+                r: 'Il n\'y a aucune limite de nombre de lignes : vous pouvez écrire 2 tirets rapides comme 30 lignes détaillées (ou dicter librement au micro). Plus vos faits chiffrés (montants, échantillons, dates, constats) sont précis, plus la fiche générée sera complète.'
+            },
+            {
+                q: 'L\'Agent Contrôleur IA remplit-il ou modifie-t-il l\'« Avis du responsable / chef de centre » ?',
+                profils: ['ALL'],
+                r: 'Non, jamais. Par règle métier stricte de GA V2, le champ « Avis du responsable de l\'entité contrôlée » est exclusivement réservé à la saisie du chef de centre et reste toujours facultatif. Ni la génération, ni la reformulation, ni le dialogue IA ne touchent ce champ.'
+            },
+            {
+                q: 'Suis-je obligé d\'utiliser l\'Agent IA pour remplir une fiche d\'alerte ?',
+                profils: ['ALL'],
+                r: 'Non. Vous conservez une liberté totale : vous pouvez saisir manuellement les 11 champs comme dans GA V1, générer la fiche par IA puis la retoucher manuellement, ou utiliser l\'IA uniquement pour un contrôle qualité, une reformulation ou une vérification de doublons.'
+            },
+            {
+                q: 'Sur quelle période sont détectés les doublons et les récurrences ?',
+                profils: ['ALL'],
+                r: 'Sur l\'intégralité de l\'historique enregistré dans la BDD (toutes années confondues, sans aucune limitation à 20 ou 90 jours). Si une anomalie similaire existe déjà depuis 2 ou 3 ans sur le même centre, AC affiche le pourcentage de similarité et alerte sur les récurrences critiques en conseillant une mission d\'inspection / contrôle approfondi.'
+            },
+            {
+                q: 'Comment fonctionne le bouton « Exporter PDF » sur les 5 feuilles et dans la Synthèse ?',
+                profils: ['ALL'],
+                r: 'GA V2 intègre un moteur PDF 1.4 natif 100 % autonome (sans CDN externe ni fenêtre d\'impression). Un clic sur « Exporter PDF » (ou « 📥 Télécharger en PDF (.pdf) ») télécharge immédiatement un vrai fichier .pdf mis en page A4 dans votre dossier Téléchargements, même derrière un pare-feu d\'entreprise ou hors-ligne.'
+            },
+            {
+                q: 'GA V2 modifie-t-elle ou écrase-t-elle les données de GA V1 en production ?',
+                profils: ['ALL'],
+                r: 'Non, jamais. GA V2 utilise ses propres collections Firestore dédiées (ga_v2_alertes, ga_v2_alertes_partagees, ga_v2_actions_historique, ga_v2_ia_config...), sa propre base locale IndexedDB (GA_V2_HighCapacity_DB) et son propre dépôt privé d\'archives (FCI-APP/Gestion-des-alertes-V2-archives). Seuls les 41 comptes de connexion Firebase sont partagés. GA V1 reste 100 % intacte.'
+            },
+            {
                 q: 'Pourquoi le bouton « Archiver » me demande-t-il de cliquer sur « Partager » avant ?',
                 profils: ['ALL'],
-                r: 'C\'est une règle métier de GA V1 : partager d\'abord garantit que le Siège et la région concernée sont informés en temps réel dès la détection. Le clic sur « Partager » conserve la fiche remplie, puis « Archiver » l\'enregistre définitivement dans la BDD et vide la fiche.'
+                r: 'C\'est une règle métier de GA : partager d\'abord garantit que le Siège et la région concernée sont informés en temps réel dès la détection. Le clic sur « Partager » conserve la fiche remplie, puis « Archiver » l\'enregistre définitivement dans la BDD V2 et vide la fiche.'
             },
             {
                 q: 'Qui peut modifier, faire un suivi ou supprimer une alerte existante ?',
@@ -523,19 +670,14 @@
                 r: '« Vider » efface uniquement le formulaire et les filtres de saisie à l\'écran. « Réinitialiser » (en haut à côté d\'Actualiser) remet à zéro l\'ensemble des compteurs et boutons personnels (Afficher les alertes, Publier, Partager, filtres et fiche) sans détruire la BDD globale des autres comptes.'
             },
             {
-                q: 'Comment voir qui a modifié, suivi ou supprimé une alerte ?',
+                q: 'Comment voir qui a modifié, suivi, supprimé ou exporté une alerte ?',
                 profils: ['ALL'],
-                r: 'Dans « 2. BDD des alertes », la 12e colonne « Historique des actions » liste les actions avec le nom d\'utilisateur pour chaque alerte active. Le bouton « Historique » en haut de la page affiche en plus le journal global complet, y compris les alertes supprimées.'
+                r: 'Dans « 2. BDD des alertes », la 12e colonne « Historique des actions » liste les actions avec le nom d\'utilisateur pour chaque alerte active. Le bouton « Historique » en haut de la page affiche en plus le journal global complet, y compris les alertes supprimées et les exports de rapports/synthèses.'
             },
             {
-                q: 'Le bouton « Mode démo » enregistre-t-il de fausses alertes dans la base de données ?',
+                q: 'Quelle capacité offre le système d\'archivage Année/Mois V2 ?',
                 profils: ['ALL'],
-                r: 'Non. « Mode démo » se contente de remplir les champs du formulaire à l\'écran avec un scénario réaliste. Rien n\'est envoyé ni enregistré tant que vous ne cliquez pas volontairement sur « Partager » puis « Archiver ».'
-            },
-            {
-                q: 'Quelle capacité offre le système d\'archivage Année/Mois ?',
-                profils: ['ALL'],
-                r: 'En local, GA V1 utilise IndexedDB (plusieurs centaines de Mo / Go) avec bascule automatique au-delà de 4 Mo (zéro saturation localStorage). Sur GitHub, le dépôt privé FCI-APP/Gestion-des-alertes-archives classe les données dans archives/AAAA/MM/ avec auto-partitionnement automatique tous les 12 Mo (_part2.json, _part3.json... jusqu\'à 25 volumes par mois) et lecture Git Blobs API jusqu\'à 100 Mo par volume.'
+                r: 'En local, GA V2 utilise IndexedDB dédié (GA_V2_HighCapacity_DB) avec bascule automatique au-delà de 4 Mo. Sur GitHub, le dépôt privé dédié FCI-APP/Gestion-des-alertes-V2-archives classe les données dans archives/AAAA/MM/ avec auto-partitionnement automatique tous les 12 Mo (_part2.json, _part3.json... jusqu\'à 25 volumes par mois) et lecture Git Blobs API jusqu\'à 100 Mo par volume.'
             },
             {
                 q: 'Le Guide d\'utilisation modifie-t-il mes données ?',
@@ -549,9 +691,19 @@
         // =====================================================================
         depannage: [
             {
-                symptome: 'Un nouveau bouton (Mode démo, Archives Année/Mois, Consulter la fiche...) n\'apparaît pas après une mise à jour',
+                symptome: 'Un nouveau bouton (Agent IA, Reformuler, Exporter PDF, Studio Rapports...) n\'apparaît pas après une mise à jour',
                 cause: 'Le navigateur affiche une ancienne version enregistrée en cache.',
-                solution: 'Appuyez sur Ctrl + F5 (ou videz le cache puis rechargez) pour charger immédiatement la dernière version publiée.'
+                solution: 'Appuyez sur Ctrl + F5 (ou videz le cache puis rechargez) pour charger immédiatement la dernière version publiée sur GitHub Pages.'
+            },
+            {
+                symptome: 'L\'IA Générative Cloud (Gemini) affiche un échec de connexion lors du test Admin',
+                cause: 'Clé API Google AI Studio incorrecte, modèle obsolète (ex. gemini-2.0) ou quota dépassé.',
+                solution: 'Dans Feuille 4 → Onglet 5, vérifiez que le modèle est « gemini-3.5-flash-lite » (compatible avec les nouvelles clés AQ.), cliquez sur « Tester la connexion IA Cloud » puis « Enregistrer & Synchroniser Firestore ». En attendant, le Moteur Expert Barid intégré assure automatiquement la continuité.'
+            },
+            {
+                symptome: 'Une consigne personnalisée dans « 💬 Proposer votre amélioration » semble ignorée sur une nouvelle génération',
+                cause: 'La consigne n\'a pas été validée ou la session de l\'onglet a été fermée.',
+                solution: 'Cliquez bien sur le bouton « ✓ Valider » après avoir saisi votre proposition : une puce verte apparaît dans la barre des consignes actives et s\'applique automatiquement sur la génération, les exemples et la reformulation.'
             },
             {
                 symptome: 'Message « Veuillez d\'abord cliquer sur Partager avant d\'Archiver »',
@@ -564,9 +716,9 @@
                 solution: 'Comportement normal de sécurité (lecture seule). Seuls le Siège, le créateur, le contrôleur concerné et sa région peuvent éditer ou supprimer cette alerte.'
             },
             {
-                symptome: 'Erreur HTTP 401 / 403 lors de l\'archivage ou du listing GitHub Année/Mois',
-                cause: 'Token GitHub absent, expiré ou sans permission Contents : Read and write sur FCI-APP/Gestion-des-alertes-archives.',
-                solution: 'Régénérez un Fine-grained Token limité à FCI-APP/Gestion-des-alertes-archives (Contents : Read and write) puis cliquez sur BDD → Archives Année/Mois → Configurer Token GitHub.'
+                symptome: 'Erreur HTTP 401 / 403 lors de l\'archivage ou du listing GitHub Année/Mois V2',
+                cause: 'Token GitHub absent, expiré ou sans permission Contents : Read and write sur FCI-APP/Gestion-des-alertes-V2-archives.',
+                solution: 'Régénérez un Fine-grained Token limité à FCI-APP/Gestion-des-alertes-V2-archives (Contents : Read and write) puis cliquez sur BDD → Archives Année/Mois → Configurer Token GitHub.'
             },
             {
                 symptome: 'Une alerte archivée par un collègue n\'apparaît pas encore dans ma BDD',
@@ -585,27 +737,27 @@
         // =====================================================================
         bonnesPratiques: [
             {
-                titre: 'Sécurité des accès et confidentialité',
+                titre: 'Sécurité des accès, clés IA & confidentialité',
                 points: [
-                    'Ne partagez jamais votre mot de passe personnel ni votre Fine-grained Token GitHub par messagerie ou email.',
+                    'Ne partagez jamais votre mot de passe personnel, votre clé API Gemini/OpenAI ni votre Fine-grained Token GitHub par messagerie ou email.',
                     'Utilisez toujours le bouton « Déconnexion » en bas de la barre latérale sur un poste partagé.',
-                    'Limitez toujours le Token GitHub au seul dépôt privé FCI-APP/Gestion-des-alertes-archives avec le droit minimal Contents (Read and write).'
+                    'Limitez toujours le Token GitHub V2 au seul dépôt privé FCI-APP/Gestion-des-alertes-V2-archives avec le droit minimal Contents (Read and write).'
                 ]
             },
             {
-                titre: 'Qualité des fiches d\'alertes et suivi',
+                titre: 'Qualité des fiches, usage responsable de l\'IA & suivi',
                 points: [
-                    'Rédigez un objet précis, des faits chiffrés dans « Alerte » et une recommandation actionnable avec délai.',
-                    'Renseignez systématiquement l\'« Avis du responsable de l\'entité contrôlée » pour améliorer le taux de réponse suivi dans Analyse et pilotage.',
-                    'Lors d\'un recontrôle, utilisez le bouton « Suivi » (et non une nouvelle alerte isolée) afin d\'alimenter correctement le compteur Suivi (2e contrôle) et la traçabilité.'
+                    'Relisez systématiquement les champs générés ou reformulés par Agent Contrôleur IA avant de cliquer sur « Partager » puis « Archiver » : le contrôleur reste toujours responsable du constat.',
+                    'Laissez toujours le champ « Avis du responsable de l\'entité contrôlée » à la saisie exclusive du chef de centre (facultatif, jamais rédigé par l\'IA).',
+                    'Lors d\'un recontrôle, utilisez le bouton « Aide suivi 2ᵉ contrôle » puis « Suivi » (et non une nouvelle alerte isolée) afin d\'alimenter correctement le compteur Suivi (2ᵉ contrôle) et la traçabilité.'
                 ]
             },
             {
-                titre: 'Sauvegarde & Gouvernance des données',
+                titre: 'Validation des rapports, Sauvegarde & Gouvernance V2',
                 points: [
-                    'Effectuez un archivage complet mensuel (« Archiver toute la BDD (Année/Mois) ») depuis un poste Siège pour garantir une copie historique pérenne dans archives/AAAA/MM/.',
-                    'Avant toute opération administrative sensible (vidage ou migration), créez un point de sauvegarde Cloud dans Feuille 4 (Gestion des accès → Onglet 2).',
-                    'Pour toute démonstration ou formation interne, privilégiez le bouton « Mode démo » sans archiver les fiches fictives.'
+                    'Dans le Centre de Rapports & Présentations, vérifiez toujours l\'aperçu N vs N-1 et apposez votre Visa de validation humaine avant tout export Word, PDF ou PowerPoint.',
+                    'Effectuez un archivage complet mensuel (« Archiver toute la BDD (Année/Mois) ») depuis un poste Siège vers FCI-APP/Gestion-des-alertes-V2-archives.',
+                    'Avant toute opération administrative sensible dans Feuille 4, créez un point de sauvegarde Cloud dans l\'Onglet 2 (ga_v2_backups).'
                 ]
             }
         ]

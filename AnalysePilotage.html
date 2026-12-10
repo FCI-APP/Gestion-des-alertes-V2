@@ -1162,12 +1162,12 @@
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-an-enrich-ai" title="Générer une Note Comité de Direction complète via Gemini / ChatGPT / Groq sur le périmètre et comparatif N vs N-1 actuels">🧠 Rédiger Note Comité par IA Générative</button>
                     <button type="button" class="ac-btn ac-btn-gold" id="ac-an-open-studio" title="Ouvrir le Centre de Rapports &amp; Présentations pré-configuré avec votre niveau d'analyse et période (7 modèles, Agenda Date début/fin, Word / PDF / PPTX)">📄 Studio Rapports (Word · PDF · PPT)</button>
                     <button type="button" class="ac-btn ac-btn-ppt" id="ac-an-open-ppt" title="Ouvrir le Studio directement en mode Présentation Comité PowerPoint (.pptx) comparatif N vs N-1">🎯 Présentation Comité PPTX</button>
-                    <button type="button" class="ac-btn ac-btn-outline" id="ac-an-export-synth-toggle" title="Exporter directement cette synthèse au format Word (.doc) ou PDF">📤 Exporter la synthèse ▾</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-an-export-synth-toggle" title="Télécharger directement cette synthèse en fichier Word (.doc) ou PDF (.pdf)">📥 Télécharger la synthèse (Word / PDF) ▾</button>
                 </div>
-                <div id="ac-an-export-synth-menu" style="display:none;margin-bottom:10px;padding:8px 11px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:8px;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <strong style="font-size:0.8rem;color:#1B365D;">Choisissez le format d'export de la synthèse :</strong>
-                    <button type="button" class="ac-btn ac-btn-word" id="ac-an-export-word" style="padding:5px 12px;font-size:0.78rem;">📄 Format Word (.doc)</button>
-                    <button type="button" class="ac-btn ac-btn-pdf" id="ac-an-export-pdf" style="padding:5px 12px;font-size:0.78rem;">📕 Format PDF</button>
+                <div id="ac-an-export-synth-menu" style="display:none;margin-bottom:10px;padding:9px 12px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:8px;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong style="font-size:0.8rem;color:#1B365D;">Télécharger la synthèse au format :</strong>
+                    <button type="button" class="ac-btn ac-btn-word" id="ac-an-export-word" style="padding:6px 13px;font-size:0.79rem;">📥 Télécharger en Word (.doc)</button>
+                    <button type="button" class="ac-btn ac-btn-pdf" id="ac-an-export-pdf" style="padding:6px 13px;font-size:0.79rem;">📥 Télécharger en PDF (.pdf)</button>
                     <span id="ac-an-export-status" style="font-size:0.76rem;font-weight:700;color:#065F46;"></span>
                 </div>
                 <div id="ac-an-synth-content" style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:10px;padding:12px 14px;font-size:0.84rem;color:#0F172A;">
@@ -3734,22 +3734,31 @@
                 exportSynthToggle.addEventListener('click', () => {
                     const opening = exportSynthMenu.style.display === 'none';
                     exportSynthMenu.style.display = opening ? 'flex' : 'none';
-                    exportSynthToggle.textContent = opening ? '📤 Exporter la synthèse ▲' : '📤 Exporter la synthèse ▾';
+                    exportSynthToggle.textContent = opening ? '📥 Télécharger la synthèse (Word / PDF) ▲' : '📥 Télécharger la synthèse (Word / PDF) ▾';
                     if (exportSynthStatus) exportSynthStatus.textContent = '';
                 });
             }
-            function triggerExportSynth(format) {
+            async function triggerExportSynth(format) {
                 if (!lastRenderedSynthesis) refreshLocalSynthesis();
                 if (!lastRenderedSynthesis || typeof LIV.exporterSyntheseRapide !== 'function') return;
-                const res = LIV.exporterSyntheseRapide(lastRenderedSynthesis, format, {
-                    user: getUser(),
-                    recurrences: lastRenderedRecurrences,
-                    titre: `Note de Synthèse Décisionnelle (${lastRenderedSynthesis.niveau || 'COMITÉ'}) — ${lastRenderedSynthesis.perimetreLabel || 'Barid Al-Maghrib'}`
-                });
-                if (exportSynthStatus) {
-                    exportSynthStatus.textContent = res.success
-                        ? (format === 'WORD' ? `✓ Fichier Word téléchargé : ${res.filename}` : '✓ Fenêtre PDF ouverte (choisissez « Enregistrer au format PDF »)')
-                        : (res.message || "Erreur lors de l'export.");
+                if (exportSynthStatus) exportSynthStatus.textContent = format === 'PDF' ? '⏳ Génération et téléchargement du fichier PDF...' : '⏳ Téléchargement du fichier Word...';
+                try {
+                    const res = await LIV.exporterSyntheseRapide(lastRenderedSynthesis, format, {
+                        user: getUser(),
+                        recurrences: lastRenderedRecurrences,
+                        titre: `Note de Synthèse Décisionnelle (${lastRenderedSynthesis.niveau || 'COMITÉ'}) — ${lastRenderedSynthesis.perimetreLabel || 'Barid Al-Maghrib'}`
+                    });
+                    if (exportSynthStatus) {
+                        if (res && res.success) {
+                            exportSynthStatus.textContent = res.filename
+                                ? `✓ Téléchargé : ${res.filename}`
+                                : '✓ Fenêtre PDF ouverte (choisissez « Enregistrer au format PDF »)';
+                        } else {
+                            exportSynthStatus.textContent = (res && res.message) || 'Erreur lors du téléchargement.';
+                        }
+                    }
+                } catch (err) {
+                    if (exportSynthStatus) exportSynthStatus.textContent = `Erreur : ${err.message || err}`;
                 }
             }
             if ($('ac-an-export-word')) $('ac-an-export-word').addEventListener('click', () => triggerExportSynth('WORD'));

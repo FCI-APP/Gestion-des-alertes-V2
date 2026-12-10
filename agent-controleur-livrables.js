@@ -18,6 +18,10 @@
     'use strict';
 
     const PPTXGEN_CDN_URL = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+    const JSPDF_CDN_URLS = [
+        'https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+    ];
     const DIRECTION_TEMPLATE_STORAGE_KEY = 'ga_v2_ac_direction_template_v1';
 
     const REPORT_TYPES = Object.freeze({
@@ -1725,8 +1729,295 @@ ${wordXmlHead}
     // 10. EXPORT DIRECT D'UNE SYNTHÈSE DÉCISIONNELLE EN WORD (.doc) OU PDF
     // =========================================================================
 
-    function exporterSyntheseRapide(synthese, format, options) {
-        if (!synthese || !synthese.kpi) return { success: false, message: 'Aucune synthèse disponible à exporter.' };
+    function ensureJsPDF() {
+        return new Promise((resolve, reject) => {
+            const getCtor = () => (globalScope.jspdf && typeof globalScope.jspdf.jsPDF === 'function')
+                ? globalScope.jspdf.jsPDF
+                : (typeof globalScope.jsPDF === 'function' ? globalScope.jsPDF : null);
+            const existingCtor = getCtor();
+            if (existingCtor) { resolve(existingCtor); return; }
+            if (typeof document === 'undefined') { reject(new Error('jsPDF requiert un navigateur.')); return; }
+
+            let idx = 0;
+            function tryNext() {
+                if (idx >= JSPDF_CDN_URLS.length) {
+                    reject(new Error('Impossible de charger le moteur PDF (jsPDF).'));
+                    return;
+                }
+                const url = JSPDF_CDN_URLS[idx++];
+                const sc = document.createElement('script');
+                sc.src = url;
+                sc.async = true;
+                sc.setAttribute('data-ac-jspdf', '1');
+                sc.onload = () => {
+                    const ctor = getCtor();
+                    if (ctor) resolve(ctor);
+                    else tryNext();
+                };
+                sc.onerror = () => tryNext();
+                document.head.appendChild(sc);
+            }
+            tryNext();
+        });
+    }
+
+    function pdfSafeText(str) {
+        return String(str == null ? '' : str)
+            .replace(/[\u00A0\u202F]/g, ' ')
+            .replace(/[œ]/g, 'oe').replace(/[Œ]/g, 'OE')
+            .replace(/[—–]/g, '-')
+            .replace(/[’‘]/g, "'")
+            .replace(/[“”]/g, '"')
+            .replace(/…/g, '...')
+            .replace(/[•·]/g, '-')
+            .replace(/€/g, 'EUR')
+            .replace(/[\u{1F000}-\u{1FFFF}\u2600-\u27BF\uFE0F]/gu, '')
+            .replace(/\s+\n/g, '\n')
+            .replace(/[ \t]{2,}/g, ' ')
+            .trim();
+    }
+
+    async function genererSynthesePdfDirect(synthese, opts) {
+        const JsPDF = await ensureJsPDF();
+        const doc = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageW = 210;
+        const pageH = 297;
+        const marginX = 14;
+        const contentW = pageW - marginX * 2;
+        const bottomLimit = pageH - 18;
+        const user = opts.user || getCurrentUserSafe() || { username: 'utilisateur', fonction: 'Contrôleur Permanent', region: 'SIEGE' };
+        const recurrences = Array.isArray(opts.recurrences) ? opts.recurrences : [];
+        const titreDoc = opts.titre || `Synthèse Décisionnelle - ${synthese.perimetreLabel || 'Barid Al-Maghrib'}`;
+        const k = synthese.kpi;
+        const c = synthese.comparatif;
+        const nowStr = new Date().toLocaleString('fr-FR');
+        const dateFile = new Date().toISOString().slice(0, 10);
+
+        let y = 12;
+
+        function ensureSpace(neededMm) {
+            if (y + neededMm > bottomLimit) {
+                doc.addPage();
+                y = 16;
+            }
+        }
+
+        function drawSectionTitle(title, isAlert) {
+            ensureSpace(14);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(11);
+            doc.setTextColor(isAlert ? 153 : 27, isAlert ? 27 : 54, isAlert ? 27 : 93);
+            doc.text(pdfSafeText(title), marginX, y);
+            y += 2;
+            doc.setDrawColor(isAlert ? 220 : 217, isAlert ? 38 : 166, isAlert ? 38 : 30);
+            doc.setLineWidth(0.7);
+            doc.line(marginX, y, pageW - marginX, y);
+            y += 5.5;
+        }
+
+        // 1. Bannière officielle Barid Al-Maghrib
+        const titleLines = doc.setFont('helvetica', 'bold').setFontSize(13.5).splitTextToSize(pdfSafeText(titreDoc), contentW - 10);
+        const subLine = pdfSafeText(`Périmètre : ${synthese.perimetreLabel || ''} | Période : ${synthese.periodeLabel || ''}`);
+        const subLines = doc.setFont('helvetica', 'normal').setFontSize(9).splitTextToSize(subLine, contentW - 10);
+        const bannerH = 12 + titleLines.length * 5.6 + subLines.length * 4.2 + 4;
+
+        doc.setFillColor(27, 54, 93);
+        doc.rect(marginX, y, contentW, bannerH, 'F');
+        doc.setFillColor(217, 166, 30);
+        doc.rect(marginX, y + bannerH, contentW, 1.5, 'F');
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(253, 230, 138);
+        doc.text('BARID AL-MAGHRIB - DIRECTION CONTROLE GENERALE - DIVISION CONTROLE PERMANENT', marginX + 5, y + 6.5);
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(13.5);
+        doc.setTextColor(255, 255, 255);
+        doc.text(titleLines, marginX + 5, y + 13);
+
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(226, 232, 240);
+        doc.text(subLines, marginX + 5, y + 13 + titleLines.length * 5.6 + 1);
+
+        y += bannerH + 5;
+
+        // 2. Métadonnées
+        const metaText = pdfSafeText(
+            `Généré le : ${nowStr}   |   Contrôleur : ${user.username || ''} (${user.fonction || user.role || ''} - ${user.region || ''})   |   Moteur : ${synthese.moteurLabel || 'Agent Contrôleur IA (AC)'}`
+        );
+        const metaLines = doc.setFont('helvetica', 'normal').setFontSize(8.2).splitTextToSize(metaText, contentW - 6);
+        const metaH = metaLines.length * 4 + 4;
+        doc.setFillColor(248, 250, 252);
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.3);
+        doc.rect(marginX, y, contentW, metaH, 'FD');
+        doc.setTextColor(51, 65, 85);
+        doc.text(metaLines, marginX + 3, y + 4.8);
+        y += metaH + 5;
+
+        // 3. Grille 4 KPIs
+        const kpiItems = [
+            { lbl: 'ALERTES PERIMETRE', val: String(k.total), sub: c ? c.volume.formatted : `${k.centresUniques} centre(s)`, rgb: [27, 54, 93] },
+            { lbl: 'CRITIQUES (OUVERTES)', val: `${k.parRisque.CRITIQUE} (${k.critiquesOuvertes})`, sub: c ? c.critiques.formatted : `${k.parRisque.ELEVE} élevée(s)`, rgb: [185, 28, 28] },
+            { lbl: 'TAUX DE CLOTURE', val: `${k.tauxCloture} %`, sub: c ? c.tauxCloture.formatted : `${k.parEtat.CLOTUREE} clôturée(s)`, rgb: [4, 120, 87] },
+            { lbl: 'OUVERTES SANS AVIS', val: String(k.sansAvis), sub: `Couverture : ${k.couvertureParc} %`, rgb: [180, 83, 9] }
+        ];
+        const cardW = (contentW - 6) / 4;
+        const cardH = 20;
+        kpiItems.forEach((item, i) => {
+            const cx = marginX + i * (cardW + 2);
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(203, 213, 225);
+            doc.rect(cx, y, cardW, cardH, 'FD');
+            doc.setFillColor(item.rgb[0], item.rgb[1], item.rgb[2]);
+            doc.rect(cx, y, cardW, 1.2, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(7.2);
+            doc.setTextColor(71, 85, 105);
+            doc.text(pdfSafeText(item.lbl), cx + cardW / 2, y + 5.5, { align: 'center' });
+            doc.setFontSize(13);
+            doc.setTextColor(item.rgb[0], item.rgb[1], item.rgb[2]);
+            doc.text(pdfSafeText(item.val), cx + cardW / 2, y + 12.2, { align: 'center' });
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.3);
+            doc.setTextColor(51, 65, 85);
+            const subShort = pdfSafeText(item.sub).slice(0, 28);
+            doc.text(subShort, cx + cardW / 2, y + 17.5, { align: 'center' });
+        });
+        y += cardH + 7;
+
+        // 4. Synthèse Exécutive
+        drawSectionTitle('1. Note de Synthèse Exécutive', false);
+        const execParagraphs = pdfSafeText(synthese.syntheseExecutive || '').split(/\n+/).filter(Boolean);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.8);
+        doc.setTextColor(15, 23, 42);
+        execParagraphs.forEach((para) => {
+            const lines = doc.splitTextToSize(para, contentW - 8);
+            const boxH = lines.length * 4.7 + 4;
+            ensureSpace(boxH + 2);
+            doc.setFillColor(248, 250, 252);
+            doc.rect(marginX, y - 3, contentW, boxH, 'F');
+            doc.setFillColor(27, 54, 93);
+            doc.rect(marginX, y - 3, 1.4, boxH, 'F');
+            doc.text(lines, marginX + 4.5, y + 1.5);
+            y += boxH + 2.5;
+        });
+        y += 2;
+
+        // 5. Points de vigilance
+        drawSectionTitle('2. Points de Vigilance', false);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        doc.setTextColor(15, 23, 42);
+        (synthese.pointsVigilance || []).forEach((pt) => {
+            const lines = doc.splitTextToSize(`- ${pdfSafeText(pt)}`, contentW - 4);
+            ensureSpace(lines.length * 4.6 + 2);
+            doc.text(lines, marginX + 2, y);
+            y += lines.length * 4.6 + 1.5;
+        });
+        y += 2;
+
+        // 6. Priorités Managériales
+        drawSectionTitle("3. Priorités Managériales & Plan d'Action Recommandé", false);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        doc.setTextColor(15, 23, 42);
+        (synthese.prioritesManageriales || []).forEach((pt) => {
+            const lines = doc.splitTextToSize(`- ${pdfSafeText(pt)}`, contentW - 4);
+            ensureSpace(lines.length * 4.6 + 2);
+            doc.text(lines, marginX + 2, y);
+            y += lines.length * 4.6 + 1.5;
+        });
+        y += 2;
+
+        // 7. Processus exposés
+        if (k.topDomaines && k.topDomaines.length) {
+            drawSectionTitle('4. Processus les plus exposés', false);
+            ensureSpace(16);
+            doc.setFillColor(27, 54, 93);
+            doc.rect(marginX, y - 3, contentW, 7, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8.8);
+            doc.setTextColor(255, 255, 255);
+            doc.text('Processus / Domaine métier', marginX + 3, y + 1.5);
+            doc.text('Alertes', marginX + contentW - 42, y + 1.5, { align: 'center' });
+            doc.text('Part (%)', marginX + contentW - 14, y + 1.5, { align: 'center' });
+            y += 5;
+
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(8.8);
+            k.topDomaines.slice(0, 6).forEach((d, idx) => {
+                ensureSpace(7);
+                if (idx % 2 === 1) {
+                    doc.setFillColor(248, 250, 252);
+                    doc.rect(marginX, y - 1, contentW, 6.5, 'F');
+                }
+                doc.setDrawColor(203, 213, 225);
+                doc.rect(marginX, y - 1, contentW, 6.5, 'S');
+                doc.setTextColor(15, 23, 42);
+                doc.text(pdfSafeText(d.domaine).slice(0, 62), marginX + 3, y + 3.2);
+                doc.text(String(d.total), marginX + contentW - 42, y + 3.2, { align: 'center' });
+                doc.text(`${d.part} %`, marginX + contentW - 14, y + 3.2, { align: 'center' });
+                y += 6.5;
+            });
+            y += 4;
+        }
+
+        // 8. Récurrences multi-années
+        if (recurrences.length) {
+            drawSectionTitle("5. Récurrences Multi-Années Détectées (Mission d'inspection conseillée)", true);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9.2);
+            doc.setTextColor(127, 29, 29);
+            recurrences.forEach((r) => {
+                const txt = `- ${pdfSafeText(r.centre)} (${pdfSafeText(r.region || '')}) : ${r.total} alerte(s) cumulées sur l'historique BDD dont ${r.critiques} critique(s).`;
+                const lines = doc.splitTextToSize(txt, contentW - 6);
+                ensureSpace(lines.length * 4.6 + 2);
+                doc.text(lines, marginX + 3, y);
+                y += lines.length * 4.6 + 1.5;
+            });
+            y += 3;
+        }
+
+        // 9. Bloc Visa Contrôle Permanent
+        ensureSpace(20);
+        doc.setFillColor(255, 251, 235);
+        doc.setDrawColor(27, 54, 93);
+        doc.setLineWidth(0.5);
+        doc.rect(marginX, y, contentW, 15, 'FD');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(9);
+        doc.setTextColor(27, 54, 93);
+        doc.text(pdfSafeText(`Visa Contrôle Permanent : ${user.username || ''} (${user.region || ''})`), marginX + 4, y + 6);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(51, 65, 85);
+        doc.text('Date & Signature : _______________________________', pageW - marginX - 4, y + 11.5, { align: 'right' });
+
+        // Pied de page numéroté
+        const totalPages = doc.internal.getNumberOfPages();
+        for (let p = 1; p <= totalPages; p++) {
+            doc.setPage(p);
+            doc.setDrawColor(203, 213, 225);
+            doc.setLineWidth(0.3);
+            doc.line(marginX, pageH - 12, pageW - marginX, pageH - 12);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(7.8);
+            doc.setTextColor(100, 116, 139);
+            doc.text('Barid Al-Maghrib - Gestion Des Alertes V2 - Agent Contrôleur IA (AC)', marginX, pageH - 7.5);
+            doc.text(`Page ${p} / ${totalPages}`, pageW - marginX, pageH - 7.5, { align: 'right' });
+        }
+
+        const safeSlug = sanitizeFilename(synthese.perimetreLabel || synthese.niveau || 'Synthese');
+        const filename = `GA_V2_Synthese_${safeSlug}_${dateFile}.pdf`;
+        doc.save(filename);
+        return { success: true, format: 'PDF', filename, directDownload: true };
+    }
+
+    async function exporterSyntheseRapide(synthese, format, options) {
+        if (!synthese || !synthese.kpi) return { success: false, message: 'Aucune synthèse disponible à télécharger.' };
         const opts = options || {};
         const fmt = String(format || 'WORD').toUpperCase();
         const forWord = fmt !== 'PDF';
@@ -1737,6 +2028,28 @@ ${wordXmlHead}
         const c = synthese.comparatif;
         const nowStr = new Date().toLocaleString('fr-FR');
         const dateFile = new Date().toISOString().slice(0, 10);
+
+        try {
+            const db = globalScope.GADatabase || globalScope.GADBManager;
+            if (db && typeof db.enregistrerActionHistorique === 'function') {
+                db.enregistrerActionHistorique({
+                    action: 'EXPORT_SYNTHESE_AC',
+                    type: 'EXPORT_SYNTHESE_AC',
+                    objet: titreDoc,
+                    details: `Téléchargement synthèse ${fmt} — ${synthese.perimetreLabel || ''} · ${synthese.periodeLabel || ''}`,
+                    regionConcernee: (user && user.region) || 'SIEGE'
+                });
+            }
+        } catch (e) {}
+
+        // Téléchargement direct d'un vrai fichier .pdf via jsPDF (avec repli impression A4 si hors-ligne)
+        if (fmt === 'PDF') {
+            try {
+                return await genererSynthesePdfDirect(synthese, opts);
+            } catch (pdfErr) {
+                // Repli gracieux si hors connexion et jsPDF indisponible
+            }
+        }
 
         const recHtml = recurrences.length
             ? `<div class="sec" style="background:#FEF2F2;border:1.5px solid #FCA5A5;padding:10px 12px;">
@@ -1832,27 +2145,14 @@ ${wordXmlHead}
 </body>
 </html>`;
 
-        try {
-            const db = globalScope.GADatabase || globalScope.GADBManager;
-            if (db && typeof db.enregistrerActionHistorique === 'function') {
-                db.enregistrerActionHistorique({
-                    action: 'EXPORT_SYNTHESE_AC',
-                    type: 'EXPORT_SYNTHESE_AC',
-                    objet: titreDoc,
-                    details: `Export rapide synthèse ${fmt} — ${synthese.perimetreLabel || ''} · ${synthese.periodeLabel || ''}`,
-                    regionConcernee: (user && user.region) || 'SIEGE'
-                });
-            }
-        } catch (e) {}
-
         if (fmt === 'PDF') {
             const win = window.open('', '_blank', 'width=960,height=780');
-            if (!win) return { success: false, message: "Autorisez les pop-ups dans votre navigateur pour exporter la synthèse en PDF." };
+            if (!win) return { success: false, message: "Autorisez les pop-ups ou vérifiez la connexion internet pour télécharger le PDF." };
             win.document.open();
             win.document.write(docHtml);
             win.document.close();
             setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 450);
-            return { success: true, format: 'PDF' };
+            return { success: true, format: 'PDF', directDownload: false };
         }
 
         const safeSlug = sanitizeFilename(synthese.perimetreLabel || synthese.niveau || 'Synthese');
@@ -1865,7 +2165,7 @@ ${wordXmlHead}
         document.body.appendChild(a);
         a.click();
         setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} URL.revokeObjectURL(url); }, 800);
-        return { success: true, format: 'WORD', filename };
+        return { success: true, format: 'WORD', filename, directDownload: true };
     }
 
     const api = {

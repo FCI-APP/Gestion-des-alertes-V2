@@ -22,5 +22,5 @@ Porteur & Créateur du projet : **AIT BABA ISMAIL** — Contrôleur Permanent, R
 - [x] **Étape 1** : Infrastructure GA V2, dépôts GitHub (`Gestion-des-alertes-V2` + `Gestion-des-alertes-V2-archives`), isolation Firestore V2 & activation GitHub Pages.
 - [x] **Étape 2** : Noyau universel Plug & Play **Agent Contrôleur IA (AC)** (`agent-controleur-ia.js`, `agent-controleur-livrables.js`, `agent-controleur-ui.css`).
 - [x] **Étape 3** : Intégration dans Feuille 1 (`FichesAlertes.html`) & Configuration IA Hybride Admin (`GestionAcces.html`).
-- [ ] **Étape 4** : Centre de Rapports & Présentations (Word/PDF/PPTX, `N vs N-1`, prévisualisation & validation obligatoire) + Synthèses multi-niveaux (`BDDAlertes.html`, `AnalysePilotage.html`).
+- [x] **Étape 4** : Centre de Rapports & Présentations (Word/PDF/PPTX, `N vs N-1`, prévisualisation, enrichissement IA Générative & validation obligatoire) + Synthèses décisionnelles multi-niveaux (`BDDAlertes.html`, `AnalysePilotage.html`).
 - [ ] **Étape 5** : Mise à jour du Guide d'utilisation V2 (`GuideUtilisation.html`), recette multi-profils & clôture.

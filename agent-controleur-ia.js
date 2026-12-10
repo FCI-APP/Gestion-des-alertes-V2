@@ -3362,6 +3362,58 @@
         };
     }
 
+    async function genererSyntheseMultiNiveauxAsync(alertesCourantes, options) {
+        const base = genererSyntheseMultiNiveaux(alertesCourantes, options);
+        const opts = options || {};
+        if (!isCloudModeReady() || opts.forceLocal || base.kpi.total === 0) {
+            base.isOfflineMode = true;
+            return base;
+        }
+        try {
+            const k = base.kpi;
+            const c = base.comparatif;
+            const sys = [
+                'Tu es Agent Contrôleur IA (AC), Directeur Senior du Contrôle Permanent à Barid Al-Maghrib (Direction Contrôle Générale).',
+                'Rédige une note de synthèse décisionnelle d\'excellence (niveau Comité de Direction, style Gemini / Antigravity) à partir des indicateurs exacts fournis — sans inventer aucun chiffre.',
+                'Réponds UNIQUEMENT en JSON valide :',
+                '{"syntheseExecutive":"Paragraphe structuré, fluide et percutant (4 à 6 phrases)","pointsVigilance":["point 1","point 2","point 3"],"prioritesManageriales":["priorité 1","priorité 2","priorité 3"]}'
+            ].join(' ');
+            const sampleAlerts = (Array.isArray(alertesCourantes) ? alertesCourantes : []).slice(0, 12).map((a) =>
+                `- [${a.niveauRisque || 'MOYEN'} · ${a.etatAlerte || 'NON_CLOTUREE'}] ${a.centreConcerne || ''} (${a.regionConcernee || ''}) : ${a.objet || ''}`
+            ).join('\n');
+            const usr = [
+                `Niveau : ${base.niveau} | Périmètre : ${base.perimetreLabel} | Période : ${base.periodeLabel}.`,
+                `KPIs exacts : Total=${k.total}, Critiques=${k.parRisque.CRITIQUE} (ouvertes=${k.critiquesOuvertes}), Élevées=${k.parRisque.ELEVE}, Moyennes=${k.parRisque.MOYEN}, Faibles=${k.parRisque.FAIBLE}, Clôturées=${k.parEtat.CLOTUREE}, En cours=${k.parEtat.EN_COURS}, Non clôturées=${k.parEtat.NON_CLOTUREE}, Taux clôture=${k.tauxCloture}%, Ouvertes sans avis chef centre=${k.sansAvis}, Centres impactés=${k.centresUniques}.`,
+                c ? `Comparatif N vs N-1 (${opts.periodePrecedenteLabel || 'période précédente'}) : Volume ${c.volume.formatted}, Critiques ${c.critiques.formatted}, Taux clôture ${c.tauxCloture.formatted}.` : '',
+                k.topDomaines.length ? `Top processus exposés : ${k.topDomaines.slice(0, 4).map((d) => `${d.domaine} (${d.total}, ${d.part}%)`).join(', ')}.` : '',
+                k.topCentres.length ? `Top centres exposés : ${k.topCentres.slice(0, 5).map((ct) => `${ct.centre} (${ct.total} alertes, ${ct.critiques} critiques)`).join(', ')}.` : '',
+                sampleAlerts ? `Échantillon d'alertes :\n${sampleAlerts}` : ''
+            ].filter(Boolean).join('\n');
+
+            const cloudRes = await callCloudLLM(sys, usr);
+            const parsed = parseJsonRobust(cloudRes.text);
+            if (parsed && parsed.syntheseExecutive) {
+                runtimeState.lastEngineUsed = `HYBRIDE_${cloudRes.provider}`;
+                return Object.assign({}, base, {
+                    syntheseExecutive: String(parsed.syntheseExecutive).trim(),
+                    pointsVigilance: Array.isArray(parsed.pointsVigilance) && parsed.pointsVigilance.length
+                        ? parsed.pointsVigilance.map((x) => String(x).trim()).filter(Boolean)
+                        : base.pointsVigilance,
+                    prioritesManageriales: Array.isArray(parsed.prioritesManageriales) && parsed.prioritesManageriales.length
+                        ? parsed.prioritesManageriales.map((x) => String(x).trim()).filter(Boolean)
+                        : base.prioritesManageriales,
+                    moteur: `HYBRIDE_${cloudRes.provider}`,
+                    moteurLabel: `IA Générative Active (${cloudRes.provider} · ${cloudRes.model})`,
+                    isOfflineMode: false
+                });
+            }
+        } catch (err) {
+            base.fallbackReason = err && err.message ? err.message : 'Bascule Moteur Expert';
+        }
+        base.isOfflineMode = true;
+        return base;
+    }
+
     // =========================================================================
     // 15. TÂCHE 8 — COACH MÉTIER Q&R & DICTÉE VOCALE
     // =========================================================================
@@ -3504,6 +3556,7 @@
         detecterDoublonsEtRecurrences,
         evaluerSuiviDeuxiemeControle,
         genererSyntheseMultiNiveaux,
+        genererSyntheseMultiNiveauxAsync,
         repondreCoachQuestion,
         repondreCoachQuestionAsync,
         creerDicteeVocale,

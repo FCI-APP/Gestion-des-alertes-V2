@@ -1329,9 +1329,9 @@ ${wordXmlHead}
                         <div class="ac-field">
                             <label for="ac-rep-niveau">Périmètre d'analyse ${!isSiege ? '(verrouillé à votre région)' : ''}</label>
                             <select id="ac-rep-niveau" class="ac-input">
-                                ${isSiege ? '<option value="NATIONAL" selected>National (Siège &amp; 10 Régions)</option>' : ''}
-                                <option value="REGION" ${!isSiege ? 'selected' : ''}>Direction Régionale</option>
-                                <option value="CENTRE">Centre spécifique</option>
+                                ${isSiege ? `<option value="NATIONAL" ${(!opts.niveau || opts.niveau === 'NATIONAL') ? 'selected' : ''}>National (Siège &amp; 10 Régions)</option>` : ''}
+                                <option value="REGION" ${(opts.niveau === 'REGION' || (!isSiege && opts.niveau !== 'CENTRE')) ? 'selected' : ''}>Direction Régionale</option>
+                                <option value="CENTRE" ${opts.niveau === 'CENTRE' ? 'selected' : ''}>Centre spécifique</option>
                             </select>
                         </div>
 
@@ -1412,7 +1412,10 @@ ${wordXmlHead}
                             <input type="text" id="ac-edit-titre" class="ac-input">
                         </div>
                         <div class="ac-field">
-                            <label for="ac-edit-synthese">Synthèse rédigée par AC selon le modèle choisi (modifiable librement)</label>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                                <label for="ac-edit-synthese" style="margin:0;">Synthèse rédigée par AC selon le modèle choisi (modifiable librement)</label>
+                                <button type="button" class="ac-btn ac-btn-gold" id="ac-btn-enrich-report-ai" style="padding:4px 10px;font-size:0.74rem;" title="Utiliser l'IA Générative (Gemini / ChatGPT / Groq) pour élever la rédaction de la synthèse, des points de vigilance et des priorités">🧠 Enrichir par IA Générative</button>
+                            </div>
                             <textarea id="ac-edit-synthese" class="ac-textarea" rows="4"></textarea>
                         </div>
                         <div class="ac-form-grid">
@@ -1642,6 +1645,40 @@ ${wordXmlHead}
             step1Div.style.display = '';
             setStepActive(1);
         });
+
+        const btnEnrichAI = overlay.querySelector('#ac-btn-enrich-report-ai');
+        if (btnEnrichAI) {
+            btnEnrichAI.addEventListener('click', async () => {
+                if (!compiledModel || typeof IA.genererSyntheseMultiNiveauxAsync !== 'function') return;
+                if (!IA.isCloudModeReady()) {
+                    exportStatus.textContent = 'ℹ️ IA Générative Cloud non activée : synthèse actuelle rédigée par le Moteur Expert Barid intégré. Activez Gemini dans Feuille 4 (Onglet 5) pour enrichir par IA Cloud.';
+                    return;
+                }
+                const origTxt = btnEnrichAI.textContent;
+                btnEnrichAI.disabled = true;
+                btnEnrichAI.textContent = '⏳ Gemini rédige la synthèse...';
+                exportStatus.textContent = 'Enrichissement de la synthèse par IA Générative en cours...';
+                try {
+                    const enhanced = await IA.genererSyntheseMultiNiveauxAsync(compiledModel.alertesN || [], {
+                        niveau: (compiledModel.synthese && compiledModel.synthese.niveau) || 'NATIONAL',
+                        perimetreLabel: compiledModel.perimetreLabel,
+                        periodeLabel: compiledModel.periodeLabel,
+                        alertesPrecedentes: compiledModel.alertesN1 || [],
+                        periodePrecedenteLabel: compiledModel.periodePrecedenteLabel || ''
+                    });
+                    compiledModel.synthese = enhanced;
+                    overlay.querySelector('#ac-edit-synthese').value = enhanced.syntheseExecutive || '';
+                    overlay.querySelector('#ac-edit-vigilance').value = (enhanced.pointsVigilance || []).join('\n');
+                    overlay.querySelector('#ac-edit-recos').value = (enhanced.prioritesManageriales || []).join('\n');
+                    exportStatus.textContent = enhanced.isOfflineMode
+                        ? 'Bascule automatique vers le Moteur Expert Barid (service Cloud temporairement indisponible).'
+                        : `✓ Synthèse enrichie avec succès par ${enhanced.moteurLabel || 'IA Générative'}. Relisez puis cochez votre visa avant export.`;
+                } finally {
+                    btnEnrichAI.disabled = false;
+                    btnEnrichAI.textContent = origTxt;
+                }
+            });
+        }
 
         visaCheck.addEventListener('change', () => {
             const ok = visaCheck.checked;

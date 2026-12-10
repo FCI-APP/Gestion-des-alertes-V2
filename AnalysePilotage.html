@@ -16,6 +16,10 @@
     <!-- Chart.js (graphiques interactifs) & SheetJS (Export Excel multi-onglets) -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Module universel Agent Contrôleur IA (AC) — Synthèses Multi-Niveaux & Studio Comité -->
+    <link rel="stylesheet" href="agent-controleur-ui.css">
+    <script src="agent-controleur-ia.js"></script>
+    <script src="agent-controleur-livrables.js"></script>
     <style>
         html, :root, body {
             color-scheme: light only !important;
@@ -925,6 +929,7 @@
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5L12 14l2.5 4L16 13"/></svg>
                     Exporter Word
                 </button>
+                <button type="button" id="ac-an-open-studio-top" class="btn btn-sm" style="background:#D9A61E;color:#0F172A;border-color:#B7890E;font-weight:800;" title="Ouvrir le Centre de Rapports &amp; Présentations Agent Contrôleur IA (Word, PDF, PowerPoint modifiable avec comparatif N vs N-1 et validation obligatoire)">📄 Studio IA (Word·PDF·PPT)</button>
                 <button type="button" id="btn-print" class="btn btn-sm" title="Imprimer ou enregistrer en PDF">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
                     Imprimer / PDF
@@ -1133,6 +1138,35 @@
             <div class="summary-footer-line">
                 <span id="summary-period-line">Période analysée : Toutes les dates · Source en direct : BDD des alertes</span>
                 <span>Visibilité : Contrôleur créateur + Région concernée + Siège (Admin + Directeur + 5 Chefs de service).</span>
+            </div>
+        </section>
+
+        <!-- 5 TER. AGENT CONTRÔLEUR IA (AC) — SYNTHÈSE DÉCISIONNELLE MULTI-NIVEAUX (TÂCHE 7) & STUDIO COMITÉ (TÂCHE 9) -->
+        <section class="ac-copilot-panel" id="ac-an-panel" data-block="SUMMARY" aria-label="Agent Contrôleur IA — Synthèse Multi-Niveaux et Studio Comité de Direction" style="margin-bottom:16px;">
+            <div class="ac-panel-header">
+                <div class="ac-panel-brand">
+                    <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="Agent Contrôleur IA (AC)" class="ac-avatar-sm">
+                    <div>
+                        <div class="ac-panel-title">Agent Contrôleur IA (AC) — Synthèse Multi-Niveaux &amp; Studio Présentations Comité</div>
+                        <div class="ac-panel-subtitle">Synchronisé avec votre vue active (Centre · Région · National) · Comparatif N vs N-1 · Récurrences multi-années · Exports Word / PDF / PowerPoint modifiable.</div>
+                    </div>
+                </div>
+                <div class="ac-header-right">
+                    <span class="ac-engine-pill" id="ac-an-engine-badge">Moteur Expert Barid</span>
+                    <button type="button" class="ac-btn-toggle" id="ac-an-toggle">Réduire ▲</button>
+                </div>
+            </div>
+            <div class="ac-panel-body" id="ac-an-body">
+                <div class="ac-actions-bar" style="margin-top:0;margin-bottom:10px;">
+                    <button type="button" class="ac-btn ac-btn-primary" id="ac-an-refresh-synth">📊 Actualiser Synthèse (Vue active)</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-an-enrich-ai" title="Générer une Note Comité de Direction complète via Gemini / ChatGPT / Groq sur le périmètre et comparatif N vs N-1 actuels">🧠 Rédiger Note Comité par IA Générative</button>
+                    <button type="button" class="ac-btn ac-btn-gold" id="ac-an-open-studio" title="Ouvrir le Centre de Rapports &amp; Présentations pré-configuré avec votre niveau d'analyse et période (7 modèles, Agenda Date début/fin, Word / PDF / PPTX)">📄 Studio Rapports (Word · PDF · PPT)</button>
+                    <button type="button" class="ac-btn ac-btn-ppt" id="ac-an-open-ppt" title="Ouvrir le Studio directement en mode Présentation Comité PowerPoint (.pptx) comparatif N vs N-1">🎯 Présentation Comité PPTX</button>
+                    <button type="button" class="ac-btn ac-btn-ghost" id="ac-an-copy-synth">📋 Copier la Note</button>
+                </div>
+                <div id="ac-an-synth-content" style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:10px;padding:12px 14px;font-size:0.84rem;color:#0F172A;">
+                    <div style="color:#64748B;">Calcul de la synthèse décisionnelle multi-niveaux et du comparatif N vs N-1...</div>
+                </div>
             </div>
         </section>
 
@@ -3385,6 +3419,356 @@
                     if (!document.hidden) window.GADatabase.syncFromFirestore(true);
                 }, 10000);
             }
+        })();
+    </script>
+
+    <!-- CONTRÔLEUR UNIVERSEL AGENT CONTRÔLEUR IA (AC) — FEUILLE 3 (ANALYSE & PILOTAGE) -->
+    <script>
+        (function () {
+            'use strict';
+            const IA = window.AgentControleurIA;
+            const LIV = window.AgentControleurLivrables;
+            if (!IA || !LIV) return;
+
+            const $ = (id) => document.getElementById(id);
+            const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const SIEGE_ROLES = new Set(['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE']);
+
+            function getUser() {
+                try { return (window.GAAuth && window.GAAuth.getCurrentUser()) || null; } catch (e) { return null; }
+            }
+            function isSiegeUser(u) {
+                if (!u) return true;
+                const r = String(u.region || '').trim().toUpperCase();
+                return r === 'SIEGE' || SIEGE_ROLES.has(u.role);
+            }
+            function readAuthorizedAlerts() {
+                let raw = [];
+                try {
+                    if (window.GADatabase && typeof window.GADatabase.readLocalAlerts === 'function') {
+                        raw = window.GADatabase.readLocalAlerts() || [];
+                    } else {
+                        const s = localStorage.getItem('ga_v2_bdd_alertes_store_v1');
+                        raw = s ? (JSON.parse(s) || []) : [];
+                    }
+                } catch (e) { raw = []; }
+                const u = getUser();
+                if (!u || isSiegeUser(u)) return raw;
+                const ur = String(u.region || '').trim().toUpperCase();
+                return raw.filter((a) => String(a.regionConcernee || '').trim().toUpperCase() === ur || String(a.regionCreateur || '').trim().toUpperCase() === ur);
+            }
+
+            function getActiveLevel() {
+                const activeNav = document.querySelector('.sidebar-sublink.active[data-level]');
+                const lvl = activeNav ? (activeNav.getAttribute('data-level') || '') : '';
+                if (lvl === 'CENTRE' || lvl === 'REGION' || lvl === 'NATIONAL') return lvl;
+                return isSiegeUser(getUser()) ? 'NATIONAL' : 'REGION';
+            }
+
+            function readActiveFilters() {
+                const activeTabBtn = document.querySelector('.kpi-card.active-tab');
+                const tab = activeTabBtn ? (activeTabBtn.getAttribute('data-tab') || 'TOUTES') : 'TOUTES';
+                return {
+                    tab,
+                    dateDebut: ($('f-date-debut') && $('f-date-debut').value) || '',
+                    dateFin: ($('f-date-fin') && $('f-date-fin').value) || '',
+                    region: ($('f-region') && $('f-region').value) || '',
+                    centre: ($('f-centre') && $('f-centre').value) || '',
+                    controleur: ($('f-controleur') && $('f-controleur').value) || '',
+                    etat: ($('f-etat') && $('f-etat').value) || '',
+                    risque: ($('f-risque') && $('f-risque').value) || '',
+                    search: (($('f-search') && $('f-search').value) || '').trim().toLowerCase()
+                };
+            }
+
+            function applyFilters(allAlerts, flt) {
+                return allAlerts.filter((a) => {
+                    if (flt.tab === 'SUIVI' && !a.estSuivi) return false;
+                    if (['CLOTUREE', 'EN_COURS', 'NON_CLOTUREE'].includes(flt.tab) && a.etatAlerte !== flt.tab) return false;
+                    const d = String(a.dateAlerte || '').slice(0, 10);
+                    if (flt.dateDebut && flt.dateFin) {
+                        if (!d || d < flt.dateDebut || d > flt.dateFin) return false;
+                    } else if (flt.dateDebut) {
+                        if (d !== flt.dateDebut) return false;
+                    } else if (flt.dateFin) {
+                        if (!d || d > flt.dateFin) return false;
+                    }
+                    if (flt.region && String(a.regionConcernee || '') !== flt.region) return false;
+                    if (flt.centre && String(a.centreConcerne || '') !== flt.centre) return false;
+                    if (flt.controleur && String(a.controleur || '') !== flt.controleur) return false;
+                    if (flt.etat && String(a.etatAlerte || '') !== flt.etat) return false;
+                    if (flt.risque && String(a.niveauRisque || '') !== flt.risque) return false;
+                    if (flt.search) {
+                        const hay = `${a.reference || ''} ${a.objet || ''} ${a.description || ''} ${a.risqueIdentifie || ''} ${a.recommandation || ''} ${a.centreConcerne || ''} ${a.regionConcernee || ''}`.toLowerCase();
+                        if (!hay.includes(flt.search)) return false;
+                    }
+                    return true;
+                });
+            }
+
+            function buildScopeContext(allAlerts, flt) {
+                const u = getUser();
+                const isSiege = isSiegeUser(u);
+                let niveau = getActiveLevel();
+                let region = isSiege ? (flt.region || '') : String((u && u.region) || '');
+                let centre = flt.centre || '';
+                if (!isSiege && niveau === 'NATIONAL') niveau = 'REGION';
+                if (centre) niveau = 'CENTRE';
+
+                const perimetreLabel = niveau === 'CENTRE'
+                    ? (centre ? `Centre ${centre}${region ? ` (${IA.REGION_LABELS[region] || region})` : ''}` : 'Vue Analyse par Centre')
+                    : niveau === 'REGION'
+                        ? (region ? `Direction Régionale ${IA.REGION_LABELS[region] || region}` : 'Vue Analyse Régionale')
+                        : 'Réseau National (Siège & 10 Directions Régionales)';
+
+                let periodeLabel = 'Toutes les dates (Comparatif glissant 30j N vs N-1)';
+                let alertesCourantesPourN = null;
+                let alertesPrecedentes = null;
+                let periodePrecedenteLabel = '';
+
+                if (flt.dateDebut && flt.dateFin && typeof LIV.calculerPeriodes === 'function') {
+                    const per = LIV.calculerPeriodes('PERSONNALISE', { dateDebut: flt.dateDebut, dateFin: flt.dateFin });
+                    periodeLabel = per.labelN;
+                    periodePrecedenteLabel = per.labelN1;
+                    alertesCourantesPourN = applyFilters(allAlerts, flt);
+                    const fltPrev = Object.assign({}, flt, { dateDebut: per.startN1, dateFin: per.endN1 });
+                    alertesPrecedentes = applyFilters(allAlerts, fltPrev);
+                } else {
+                    alertesCourantesPourN = applyFilters(allAlerts, flt);
+                    if (!flt.dateDebut && !flt.dateFin && typeof LIV.calculerPeriodes === 'function') {
+                        const per30 = LIV.calculerPeriodes('MENSUEL', {});
+                        periodeLabel = `Historique filtré (${alertesCourantesPourN.length} alerte(s)) · Ref. N-1 : ${per30.labelN1}`;
+                        periodePrecedenteLabel = per30.labelN1;
+                        const fltPrev = Object.assign({}, flt, { dateDebut: per30.startN1, dateFin: per30.endN1 });
+                        alertesPrecedentes = applyFilters(allAlerts, fltPrev);
+                    } else if (flt.dateDebut) {
+                        periodeLabel = `Journée du ${IA.utils.formatDateFR(flt.dateDebut)}`;
+                    } else if (flt.dateFin) {
+                        periodeLabel = `Jusqu'au ${IA.utils.formatDateFR(flt.dateFin)}`;
+                    }
+                }
+
+                return { niveau, region, centre, perimetreLabel, periodeLabel, alertesCourantesPourN, alertesPrecedentes, periodePrecedenteLabel };
+            }
+
+            function findMultiYearRecurrences(allAlerts, filteredAlerts) {
+                const activeCentres = new Set(filteredAlerts.map((a) => a.centreConcerne).filter(Boolean));
+                const counts = {};
+                allAlerts.forEach((a) => {
+                    if (!a.centreConcerne || !activeCentres.has(a.centreConcerne)) return;
+                    if (!counts[a.centreConcerne]) counts[a.centreConcerne] = { centre: a.centreConcerne, region: a.regionConcernee || '', total: 0, critiques: 0 };
+                    counts[a.centreConcerne].total++;
+                    if (a.niveauRisque === 'CRITIQUE') counts[a.centreConcerne].critiques++;
+                });
+                return Object.values(counts)
+                    .filter((c) => c.total >= 3)
+                    .sort((a, b) => b.total - a.total || b.critiques - a.critiques)
+                    .slice(0, 5);
+            }
+
+            let lastRenderedSynthesis = null;
+
+            function updateBadge() {
+                const badge = $('ac-an-engine-badge');
+                if (!badge) return;
+                const cfg = IA.getHybridConfig();
+                badge.textContent = IA.isCloudModeReady()
+                    ? `🧠 IA Générative (${cfg.provider} · ${cfg.model})`
+                    : '⚙️ Moteur Expert Barid (Intégré)';
+            }
+
+            function renderSynthesisCard(synth, recurrences, noteTag) {
+                const box = $('ac-an-synth-content');
+                if (!box) return;
+                lastRenderedSynthesis = synth;
+                const k = synth.kpi;
+                const c = synth.comparatif;
+                const recHtml = recurrences && recurrences.length
+                    ? `<div style="margin-top:8px;padding:8px 10px;background:#FEF2F2;border:1px solid #FCA5A5;border-radius:8px;font-size:0.79rem;color:#7F1D1D;">
+                        <strong>🚨 Foyers récurrents multi-années (toute la BDD — mission d'inspection / contrôle approfondi conseillée) :</strong>
+                        ${recurrences.map((r) => `<span style="display:inline-block;margin:3px 6px 0 0;padding:2px 8px;background:#FFFFFF;border:1px solid #F87171;border-radius:999px;font-weight:700;">${esc(r.centre)} (${r.total} alertes · ${r.critiques} crit.)</span>`).join('')}
+                       </div>`
+                    : '';
+
+                const domHtml = k.topDomaines && k.topDomaines.length
+                    ? `<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:0.76rem;">
+                        <strong style="color:#1B365D;">Processus les plus exposés :</strong>
+                        ${k.topDomaines.slice(0, 4).map((d) => `<span style="padding:2px 9px;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:999px;font-weight:700;color:#1E293B;">${esc(d.domaine)} : ${d.total} (${d.part}%)</span>`).join('')}
+                       </div>`
+                    : '';
+
+                box.innerHTML = `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px;">
+                        <div style="font-size:0.81rem;font-weight:800;color:#1B365D;">
+                            Niveau ${esc(synth.niveau)} · ${esc(synth.perimetreLabel)} · ${esc(synth.periodeLabel)}
+                        </div>
+                        <span style="font-size:0.72rem;font-weight:700;padding:3px 9px;border-radius:999px;background:${noteTag && noteTag.includes('IA Générative') ? '#ECFDF5' : '#EFF6FF'};color:${noteTag && noteTag.includes('IA Générative') ? '#065F46' : '#1E3A8A'};border:1px solid #BFDBFE;">
+                            ${esc(noteTag || 'Moteur Expert Barid (temps réel)')}
+                        </span>
+                    </div>
+
+                    <div class="ac-preview-kpi-grid" style="margin-bottom:10px;">
+                        <div class="ac-kpi-card"><div class="ac-kpi-lbl">Volume analysé</div><div class="ac-kpi-val">${k.total}</div><div class="ac-kpi-delta">${c ? `N vs N-1 : ${esc(c.volume.formatted)}` : `${k.centresUniques} centre(s)`}</div></div>
+                        <div class="ac-kpi-card ac-kpi-red"><div class="ac-kpi-lbl">Critiques (ouvertes)</div><div class="ac-kpi-val">${k.parRisque.CRITIQUE} (${k.critiquesOuvertes})</div><div class="ac-kpi-delta">${c ? `N vs N-1 : ${esc(c.critiques.formatted)}` : `${k.parRisque.ELEVE} élevée(s)`}</div></div>
+                        <div class="ac-kpi-card ac-kpi-green"><div class="ac-kpi-lbl">Taux de clôture</div><div class="ac-kpi-val">${k.tauxCloture} %</div><div class="ac-kpi-delta">${c ? `N vs N-1 : ${esc(c.tauxCloture.formatted)}` : `${k.parEtat.CLOTUREE} clôturée(s)`}</div></div>
+                        <div class="ac-kpi-card ac-kpi-amber"><div class="ac-kpi-lbl">Couverture parc / Sans avis</div><div class="ac-kpi-val">${k.couvertureParc} %</div><div class="ac-kpi-delta">${k.centresUniques} centres · ${k.sansAvis} sans avis</div></div>
+                    </div>
+
+                    <div style="padding:10px 12px;background:#F8FAFC;border-left:4px solid #1B365D;border-radius:6px;margin-bottom:8px;line-height:1.55;">
+                        <strong style="color:#1B365D;">Note de Synthèse Comité de Direction :</strong><br>
+                        ${esc(synth.syntheseExecutive)}
+                    </div>
+
+                    <div class="ac-form-grid" style="gap:10px;">
+                        <div style="padding:8px 10px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;font-size:0.8rem;">
+                            <strong style="color:#92400E;">⚠️ Points de vigilance &amp; Risques majeurs :</strong>
+                            <ul style="margin:5px 0 0 16px;padding:0;line-height:1.45;">
+                                ${(synth.pointsVigilance || []).map((p) => `<li>${esc(p)}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div style="padding:8px 10px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:8px;font-size:0.8rem;">
+                            <strong style="color:#1E3A8A;">🎯 Plan d'action &amp; Priorités managériales :</strong>
+                            <ul style="margin:5px 0 0 16px;padding:0;line-height:1.45;">
+                                ${(synth.prioritesManageriales || []).map((p) => `<li>${esc(p)}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+                    ${domHtml}
+                    ${recHtml}`;
+            }
+
+            function refreshLocalSynthesis() {
+                const allAlerts = readAuthorizedAlerts();
+                const flt = readActiveFilters();
+                const ctx = buildScopeContext(allAlerts, flt);
+                const synth = IA.genererSyntheseMultiNiveaux(ctx.alertesCourantesPourN, {
+                    niveau: ctx.niveau,
+                    perimetreLabel: ctx.perimetreLabel,
+                    periodeLabel: ctx.periodeLabel,
+                    alertesPrecedentes: ctx.alertesPrecedentes,
+                    periodePrecedenteLabel: ctx.periodePrecedenteLabel
+                });
+                const recurrences = findMultiYearRecurrences(allAlerts, ctx.alertesCourantesPourN);
+                renderSynthesisCard(synth, recurrences, 'Synthèse multi-niveaux · Moteur Expert Barid');
+            }
+
+            async function runCloudEnrichedSynthesis() {
+                const btn = $('ac-an-enrich-ai');
+                const allAlerts = readAuthorizedAlerts();
+                const flt = readActiveFilters();
+                const ctx = buildScopeContext(allAlerts, flt);
+                const recurrences = findMultiYearRecurrences(allAlerts, ctx.alertesCourantesPourN);
+                if (!IA.isCloudModeReady()) {
+                    refreshLocalSynthesis();
+                    const box = $('ac-an-synth-content');
+                    if (box) {
+                        box.insertAdjacentHTML('afterbegin', '<div class="ac-alert-card ac-lvl-warning" style="margin-bottom:8px;">IA Générative Cloud non activée — synthèse générée par le Moteur Expert Barid intégré. Activez Gemini dans <a href="GestionAcces.html#tabAgentIA" style="font-weight:800;text-decoration:underline;">Feuille 4 → Onglet 5</a> pour obtenir une note Comité rédigée par IA Générative.</div>');
+                    }
+                    return;
+                }
+                const orig = btn ? btn.textContent : '';
+                if (btn) { btn.disabled = true; btn.textContent = '⏳ Gemini rédige la Note Comité...'; }
+                try {
+                    const synth = await IA.genererSyntheseMultiNiveauxAsync(ctx.alertesCourantesPourN, {
+                        niveau: ctx.niveau,
+                        perimetreLabel: ctx.perimetreLabel,
+                        periodeLabel: ctx.periodeLabel,
+                        alertesPrecedentes: ctx.alertesPrecedentes,
+                        periodePrecedenteLabel: ctx.periodePrecedenteLabel
+                    });
+                    renderSynthesisCard(synth, recurrences, synth.isOfflineMode ? 'Moteur Expert Barid (bascule auto)' : (synth.moteurLabel || '🧠 IA Générative Active'));
+                } finally {
+                    if (btn) { btn.disabled = false; btn.textContent = orig; }
+                }
+            }
+
+            function openReportsStudio(presetMode) {
+                const allAlerts = readAuthorizedAlerts();
+                const flt = readActiveFilters();
+                const ctx = buildScopeContext(allAlerts, flt);
+                const typeGuess = (flt.dateDebut && flt.dateFin) ? 'PERSONNALISE' : 'MENSUEL';
+                const isPptPreset = presetMode === 'PPT_COMITE';
+                LIV.ouvrirStudioRapports({
+                    type: typeGuess,
+                    modeleRapport: isPptPreset ? 'COMPARATIF' : 'ANALYTIQUE',
+                    formeRapport: isPptPreset ? 'SYNTHESE' : 'DETAILLE',
+                    niveau: ctx.niveau,
+                    region: ctx.region,
+                    centre: ctx.centre,
+                    dateDebut: flt.dateDebut || '',
+                    dateFin: flt.dateFin || '',
+                    alertes: allAlerts,
+                    user: getUser()
+                });
+            }
+
+            // Toggle réduire/déplier
+            const toggleBtn = $('ac-an-toggle');
+            const bodyDiv = $('ac-an-body');
+            if (toggleBtn && bodyDiv) {
+                toggleBtn.addEventListener('click', () => {
+                    const hidden = bodyDiv.style.display === 'none';
+                    bodyDiv.style.display = hidden ? '' : 'none';
+                    toggleBtn.textContent = hidden ? 'Réduire ▲' : 'Déplier ▼';
+                });
+            }
+
+            if ($('ac-an-refresh-synth')) $('ac-an-refresh-synth').addEventListener('click', refreshLocalSynthesis);
+            if ($('ac-an-enrich-ai')) $('ac-an-enrich-ai').addEventListener('click', runCloudEnrichedSynthesis);
+            if ($('ac-an-open-studio')) $('ac-an-open-studio').addEventListener('click', () => openReportsStudio('STANDARD'));
+            if ($('ac-an-open-studio-top')) $('ac-an-open-studio-top').addEventListener('click', () => openReportsStudio('STANDARD'));
+            if ($('ac-an-open-ppt')) $('ac-an-open-ppt').addEventListener('click', () => openReportsStudio('PPT_COMITE'));
+
+            if ($('ac-an-copy-synth')) {
+                $('ac-an-copy-synth').addEventListener('click', async () => {
+                    if (!lastRenderedSynthesis) refreshLocalSynthesis();
+                    const s = lastRenderedSynthesis;
+                    if (!s) return;
+                    const text = [
+                        `NOTE DE SYNTHÈSE COMITÉ DE DIRECTION — BARID AL-MAGHRIB`,
+                        `Périmètre : ${s.perimetreLabel} (${s.niveau}) | ${s.periodeLabel}`,
+                        '',
+                        s.syntheseExecutive,
+                        '',
+                        'POINTS DE VIGILANCE :',
+                        ...(s.pointsVigilance || []).map((p) => `- ${p}`),
+                        '',
+                        'PRIORITÉS MANAGÉRIALES :',
+                        ...(s.prioritesManageriales || []).map((p) => `- ${p}`)
+                    ].join('\n');
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        const btn = $('ac-an-copy-synth');
+                        const orig = btn.textContent;
+                        btn.textContent = '✓ Note copiée !';
+                        setTimeout(() => { btn.textContent = orig; }, 1800);
+                    } catch (e) {}
+                });
+            }
+
+            // Synchronisation automatique sur changement de vue (Centre / Région / National), filtres, onglets KPI & sync BDD
+            ['f-date-debut', 'f-date-fin', 'f-region', 'f-centre', 'f-controleur', 'f-etat', 'f-risque', 'f-search'].forEach((id) => {
+                const el = $(id);
+                if (el) {
+                    el.addEventListener('change', () => setTimeout(refreshLocalSynthesis, 40));
+                    if (id === 'f-search') el.addEventListener('input', () => setTimeout(refreshLocalSynthesis, 90));
+                }
+            });
+            document.querySelectorAll('.sidebar-sublink[data-level], .kpi-card[data-tab]').forEach((el) => {
+                el.addEventListener('click', () => setTimeout(refreshLocalSynthesis, 70));
+            });
+            if ($('btn-reset-filters')) {
+                $('btn-reset-filters').addEventListener('click', () => setTimeout(refreshLocalSynthesis, 70));
+            }
+            window.addEventListener('hashchange', () => setTimeout(refreshLocalSynthesis, 70));
+            try {
+                const bc = new BroadcastChannel('ga_v2_database_sync');
+                bc.onmessage = () => setTimeout(refreshLocalSynthesis, 120);
+            } catch (e) {}
+
+            IA.loadHybridConfigFromCloud().then(updateBadge).catch(updateBadge);
+            updateBadge();
+            setTimeout(refreshLocalSynthesis, 180);
         })();
     </script>
 </body>

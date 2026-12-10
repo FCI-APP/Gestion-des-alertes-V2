@@ -1170,6 +1170,9 @@
                         </button>
                     </div>
 
+                    <!-- BARRE DES PROPOSITIONS VALIDÉES MÉMORISÉES PAR AC (APPLIQUÉES À GÉNÉRER, EXEMPLES, SAISIE MANUELLE & REFORMULER) -->
+                    <div id="ac-active-proposals-bar" class="ac-active-proposals-bar" style="display:none;"></div>
+
                     <!-- MENU « REFORMULER » (5 OPTIONS : ALERTE · RECOMMANDATION · RISQUE · REFORMULER TOUT · PROPOSER VOTRE AMÉLIORATION) -->
                     <div id="ac-reformuler-panel" class="ac-reformuler-box" style="display:none;background:#EFF6FF;">
                         <div class="ac-reformuler-head">
@@ -3986,17 +3989,89 @@
                 }
             }
 
-            let lastChatDirective = '';
+            const PROPOSALS_STORAGE_KEY = 'ga_v2_ac_active_proposals_v1';
+            let activeProposals = [];
+            try {
+                const savedP = sessionStorage.getItem(PROPOSALS_STORAGE_KEY);
+                if (savedP) {
+                    const parsedP = JSON.parse(savedP);
+                    if (Array.isArray(parsedP)) activeProposals = parsedP.filter((s) => typeof s === 'string' && s.trim());
+                }
+            } catch (e) { activeProposals = []; }
+
+            function saveActiveProposals() {
+                try { sessionStorage.setItem(PROPOSALS_STORAGE_KEY, JSON.stringify(activeProposals)); } catch (e) {}
+            }
+
+            function renderActiveProposalsBar() {
+                const bar = $('ac-active-proposals-bar');
+                if (!bar) return;
+                if (!activeProposals.length) {
+                    bar.style.display = 'none';
+                    bar.innerHTML = '';
+                    return;
+                }
+                bar.style.display = 'flex';
+                bar.innerHTML = `
+                    <strong>✓ Propositions validées mémorisées par AC (${activeProposals.length}) :</strong>
+                    ${activeProposals.map((p, idx) => `
+                        <span class="ac-active-pill">
+                            ${esc(p)}
+                            <button type="button" data-rm-proposal="${idx}" title="Retirer cette proposition">×</button>
+                        </span>`).join('')}
+                    <button type="button" class="ac-btn ac-btn-ghost" id="ac-clear-active-proposals" style="padding:2px 8px;font-size:0.71rem;margin-left:auto;">Tout effacer</button>`;
+                bar.querySelectorAll('[data-rm-proposal]').forEach((b) => {
+                    b.addEventListener('click', () => {
+                        const i = Number(b.getAttribute('data-rm-proposal'));
+                        if (!isNaN(i)) {
+                            activeProposals.splice(i, 1);
+                            saveActiveProposals();
+                            renderActiveProposalsBar();
+                        }
+                    });
+                });
+                const clrAll = $('ac-clear-active-proposals');
+                if (clrAll) {
+                    clrAll.addEventListener('click', () => {
+                        activeProposals = [];
+                        saveActiveProposals();
+                        renderActiveProposalsBar();
+                    });
+                }
+            }
+
+            function rememberProposal(msg) {
+                const clean = String(msg || '').trim();
+                if (!clean) return;
+                const normClean = IA.utils.normalizeText(clean);
+                // Ne pas mémoriser une commande ponctuelle de remplacement "remplace X par Y"
+                if (/^remplace[rz]?\s+/.test(normClean)) return;
+                // Si une nouvelle consigne concerne le taux de conformité, remplacer l'ancienne pour garder le chiffre le plus récent
+                const isCompRate = /\btaux\s+(?:de\s+)?(?:conformite|non[-\s]?conformite|d[\s']?anomalie)\b/.test(normClean);
+                if (isCompRate) {
+                    activeProposals = activeProposals.filter((p) => !/\btaux\s+(?:de\s+)?(?:conformite|non[-\s]?conformite|d[\s']?anomalie)\b/.test(IA.utils.normalizeText(p)));
+                } else {
+                    activeProposals = activeProposals.filter((p) => IA.utils.normalizeText(p) !== normClean);
+                }
+                activeProposals.push(clean);
+                if (activeProposals.length > 8) activeProposals.shift();
+                saveActiveProposals();
+                renderActiveProposalsBar();
+            }
 
             function getWritingOpts() {
                 const lvlEl = $('ac-writing-level');
                 const styEl = $('ac-writing-style');
                 const chatIn = $('ac-chat-input');
                 const liveDir = chatIn && chatIn.value ? chatIn.value.trim() : '';
+                const combined = activeProposals.slice();
+                if (liveDir && !combined.some((p) => p.toLowerCase() === liveDir.toLowerCase())) {
+                    combined.push(liveDir);
+                }
                 return {
                     niveauRedaction: lvlEl ? lvlEl.value : 'STANDARD',
                     styleExpression: styEl ? styEl.value : 'AUTO',
-                    directives: liveDir || lastChatDirective || ''
+                    directives: combined.join(' ; ')
                 };
             }
 
@@ -4048,6 +4123,7 @@
 
             IA.loadHybridConfigFromCloud().then(updateEngineBadge).catch(updateEngineBadge);
             updateEngineBadge();
+            renderActiveProposalsBar();
 
             // Remplir la liste des 8 exemples multi-processus
             const demoSelect = $('ac-demo-select');
@@ -4076,6 +4152,9 @@
                     if (selected) {
                         brouillonEl.value = selected.brouillon;
                         brouillonEl.focus();
+                        if (activeProposals.length > 0 && feedbackEl) {
+                            feedbackEl.innerHTML = `<div class="ac-alert-card ac-lvl-ok"><strong>✓ Exemple chargé</strong> — Vos ${activeProposals.length} proposition(s) validée(s) restent actives et seront automatiquement appliquées lorsque vous cliquerez sur « ⚡ Générer la Fiche de A à Z » ou « 🔄 Reformuler ».</div>`;
+                        }
                     }
                 });
             }
@@ -4333,7 +4412,9 @@
             if (chatClearBtn) {
                 chatClearBtn.addEventListener('click', () => {
                     chatHistory.length = 0;
-                    lastChatDirective = '';
+                    activeProposals = [];
+                    saveActiveProposals();
+                    renderActiveProposalsBar();
                     if (chatInputEl) chatInputEl.value = '';
                     renderChatWelcome();
                 });
@@ -4365,15 +4446,24 @@
                 }
                 const snap = readFormSnapshot();
                 const brouillonTxt = brouillonEl ? brouillonEl.value.trim() : '';
-                if (!snap.objet && !snap.description && !brouillonTxt) {
-                    appendChatBubble('agent', '⚠️ Veuillez d\'abord saisir un brouillon en tirets ou remplir un champ de la fiche afin que je puisse appliquer votre amélioration.');
-                    return;
-                }
 
                 appendChatBubble('user', esc(message));
                 chatHistory.push({ role: 'user', text: message });
-                lastChatDirective = message;
+                rememberProposal(message);
                 chatInputEl.value = '';
+
+                // Si aucune fiche ni brouillon n'est encore saisi : mémoriser la règle pour la prochaine génération / exemple / saisie
+                if (!snap.objet && !snap.description && !snap.recommandation && !snap.risqueIdentifie && !brouillonTxt) {
+                    appendChatBubble(
+                        'agent',
+                        `✓ <strong>Proposition mémorisée !</strong> Je tiendrai automatiquement compte de « <em>${esc(message)}</em> » dès que vous choisirez un exemple, saisirez un brouillon ou cliquerez sur <strong>⚡ Générer la Fiche de A à Z</strong> / <strong>🔄 Reformuler</strong>.`,
+                        ['Choisir un exemple puis Générer']
+                    );
+                    if (feedbackEl) {
+                        feedbackEl.innerHTML = `<div class="ac-alert-card ac-lvl-ok"><strong>✓ Proposition mémorisée par AC :</strong> ${esc(message)} — elle sera appliquée automatiquement à votre prochaine fiche / exemple.</div>`;
+                    }
+                    return;
+                }
 
                 pushUndoSnapshot(snap);
                 reformulerCounter++;
@@ -4394,7 +4484,8 @@
                         controleur: user.username || '',
                         regionUtilisateur: user.region && user.region !== 'SIEGE' ? user.region : '',
                         iteration: reformulerCounter,
-                        history: chatHistory
+                        history: chatHistory,
+                        activeProposals: activeProposals.slice()
                     });
 
                     const regNode = $(fieldIds.regionConcernee);

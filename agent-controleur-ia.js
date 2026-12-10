@@ -1886,6 +1886,7 @@
         { id: 'PLAN_3_ETAPES', cat: 'Format & Style', label: 'Plan en 3 phases (Immédiat / Préventif / Suivi)' },
         { id: 'CHRONOLOGIQUE', cat: 'Format & Style', label: 'Présentation narrative & chronologique' },
         // Exigences Métier & Contrôle
+        { id: 'TAUX_CONFORMITE', cat: 'Exigences Métier', label: "Intégrer le taux de conformité dans l'alerte" },
         { id: 'REF_PROCEDURES', cat: 'Exigences Métier', label: 'Renforcer la référence aux procédures Barid' },
         { id: 'SEPARATION_TACHES', cat: 'Exigences Métier', label: 'Insister sur séparation des tâches & double signature' },
         { id: 'PISTE_AUDIT', cat: 'Exigences Métier', label: "Insister sur piste d'audit & pièces justificatives" },
@@ -1917,100 +1918,241 @@
         return { level, styleOpt, dNorm };
     }
 
+    function detectTargetFromMessage(msgText, explicitCible) {
+        if (explicitCible && ['ALERTE', 'RISQUE', 'RECOMMANDATION', 'TOUT'].includes(explicitCible)) {
+            return explicitCible;
+        }
+        const n = normalizeText(msgText || '');
+        if (/\b(tout|toute la fiche|tous les champs|ensemble|globalement)\b/.test(n)) return 'TOUT';
+        const wantsAlerte = /\b(alerte|constat|constats|description|fait|faits|taux de conformite|taux d anomalie|taux de non conformite|echantillon|sondage)\b/.test(n);
+        const wantsReco = /\b(recommandation|recommandations|reco|plan d action|delai|echeance|24h|48h|preuve|cloture|inspection)\b/.test(n);
+        const wantsRisque = /\b(risque|risques|criticite|gravite|fraude|impact financier|impact client)\b/.test(n);
+        const count = (wantsAlerte ? 1 : 0) + (wantsReco ? 1 : 0) + (wantsRisque ? 1 : 0);
+        if (count === 1) {
+            if (wantsAlerte) return 'ALERTE';
+            if (wantsReco) return 'RECOMMANDATION';
+            if (wantsRisque) return 'RISQUE';
+        }
+        if (/\bdans l alerte\b|\bpour l alerte\b|\bsur l alerte\b/.test(n)) return 'ALERTE';
+        if (/\bdans la recommandation\b|\bpour la recommandation\b|\bsur la recommandation\b/.test(n)) return 'RECOMMANDATION';
+        if (/\bdans le risque\b|\bpour le risque\b|\bsur le risque\b/.test(n)) return 'RISQUE';
+        return 'TOUT';
+    }
+
+    function stripConversationalWrappers(clauseRaw) {
+        let s = String(clauseRaw || '').trim();
+        // Retirer les formules conversationnelles en début de phrase (insensible aux accents)
+        const leadPatterns = [
+            /^(?:bonjour[,!\s]*)?(?:je\s+veux|je\s+voudrais|je\s+souhaite|j'aimerais|peux[-\s]?tu|pouvez[-\s]?vous|merci\s+de|merci\s+d'|il\s+faut|il\s+faudrait|veuillez)\s+(?:que\s+l['’]?agent\s+|que\s+tu\s+|qu['’]il\s+|que\s+ac\s+)?/i,
+            /^(?:pour\s+que\s+l['’]?agent\s+|que\s+l['’]?agent\s+)/i,
+            /^(?:ajoute[rz]?|int[eéè]gre[rz]?|ins[eéè]re[rz]?|pr[eé]cise[rz]?|mentionne[rz]?|indique[rz]?|mets?|mettre|inclure|inclus)\s+(?:que\s+|qu['’]|le\s+fait\s+que\s+)?/i
+        ];
+        for (let pass = 0; pass < 3; pass++) {
+            const before = s;
+            leadPatterns.forEach((rx) => { s = s.replace(rx, '').trim(); });
+            if (s === before) break;
+        }
+        // Retirer les compléments de destination en fin de phrase ("dans l'alerte", "dans la recommandation", "dans le risque")
+        s = s.replace(/\s+(?:dans|sur|pour)\s+(?:l['’]?alerte|la\s+description|la\s+recommandation|le\s+risque|toute\s+la\s+fiche)\s*[.!?]*$/i, '').trim();
+        return s;
+    }
+
+    function buildComplianceRateSentence(clauseRaw, contextText, niveauRisque) {
+        const cRaw = String(clauseRaw || '');
+        const cNorm = normalizeText(cRaw);
+        const combined = `${cRaw}\n${contextText || ''}`;
+
+        // 1. Pourcentage explicitement donné dans la consigne (prioritaire) ou dans le contexte
+        const pctInClause = cRaw.match(/(\d+(?:[.,]\d+)?)\s*%/);
+        if (pctInClause) {
+            const val = parseFloat(pctInClause[1].replace(',', '.'));
+            if (!isNaN(val) && val >= 0 && val <= 100) {
+                const isNonConf = /\b(non[-\s]?conformite|anomalie|ecart|defaut|erreur)\b/.test(cNorm);
+                const conf = isNonConf ? Math.max(0, +(100 - val).toFixed(1)) : +val.toFixed(1);
+                const nonConf = +(100 - conf).toFixed(1);
+                return `Indicateur de conformité relevé : taux de conformité établi à ${conf} % sur le périmètre contrôlé (soit ${nonConf} % de non-conformité, en deçà du standard attendu de 100 %).`;
+            }
+        }
+
+        // 2. Calcul automatique si un ratio d'échantillon existe (ex : "3 dossiers sur 10", "4 opérations sur 20", "5 anomalies/15")
+        // Exclure les dates (JJ/MM/AAAA, AAAA-MM-JJ), les horaires (24h/48h) et les numéros de circulaire (n°14/2025)
+        const cleanedForRatio = combined
+            .replace(/\b\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{2,4}\b/g, ' ')
+            .replace(/\b\d{4}-\d{2}-\d{2}\b/g, ' ')
+            .replace(/\b(?:24|48|72)\s*h\s*\/\s*(?:24|48|72)\s*h\b/gi, ' ')
+            .replace(/\bn°\s*\d+(?:\/[a-z0-9-]+)+/gi, ' ');
+        const ratioMatch = cleanedForRatio.match(/(\d+)\s*(?:op[eé]rations?|dossiers?|envois?|colis|d[eé]p[eê]ches?|pi[eè]ces?|retraits?|anomalies?|cas|[eé]l[eé]ments?)?\s*(?:non\s+conformes?|en\s+anomalie|anormales?|sans\s+[^\d\n]{3,35})?\s+sur\s+(\d+)/i)
+            || cleanedForRatio.match(/(\d+)\s*(?:op[eé]rations?|dossiers?|envois?|colis|d[eé]p[eê]ches?|pi[eè]ces?|retraits?|anomalies?|cas|[eé]l[eé]ments?)\s*\/\s*(\d+)/i);
+        if (ratioMatch) {
+            const num = parseInt(ratioMatch[1], 10);
+            const den = parseInt(ratioMatch[2], 10);
+            if (den >= 2 && num >= 0 && num <= den) {
+                const isConformes = /\bconformes?\b/.test(normalizeText(ratioMatch[0])) && !/\bnon\s+conformes?\b/.test(normalizeText(ratioMatch[0]));
+                const conf = isConformes ? +((num / den) * 100).toFixed(1) : +(((den - num) / den) * 100).toFixed(1);
+                const nonConf = +(100 - conf).toFixed(1);
+                const nbAnom = isConformes ? (den - num) : num;
+                return `Indicateur de conformité calculé : sur un échantillon de ${den} élément(s) vérifié(s), ${nbAnom} anomalie(s) constatée(s), soit un taux de conformité de ${conf} % (${nonConf} % de non-conformité par rapport au référentiel Barid Al-Maghrib).`;
+            }
+        }
+
+        // 3. Aucun chiffre encore saisi : intégrer un indicateur professionnel prêt à compléter
+        const critLabel = niveauRisque || 'À CONFIRMER';
+        return `Indicateur de conformité du contrôle : taux de conformité constaté insuffisant au regard des anomalies relevées (taux mesuré : [__ %] sur l'échantillon vérifié, pour une cible réglementaire de 100 % — criticité ${critLabel}).`;
+    }
+
+    function formulateCustomClause(clauseRaw, targetField, primary, contextText, niveauRisque) {
+        const cNorm = normalizeText(clauseRaw || '');
+        if (!cNorm) return '';
+
+        // Cas métier dédié : taux de conformité / non-conformité / anomalie
+        if (/\btaux\s+(?:de\s+)?(?:conformite|non[-\s]?conformite|d[\s']?anomalie|d[\s']?erreur|de\s+respect|de\s+couverture)\b/.test(cNorm)) {
+            return buildComplianceRateSentence(clauseRaw, contextText, niveauRisque);
+        }
+
+        // Cas métier dédié : circulaire / note / texte réglementaire
+        const cleaned = stripConversationalWrappers(clauseRaw);
+        if (!cleaned || cleaned.length < 3) return '';
+
+        if (/\b(circulaire|note de service|instruction|procedure n|article)\b/.test(cNorm)) {
+            return `Référence réglementaire applicable : ${ensureSentenceEnd(capitalizeFirst(cleaned))}`;
+        }
+        if (/\b(echantillon|sondage|nombre d operations|nombre de dossiers|volume controle)\b/.test(cNorm)) {
+            return `Périmètre d'échantillonnage vérifié : ${ensureSentenceEnd(capitalizeFirst(cleaned))}`;
+        }
+        if (/\b(avant\s+(?:le|lundi|mardi|mercredi|jeudi|vendredi|samedi)|date limite|echeance)\b/.test(cNorm) && targetField === 'RECOMMANDATION') {
+            return `Échéance impérative de suivi : ${ensureSentenceEnd(capitalizeFirst(cleaned))}`;
+        }
+
+        return ensureSentenceEnd(capitalizeFirst(cleaned));
+    }
+
     function appliquerDirectivesSurChamps(fields, directivesText, primary, cible) {
         const rawDir = String(directivesText || '').trim();
         if (!rawDir) return fields;
-        const dNorm = normalizeText(rawDir);
         const voice = getProcessVoice(primary);
         const out = Object.assign({}, fields);
-        const applyAlerte = !cible || cible === 'TOUT' || cible === 'ALERTE';
-        const applyRisque = !cible || cible === 'TOUT' || cible === 'RISQUE';
-        const applyReco = !cible || cible === 'TOUT' || cible === 'RECOMMANDATION';
+        const contextText = `${out.objet || ''}\n${out.description || ''}\n${out.recommandation || ''}`;
 
         const appendOnce = (text, snippet) => {
-            if (!text || !snippet) return text;
-            const snNorm = normalizeText(snippet).slice(0, 32);
-            if (snNorm && normalizeText(text).includes(snNorm)) return text;
-            return `${text.trim()}\n${snippet}`;
+            if (!snippet) return text || '';
+            const base = String(text || '').trim();
+            if (!base) return snippet;
+            const snNorm = normalizeText(snippet).slice(0, 36);
+            if (snNorm && normalizeText(base).includes(snNorm)) return base;
+            return `${base}\n${snippet}`;
         };
 
-        // Directives sur ALERTE
-        if (applyAlerte && out.description) {
-            if (/\b(procedure|procedures|referentiel|barid)\b/.test(dNorm)) {
-                out.description = appendOnce(out.description, `Écart caractérisé au regard des ${voice.referentiel}.`);
-            }
-            if (/\b(piste d audit|justificatif|piece|documentaire)\b/.test(dNorm)) {
-                out.description = appendOnce(out.description, `L'absence de pièces justificatives probantes compromet la reconstitution de la piste d'audit sur les opérations vérifiées.`);
-            }
-            if (/\b(separation des taches|double signature)\b/.test(dNorm)) {
-                out.description = appendOnce(out.description, `Ces constats mettent directement en cause le respect de la séparation des tâches et de la double validation hiérarchique.`);
-            }
-            if (/\b(responsabilite manageriale|1er niveau|premier niveau|supervision)\b/.test(dNorm)) {
-                out.description = appendOnce(out.description, `Ils traduisent par ailleurs une insuffisance manifeste de la supervision et du contrôle de premier niveau au sein du centre.`);
-            }
-            if (/\b(ferme|urgence|conservatoire)\b/.test(dNorm)) {
-                out.description = appendOnce(out.description, `La gravité des faits constatés impose une prise en charge hiérarchique immédiate et des mesures conservatoires sans délai.`);
-            }
-        }
+        const knownTagsRx = /^(?:\+\s*)?(?:plus formel|direction generale|plus concis|synthese flash|plus developpe|expertise|ton ferme|mesures conservatoires|ton constructif|accompagnement centre|structurer en puces|paragraphe fluide|format norme audit|frap|plan en 3 phases|presentation narrative|chronologique|renforcer la reference aux procedures|insister sur separation des taches|insister sur piste d audit|mettre en avant les impacts financiers|souligner la responsabilite manageriale|signaler un risque de fraude|mettre en avant le risque d image|durcir le delai de suivi|preciser les preuves documentaires|proposer une mission d inspection)/;
 
-        // Directives sur RISQUE
-        if (applyRisque && out.risqueIdentifie) {
-            if (/\b(impact financier|financiers|comptable)\b/.test(dNorm)) {
-                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Enjeu financier & comptable : risque de perte pécuniaire directe, d'altération des arrêtés comptables et d'écarts non apurés.`);
-            }
-            if (/\b(fraude|malveillance|detournement)\b/.test(dNorm)) {
-                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Alerte fraude / malveillance : la faille de contrôle constatée crée une vulnérabilité propice aux détournements ou manipulations non détectées.`);
-            }
-            if (/\b(image|client|qualite de service|reputation)\b/.test(dNorm)) {
-                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Risque d'image & qualité de service : dégradation de la confiance client, hausse des réclamations et impact réputationnel pour Barid Al-Maghrib.`);
-            }
-            if (/\b(separation des taches|double signature)\b/.test(dNorm)) {
-                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Rupture de séparation des tâches : l'exécution et la validation non dissociées neutralisent les barrières de contrôle interne.`);
-            }
-            if (/\b(responsabilite manageriale|1er niveau)\b/.test(dNorm)) {
-                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Risque de gouvernance : défaillance du pilotage de premier niveau favorisant l'installation durable des écarts.`);
-            }
-        }
-
-        // Directives sur RECOMMANDATION
-        if (applyReco && out.recommandation) {
-            if (/\b(24h|48h|durcir|delai|urgence)\b/.test(dNorm)) {
-                out.recommandation = out.recommandation.replace(/\bsous (?:72 heures|7 jours|15 jours|30 jours)\b/gi, 'sous 24h à 48h (urgence absolue)');
-                if (!/24h|48h/i.test(out.recommandation)) {
-                    out.recommandation = appendOnce(out.recommandation, `Échéance impérative resserrée : exécution des mesures conservatoires sous 24h et contrôle de suivi sous 48h.`);
-                }
-            }
-            if (/\b(preuve|preuves|cloture|justificatif)\b/.test(dNorm)) {
-                out.recommandation = appendOnce(out.recommandation, `Preuves documentaires obligatoires pour lever l'alerte : ${capitalizeFirst(voice.preuveAttendue)}.`);
-            }
-            if (/\b(inspection|mission d inspection|controle approfondi)\b/.test(dNorm)) {
-                out.recommandation = appendOnce(out.recommandation, `Escalade recommandée : programmer une mission d'inspection / contrôle approfondi sur le périmètre « ${primary.processus} » afin d'écarter tout risque systémique.`);
-            }
-            if (/\b(preventif|anti-recidive|durable)\b/.test(dNorm)) {
-                out.recommandation = appendOnce(out.recommandation, `Volet préventif anti-récidive : instaurer une check-list périodique visée par la hiérarchie et organiser une sensibilisation ciblée de l'équipe.`);
-            }
-            if (/\b(pedagogique|constructif|accompagnement)\b/.test(dNorm)) {
-                out.recommandation = appendOnce(out.recommandation, `Accompagnement opérationnel : appuyer le chef de centre par un atelier de rappel pratique des procédures avec le Service Opérations Régional.`);
-            }
-        }
-
-        // Intégrer proprement une éventuelle consigne personnalisée libre qui ne correspond pas aux mots-clés standards
-        const knownTagsRx = /(plus formel|direction generale|plus concis|synthese flash|plus developpe|expertise|ton ferme|mesures conservatoires|constructif|accompagnement|puces|points cles|paragraphe fluide|sans puces|norme audit|frap|3 phases|chronologique|procedures barid|separation des taches|double signature|piste d audit|pieces justificatives|impacts financiers|responsabilite manageriale|fraude|malveillance|image|qualite client|24h|48h|preuves documentaires|inspection approfondie|anti-recidive)/;
-        const customClauses = rawDir
+        const clauses = rawDir
             .split(/[;\n]+/)
             .map((s) => s.trim())
-            .filter((s) => s.length >= 6 && !knownTagsRx.test(normalizeText(s)));
+            .filter(Boolean);
 
-        if (customClauses.length > 0) {
-            const customNote = customClauses.map((c) => ensureSentenceEnd(capitalizeFirst(c))).join(' ');
-            if (applyReco && out.recommandation) {
-                out.recommandation = appendOnce(out.recommandation, `Précision complémentaire demandée : ${customNote}`);
-            } else if (applyAlerte && out.description) {
-                out.description = appendOnce(out.description, `Précision complémentaire : ${customNote}`);
-            } else if (applyRisque && out.risqueIdentifie) {
-                out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Point d'attention spécifique : ${customNote}`);
+        clauses.forEach((clause) => {
+            const cNorm = normalizeText(clause);
+            const explicitSingle = (cible && cible !== 'TOUT' && cible !== 'AUTO') ? cible : '';
+            const clauseTarget = explicitSingle || detectTargetFromMessage(clause, '');
+            const applyAlerte = clauseTarget === 'TOUT' || clauseTarget === 'ALERTE';
+            const applyRisque = clauseTarget === 'TOUT' || clauseTarget === 'RISQUE';
+            const applyReco = clauseTarget === 'TOUT' || clauseTarget === 'RECOMMANDATION';
+            let matchedStandard = false;
+
+            // Directives standard sur ALERTE
+            if (applyAlerte && out.description) {
+                if (/\b(procedure|procedures|referentiel|barid)\b/.test(cNorm) && !/\btaux\b/.test(cNorm)) {
+                    out.description = appendOnce(out.description, `Écart caractérisé au regard des ${voice.referentiel}.`);
+                    matchedStandard = true;
+                }
+                if (/\b(piste d audit|pieces justificatives|justificatif probant)\b/.test(cNorm)) {
+                    out.description = appendOnce(out.description, `L'absence de pièces justificatives probantes compromet la reconstitution de la piste d'audit sur les opérations vérifiées.`);
+                    matchedStandard = true;
+                }
+                if (/\b(separation des taches|double signature)\b/.test(cNorm)) {
+                    out.description = appendOnce(out.description, `Ces constats mettent directement en cause le respect de la séparation des tâches et de la double validation hiérarchique.`);
+                    matchedStandard = true;
+                }
+                if (/\b(responsabilite manageriale|1er niveau|premier niveau|supervision)\b/.test(cNorm)) {
+                    out.description = appendOnce(out.description, `Ils traduisent par ailleurs une insuffisance manifeste de la supervision et du contrôle de premier niveau au sein du centre.`);
+                    matchedStandard = true;
+                }
+                if (/\b(ton ferme|mesures conservatoires|urgence absolue)\b/.test(cNorm)) {
+                    out.description = appendOnce(out.description, `La gravité des faits constatés impose une prise en charge hiérarchique immédiate et des mesures conservatoires sans délai.`);
+                    matchedStandard = true;
+                }
             }
-        }
+
+            // Directives standard sur RISQUE
+            if (applyRisque && out.risqueIdentifie) {
+                if (/\b(impact financier|impacts financiers|comptable)\b/.test(cNorm)) {
+                    out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Enjeu financier & comptable : risque de perte pécuniaire directe, d'altération des arrêtés comptables et d'écarts non apurés.`);
+                    matchedStandard = true;
+                }
+                if (/\b(fraude|malveillance|detournement)\b/.test(cNorm)) {
+                    out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Alerte fraude / malveillance : la faille de contrôle constatée crée une vulnérabilité propice aux détournements ou manipulations non détectées.`);
+                    matchedStandard = true;
+                }
+                if (/\b(risque d image|image|qualite client|qualite de service|reputation)\b/.test(cNorm)) {
+                    out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Risque d'image & qualité de service : dégradation de la confiance client, hausse des réclamations et impact réputationnel pour Barid Al-Maghrib.`);
+                    matchedStandard = true;
+                }
+                if (/\b(separation des taches|double signature)\b/.test(cNorm)) {
+                    out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Rupture de séparation des tâches : l'exécution et la validation non dissociées neutralisent les barrières de contrôle interne.`);
+                    matchedStandard = true;
+                }
+                if (/\b(responsabilite manageriale|1er niveau)\b/.test(cNorm)) {
+                    out.risqueIdentifie = appendOnce(out.risqueIdentifie, `Risque de gouvernance : défaillance du pilotage de premier niveau favorisant l'installation durable des écarts.`);
+                    matchedStandard = true;
+                }
+            }
+
+            // Directives standard sur RECOMMANDATION
+            if (applyReco && out.recommandation) {
+                if (/\b(24h|48h|durcir le delai|delai de suivi)\b/.test(cNorm)) {
+                    out.recommandation = out.recommandation.replace(/\bsous (?:72 heures|7 jours|15 jours|30 jours)\b/gi, 'sous 24h à 48h (urgence absolue)');
+                    if (!/24h|48h/i.test(out.recommandation)) {
+                        out.recommandation = appendOnce(out.recommandation, `Échéance impérative resserrée : exécution des mesures conservatoires sous 24h et contrôle de suivi sous 48h.`);
+                    }
+                    matchedStandard = true;
+                }
+                if (/\b(preuves documentaires|preuve de cloture|preuves de cloture)\b/.test(cNorm)) {
+                    out.recommandation = appendOnce(out.recommandation, `Preuves documentaires obligatoires pour lever l'alerte : ${capitalizeFirst(voice.preuveAttendue)}.`);
+                    matchedStandard = true;
+                }
+                if (/\b(mission d inspection|inspection approfondie|controle approfondi)\b/.test(cNorm)) {
+                    out.recommandation = appendOnce(out.recommandation, `Escalade recommandée : programmer une mission d'inspection / contrôle approfondi sur le périmètre « ${primary.processus} » afin d'écarter tout risque systémique.`);
+                    matchedStandard = true;
+                }
+                if (/\b(preventif|anti-recidive)\b/.test(cNorm)) {
+                    out.recommandation = appendOnce(out.recommandation, `Volet préventif anti-récidive : instaurer une check-list périodique visée par la hiérarchie et organiser une sensibilisation ciblée de l'équipe.`);
+                    matchedStandard = true;
+                }
+                if (/\b(pedagogique|constructif|accompagnement)\b/.test(cNorm)) {
+                    out.recommandation = appendOnce(out.recommandation, `Accompagnement opérationnel : appuyer le chef de centre par un atelier de rappel pratique des procédures avec le Service Opérations Régional.`);
+                    matchedStandard = true;
+                }
+            }
+
+            // Directives personnalisées ou métier spécifiques (ex : taux de conformité, circulaire, échantillon, précision libre)
+            const isPureStyleTag = knownTagsRx.test(cNorm) || /\b(plus formel|plus concis|plus court|plus developpe|format frap|norme audit|en puces|points cles|paragraphe fluide|sans puces|plan en 3 phases|chronologique|narratif|reformuler|reecrire)\b/.test(cNorm);
+            const hasComplianceRate = /\btaux\s+(?:de\s+)?(?:conformite|non[-\s]?conformite|d[\s']?anomalie|d[\s']?erreur|de\s+respect|de\s+couverture)\b/.test(cNorm);
+
+            if (hasComplianceRate || (!matchedStandard && !isPureStyleTag && clause.length >= 4)) {
+                const dest = clauseTarget === 'RISQUE' ? 'RISQUE'
+                    : clauseTarget === 'RECOMMANDATION' ? 'RECOMMANDATION'
+                        : 'ALERTE';
+                const sentence = formulateCustomClause(clause, dest, primary, contextText, out.niveauRisque);
+                if (sentence) {
+                    if (dest === 'ALERTE') {
+                        out.description = appendOnce(out.description, sentence);
+                    } else if (dest === 'RISQUE') {
+                        out.risqueIdentifie = appendOnce(out.risqueIdentifie, sentence);
+                    } else {
+                        out.recommandation = appendOnce(out.recommandation, sentence);
+                    }
+                }
+            }
+        });
 
         return out;
     }
@@ -2085,7 +2227,7 @@
         };
 
         if (directivesText) {
-            result = appliquerDirectivesSurChamps(result, directivesText, primary, 'TOUT');
+            result = appliquerDirectivesSurChamps(result, directivesText, primary, opts.cible || 'TOUT');
             result.avisResponsable = '';
         }
 
@@ -2173,6 +2315,7 @@
                 niveauRedaction: level,
                 styleExpression: tryStyle,
                 directives: directivesText,
+                cible,
                 skipStyleOverride: attempt > 0,
                 controleur: f.controleur || '',
                 regionUtilisateur: f.regionConcernee || ''
@@ -2241,35 +2384,22 @@
     //        (« Proposer votre amélioration » — conversation continue avec AC)
     // =========================================================================
 
-    function detectTargetFromMessage(msgText, explicitCible) {
-        if (explicitCible && ['ALERTE', 'RISQUE', 'RECOMMANDATION', 'TOUT'].includes(explicitCible)) {
-            return explicitCible;
-        }
-        const n = normalizeText(msgText || '');
-        if (/\b(tout|toute la fiche|tous les champs|ensemble|globalement)\b/.test(n)) return 'TOUT';
-        const wantsAlerte = /\b(alerte|constat|constats|description|fait|faits)\b/.test(n);
-        const wantsReco = /\b(recommandation|recommandations|reco|plan d action|delai|echeance|24h|48h|preuve|cloture|inspection)\b/.test(n);
-        const wantsRisque = /\b(risque|risques|criticite|gravite|fraude|impact financier|impact client)\b/.test(n);
-        const count = (wantsAlerte ? 1 : 0) + (wantsReco ? 1 : 0) + (wantsRisque ? 1 : 0);
-        if (count === 1) {
-            if (wantsAlerte) return 'ALERTE';
-            if (wantsReco) return 'RECOMMANDATION';
-            if (wantsRisque) return 'RISQUE';
-        }
-        return 'TOUT';
-    }
-
     async function dialoguerAmeliorationFiche(ficheActuelle, messageUtilisateur, options) {
         const msg = String(messageUtilisateur || '').trim();
         const opts = options || {};
         const f = Object.assign({}, ficheActuelle || {});
         const cible = detectTargetFromMessage(msg, opts.cible === 'AUTO' ? '' : opts.cible);
         const iteration = Math.max(1, Number(opts.iteration || 1));
-        const history = Array.isArray(opts.history) ? opts.history : [];
+        const activeProposals = Array.isArray(opts.activeProposals) ? opts.activeProposals.filter(Boolean) : [];
+        const allProposalsText = Array.from(new Set(activeProposals.concat([msg]))).join(' ; ');
         const nMsg = normalizeText(msg);
+        const primary = detectDomains(`${opts.brouillon || ''} ${f.objet || ''} ${f.description || ''}`)[0].domain;
+        const contextText = `${opts.brouillon || ''}\n${f.objet || ''}\n${f.description || ''}\n${f.recommandation || ''}`;
 
         const modifications = [];
         let patch = null;
+        let insertedSentence = '';
+        const asksComplianceRate = /\btaux\s+(?:de\s+)?(?:conformite|non[-\s]?conformite|d[\s']?anomalie|d[\s']?erreur|de\s+respect|de\s+couverture)\b/.test(nMsg);
 
         // 1. Détection éventuelle d'une demande explicite de changement de niveau de risque
         let forcedRiskLevel = '';
@@ -2316,78 +2446,86 @@
             }
         }
 
-        // 3. Détection d'une consigne d'ajout explicite ("ajoute que ...", "précise que ...", "mentionne ...")
-        let cleanAdditionClause = '';
-        const addMatch = msg.match(/^(?:ajoute[rz]?|precise[rz]?|mentionne[rz]?|indique[rz]?|integre[rz]?)\s+(?:que\s+|qu'|le fait que\s+)?(.+)$/i);
-        if (addMatch && addMatch[1] && addMatch[1].trim().length >= 5) {
-            cleanAdditionClause = ensureSentenceEnd(capitalizeFirst(addMatch[1].trim()));
-        }
-
-        // 4. Si aucune fiche n'est encore remplie mais un brouillon existe, générer la fiche complète avec la consigne
-        const hasFicheContent = Boolean((f.objet || '').trim() || (f.description || '').trim());
+        const hasFicheContent = Boolean((f.objet || '').trim() || (f.description || '').trim() || (f.recommandation || '').trim() || (f.risqueIdentifie || '').trim());
         const hasBrouillon = Boolean(String(opts.brouillon || '').trim());
+        const asksStyleOrRewrite = /\b(style|format|frap|puces|paragraphe|fluide|sans puces|concis|court|developpe|approfondi|formel|ferme|chronologique|3 phases|reformul|reecri|raccourci|plus court|plus long)\b/.test(nMsg);
+        const asksAddOrIntegrate = asksComplianceRate || /\b(ajoute|ajouter|integre|integrer|insere|inserer|precise|preciser|mentionne|mentionner|indique|indiquer|mets|mettre|inclure|inclus)\b/.test(nMsg);
 
         if (!patch) {
-            // Combiner les préférences récentes de la conversation + message courant (prioritaire)
-            const recentUserMsgs = history
-                .filter((h) => h && h.role === 'user' && h.text)
-                .slice(-2)
-                .map((h) => h.text);
-            const effectiveDirectives = cleanAdditionClause ? '' : msg;
-
             if (!hasFicheContent && hasBrouillon) {
+                // Cas où l'utilisateur a choisi un exemple ou écrit un brouillon et valide une proposition AVANT de générer
                 const generated = await genererFicheDepuisBrouillon(opts.brouillon, {
                     controleur: opts.controleur || f.controleur || '',
                     regionUtilisateur: opts.regionUtilisateur || f.regionConcernee || '',
                     niveauRedaction: opts.niveauRedaction,
                     styleExpression: opts.styleExpression,
-                    directives: msg
+                    directives: allProposalsText
                 });
                 patch = Object.assign({}, generated);
                 delete patch.avisResponsable;
-                modifications.push('Fiche complète générée depuis votre brouillon en appliquant votre proposition');
-            } else {
-                // Si ajout pur sur un champ existant sans demande de changement de style global
-                const asksStyleChange = /\b(style|format|frap|puces|paragraphe|fluide|concis|court|developpe|approfondi|formel|ferme|chronologique|3 phases|reformul|ameliore|reecri|raccourci)\b/.test(nMsg);
-                if (cleanAdditionClause && !asksStyleChange && !forcedRiskLevel && hasFicheContent) {
-                    patch = {};
-                    const addKey = cible === 'RISQUE' ? 'risqueIdentifie'
-                        : cible === 'RECOMMANDATION' ? 'recommandation'
-                            : 'description';
-                    const prevVal = String(f[addKey] || '').trim();
-                    patch[addKey] = prevVal ? `${prevVal}\n${cleanAdditionClause}` : cleanAdditionClause;
-                    patch._meta = {
-                        moteur: 'MOTEUR_EXPERT_BARID',
-                        moteurLabel: 'Dialogue Agent Contrôleur IA',
-                        cible,
-                        iteration,
-                        styleLabel: 'Enrichissement ciblé',
-                        niveauRedaction: resolveWritingLevel(opts.niveauRedaction)
-                    };
-                    modifications.push(`Élément intégré directement dans « ${addKey === 'description' ? 'Alerte' : addKey === 'risqueIdentifie' ? 'Risque' : 'Recommandation'} »`);
-                } else {
-                    const combinedDir = effectiveDirectives || msg;
-                    patch = await reformulerChampOuFiche(f, {
-                        cible,
-                        brouillon: opts.brouillon || '',
-                        niveauRedaction: opts.niveauRedaction,
-                        styleExpression: opts.styleExpression,
-                        directives: combinedDir,
-                        iteration,
-                        conversationContext: recentUserMsgs.concat([msg]).join(' | ')
-                    });
-                    if (cleanAdditionClause) {
-                        const addKey = cible === 'RISQUE' ? 'risqueIdentifie'
-                            : cible === 'RECOMMANDATION' ? 'recommandation'
-                                : 'description';
-                        if (patch[addKey] && !normalizeText(patch[addKey]).includes(normalizeText(cleanAdditionClause).slice(0, 28))) {
-                            patch[addKey] = `${patch[addKey].trim()}\n${cleanAdditionClause}`;
-                        }
+                modifications.push('Fiche complète générée depuis votre brouillon / exemple avec intégration de votre proposition');
+            } else if (hasFicheContent && asksAddOrIntegrate && !asksStyleOrRewrite && !forcedRiskLevel) {
+                // Cas clé : l'utilisateur a saisi manuellement ou généré une fiche et demande d'intégrer/ajouter un élément précis
+                // -> On PRÉSERVE 100 % du texte actuel et on intègre proprement la formulation métier dans le champ cible !
+                const updated = appliquerDirectivesSurChamps(f, msg, primary, cible);
+                patch = {};
+                const checkKeys = cible === 'ALERTE' ? ['description']
+                    : cible === 'RISQUE' ? ['risqueIdentifie']
+                        : cible === 'RECOMMANDATION' ? ['recommandation']
+                            : ['description', 'risqueIdentifie', 'recommandation'];
+                checkKeys.forEach((k) => {
+                    if (updated[k] && updated[k] !== f[k]) {
+                        patch[k] = updated[k];
                     }
-                    const meta = patch._meta || {};
-                    if (meta.styleLabel) modifications.push(`Style rédactionnel : ${meta.styleLabel}`);
-                    if (meta.niveauRedaction) modifications.push(`Niveau de rédaction : ${meta.niveauRedaction}`);
+                });
+                // Si une ligne d'indicateur de conformité existait déjà avec [__ %] et que l'utilisateur fournit maintenant un chiffre, on la met à jour proprement !
+                if (asksComplianceRate) {
+                    const newSentence = buildComplianceRateSentence(msg, contextText, f.niveauRisque);
+                    insertedSentence = newSentence;
+                    const destKey = cible === 'RISQUE' ? 'risqueIdentifie' : cible === 'RECOMMANDATION' ? 'recommandation' : 'description';
+                    const baseField = String(f[destKey] || '').trim();
+                    if (/Indicateur de conformit[eé]/i.test(baseField)) {
+                        patch[destKey] = baseField.replace(/Indicateur de conformit[eé][^\n]*/i, newSentence);
+                    } else if (!patch[destKey]) {
+                        patch[destKey] = baseField ? `${baseField}\n${newSentence}` : newSentence;
+                    }
+                } else if (!Object.keys(patch).length) {
+                    // Fallback garanti : formuler proprement la proposition et l'intégrer dans le champ ciblé
+                    const destField = cible === 'RISQUE' ? 'RISQUE' : cible === 'RECOMMANDATION' ? 'RECOMMANDATION' : 'ALERTE';
+                    const destKey = destField === 'RISQUE' ? 'risqueIdentifie' : destField === 'RECOMMANDATION' ? 'recommandation' : 'description';
+                    const formulated = formulateCustomClause(msg, destField, primary, contextText, f.niveauRisque);
+                    if (formulated) {
+                        insertedSentence = formulated;
+                        const prevVal = String(f[destKey] || '').trim();
+                        patch[destKey] = prevVal ? `${prevVal}\n${formulated}` : formulated;
+                    }
                 }
+                patch._meta = {
+                    moteur: 'MOTEUR_EXPERT_BARID',
+                    moteurLabel: 'Dialogue Agent Contrôleur IA',
+                    cible,
+                    iteration,
+                    styleLabel: 'Enrichissement ciblé (texte existant préservé)',
+                    niveauRedaction: resolveWritingLevel(opts.niveauRedaction)
+                };
+                if (asksComplianceRate) {
+                    modifications.push('Indicateur « Taux de conformité » intégré directement dans le champ ciblé');
+                } else {
+                    modifications.push('Proposition intégrée directement en conservant votre saisie existante');
+                }
+            } else {
+                // Reformulation complète ou stylistique du périmètre ciblé en conservant TOUTES les propositions validées actives
+                patch = await reformulerChampOuFiche(f, {
+                    cible,
+                    brouillon: opts.brouillon || '',
+                    niveauRedaction: opts.niveauRedaction,
+                    styleExpression: opts.styleExpression,
+                    directives: allProposalsText,
+                    iteration
+                });
+                const meta = patch._meta || {};
+                if (meta.styleLabel) modifications.push(`Style rédactionnel : ${meta.styleLabel}`);
+                if (meta.niveauRedaction) modifications.push(`Niveau de rédaction : ${meta.niveauRedaction}`);
             }
         }
 
@@ -2409,17 +2547,21 @@
         const cibleLabel = cibleLabels[cible] || 'Toute la fiche';
         modifications.unshift(`Périmètre mis à jour : ${cibleLabel}`);
 
+        const hasPercentPlaceholder = Object.values(patch).some((v) => typeof v === 'string' && v.includes('[__ %]'));
         const reponseAgent = [
-            `Bien reçu ! J'ai appliqué votre proposition sur **${cibleLabel}** (Version #${iteration}).`,
-            cleanAdditionClause ? `J'ai intégré votre précision : « ${cleanAdditionClause} ».` : '',
-            'Vérifiez le résultat directement dans la fiche ci-dessous. Souhaitez-vous ajuster autre chose (ton, délai, format, précision métier) ?'
+            `Bien reçu ! J'ai appliqué votre proposition sur **${cibleLabel}** (Version #${iteration}) et je la garde mémorisée pour vos prochaines générations / reformulations.`,
+            insertedSentence ? `Texte intégré : « ${insertedSentence} ».` : '',
+            hasPercentPlaceholder ? 'Astuce : si vous souhaitez que je calcule le pourcentage exact, écrivez par exemple « taux de conformité 72% » ou « 3 dossiers non conformes sur 15 contrôlés » puis cliquez sur Valider.' : '',
+            'Vérifiez le résultat directement dans la fiche ci-dessous.'
         ].filter(Boolean).join(' ');
 
-        const suggestionsSuivantes = cible === 'RECOMMANDATION'
-            ? ['Durcir le délai à 24h / 48h', 'Préciser les preuves de clôture', 'Passer en plan en 3 phases']
-            : cible === 'RISQUE'
-                ? ['Signaler un risque de fraude', 'Mettre en avant l\'impact financier', 'Format normé Audit / FRAP']
-                : ['Rendre le ton plus ferme et directionnel', 'Structurer en puces / points clés', 'Version plus concise (Flash)'];
+        const suggestionsSuivantes = asksComplianceRate && hasPercentPlaceholder
+            ? ['Taux de conformité 75% dans l\'alerte', '3 dossiers non conformes sur 12 contrôlés', 'Passer en format normé Audit / FRAP']
+            : cible === 'RECOMMANDATION'
+                ? ['Durcir le délai à 24h / 48h', 'Préciser les preuves de clôture', 'Passer en plan en 3 phases']
+                : cible === 'RISQUE'
+                    ? ['Signaler un risque de fraude', 'Mettre en avant l\'impact financier', 'Format normé Audit / FRAP']
+                    : ['Intégrer le taux de conformité dans l\'alerte', 'Rendre le ton plus ferme et directionnel', 'Structurer en puces / points clés'];
 
         return {
             patch,

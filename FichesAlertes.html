@@ -930,13 +930,17 @@
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                     Mode démo
                 </button>
-                <button type="button" id="btn-export-word" class="btn btn-sm" title="Exporter la fiche des alertes au format Word (.doc)">
+                <button type="button" id="btn-export-excel" class="btn btn-sm" title="Télécharger la fiche des alertes au format Excel (.xls / .xlsx)">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="17"/><line x1="16" y1="13" x2="8" y2="17"/></svg>
+                    Exporter Excel
+                </button>
+                <button type="button" id="btn-export-word" class="btn btn-sm" title="Télécharger la fiche des alertes au format Word (.doc)">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5L12 14l2.5 4L16 13"/></svg>
                     Exporter Word
                 </button>
-                <button type="button" id="btn-print-pdf" class="btn btn-sm" title="Imprimer ou enregistrer en PDF">
-                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                    Imprimer / PDF
+                <button type="button" id="btn-print-pdf" class="btn btn-sm" title="Télécharger directement la fiche des alertes au format PDF (.pdf)">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                    Exporter PDF
                 </button>
                 <button type="button" id="btn-vider-feuille" class="btn btn-sm" title="Vider toute la feuille (filtres et formulaire)">Vider</button>
             </div>
@@ -1848,6 +1852,7 @@
                 btnRefreshPage: document.getElementById('btn-refresh-page'),
                 btnResetAllButtons: document.getElementById('btn-reset-all-buttons'),
                 btnModeDemo: document.getElementById('btn-mode-demo'),
+                btnExportExcel: document.getElementById('btn-export-excel'),
                 btnExportWord: document.getElementById('btn-export-word'),
                 btnPrintPdf: document.getElementById('btn-print-pdf'),
                 btnViderFeuille: document.getElementById('btn-vider-feuille'),
@@ -2991,13 +2996,123 @@
                 showToast(`Mode démo chargé (${idx + 1}/${DEMO_SCENARIOS.length}) : ${truncate(sc.objet, 60)}`);
             }
 
+            function exporterExcelFiche() {
+                const LIV = window.AgentControleurLivrables;
+                if (!LIV || typeof LIV.exporterExcelUniversel !== 'function') {
+                    showToast('Module d\'export Excel indisponible.');
+                    return;
+                }
+                const v = collectFormValues();
+                const cur = getSelectedAlert();
+                const hasData = Boolean(v.regionConcernee || v.centreConcerne || v.objet || v.description || v.risqueIdentifie || v.recommandation);
+                const rows = [];
+                if (hasData) {
+                    const etatMeta = ETAT_META[v.etatAlerte] || { label: 'Non renseigné' };
+                    const risqueMeta = RISQUE_META[v.niveauRisque] || { label: 'Non renseigné' };
+                    const marques = [];
+                    if (cur && cur.estSuivi) marques.push('Suivi (2e contrôle)');
+                    if (cur && cur.estModifiee) marques.push('Modifié');
+                    rows.push({
+                        'Date': formatDateFR(v.dateAlerte),
+                        'Région': v.regionConcernee || '',
+                        'Centre': v.centreConcerne || '',
+                        'Nom contrôleur': v.controleur || '',
+                        "État de l'alerte": etatMeta.label,
+                        "Objet de l'alerte": v.objet || '',
+                        'Alerte': v.description || '',
+                        'Niveau de risque': risqueMeta.label,
+                        'Risque': v.risqueIdentifie || '',
+                        'Recommandation': v.recommandation || '',
+                        "Avis du responsable de l'entité contrôlée": v.avisResponsable || '',
+                        'Marquage BDD': marques.join(' | ')
+                    });
+                } else {
+                    const list = getTabFilteredAlerts();
+                    list.forEach((a) => {
+                        const etatMeta = ETAT_META[a.etatAlerte] || { label: a.etatAlerte || '' };
+                        const risqueMeta = RISQUE_META[a.niveauRisque] || { label: a.niveauRisque || '' };
+                        rows.push({
+                            'Date': formatDateFR(a.dateAlerte),
+                            'Région': a.regionConcernee || '',
+                            'Centre': a.centreConcerne || '',
+                            'Nom contrôleur': a.controleur || a.creePar || '',
+                            "État de l'alerte": etatMeta.label,
+                            "Objet de l'alerte": a.objet || '',
+                            'Alerte': a.description || '',
+                            'Niveau de risque': risqueMeta.label,
+                            'Risque': a.risqueIdentifie || '',
+                            'Recommandation': a.recommandation || '',
+                            "Avis du responsable de l'entité contrôlée": a.avisResponsable || ''
+                        });
+                    });
+                }
+                if (!rows.length) {
+                    showToast('Renseignez ou chargez d\'abord une fiche des alertes avant d\'exporter en Excel.');
+                    return;
+                }
+                const slug = hasData && v.centreConcerne ? `GA_Fiche_${v.centreConcerne}` : 'GA_Fiches_Alertes';
+                const res = LIV.exporterExcelUniversel([{ name: 'Fiche des alertes', rows }], slug);
+                if (res && res.success) showToast(`Export Excel téléchargé : ${res.filename}`);
+            }
+
+            function exporterPdfFiche() {
+                const LIV = window.AgentControleurLivrables;
+                if (!LIV || typeof LIV.exporterPdfUniversel !== 'function') {
+                    showToast('Module d\'export PDF indisponible.');
+                    return;
+                }
+                const v = collectFormValues();
+                const cur = getSelectedAlert();
+                const hasData = Boolean(v.regionConcernee || v.centreConcerne || v.objet || v.description || v.risqueIdentifie || v.recommandation);
+                if (!hasData) {
+                    showToast('Renseignez ou chargez d\'abord une fiche des alertes avant d\'exporter en PDF.');
+                    return;
+                }
+                const etatMeta = ETAT_META[v.etatAlerte] || { label: 'Non renseigné' };
+                const risqueMeta = RISQUE_META[v.niveauRisque] || { label: 'Non renseigné' };
+                const statutMarque = [];
+                if (cur && cur.estSuivi) statutMarque.push('Suivi (2e contrôle)');
+                if (cur && cur.estModifiee) statutMarque.push('Modifié');
+                const summaryLeadText = el.centerSummaryLead ? el.centerSummaryLead.innerText.trim() : '';
+                const summaryBullets = Array.from(el.centerSummaryList ? el.centerSummaryList.querySelectorAll('li') : [])
+                    .map((li) => li.innerText.trim()).filter(Boolean);
+
+                const res = LIV.exporterPdfUniversel({
+                    titre: 'Feuille 1 : Fiche des Alertes',
+                    sousTitre: `${v.regionConcernee || 'Région non renseignée'} — ${v.centreConcerne || 'Centre non renseigné'}${statutMarque.length ? ' · ' + statutMarque.join(' | ') : ''}`,
+                    user: currentUser,
+                    filenameBase: `GA_Fiche_${v.centreConcerne || 'Alerte'}`,
+                    keyValuesTitle: 'Détail des 11 champs de la fiche',
+                    keyValues: [
+                        { label: 'Date', value: formatDateFR(v.dateAlerte) },
+                        { label: 'Région', value: v.regionConcernee || '—' },
+                        { label: 'Centre', value: v.centreConcerne || '—' },
+                        { label: 'Nom contrôleur', value: v.controleur || '—' },
+                        { label: "État de l'alerte", value: etatMeta.label },
+                        { label: 'Niveau de risque', value: risqueMeta.label },
+                        { label: "Objet de l'alerte", value: v.objet || '—' },
+                        { label: 'Alerte (constat)', value: v.description || '—' },
+                        { label: 'Risque identifié', value: v.risqueIdentifie || '—' },
+                        { label: 'Recommandation', value: v.recommandation || '—' },
+                        { label: "Avis du chef de centre", value: v.avisResponsable || 'Non renseigné (facultatif — réservé au chef de centre)' }
+                    ],
+                    sections: (summaryLeadText || summaryBullets.length) ? [{
+                        title: 'Résumé des alertes du centre',
+                        paragraphs: summaryLeadText ? [summaryLeadText] : [],
+                        bullets: summaryBullets
+                    }] : []
+                });
+                if (res && res.success) showToast(`Export PDF téléchargé : ${res.filename}`);
+            }
+
             // Événements
             el.btnMobileMenu.addEventListener('click', () => el.sidebar.classList.toggle('open'));
             el.btnRefreshPage.addEventListener('click', () => window.location.reload());
             el.btnResetAllButtons.addEventListener('click', reinitialiserTousLesBoutons);
             el.btnModeDemo.addEventListener('click', remplirFicheModeDemo);
+            if (el.btnExportExcel) el.btnExportExcel.addEventListener('click', exporterExcelFiche);
             el.btnExportWord.addEventListener('click', exporterWord);
-            el.btnPrintPdf.addEventListener('click', () => window.print());
+            el.btnPrintPdf.addEventListener('click', exporterPdfFiche);
             el.btnViderFeuille.addEventListener('click', viderTouteLaFeuille);
 
             [el.tabTotal, el.tabCloturees, el.tabEnCours, el.tabNonCloturees, el.tabSuivi].forEach(tabBtn => {

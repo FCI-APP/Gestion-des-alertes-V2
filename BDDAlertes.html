@@ -691,9 +691,10 @@
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                     Vider BDD
                 </button>
-                <button type="button" id="btn-export-excel" class="btn btn-sm">Exporter Excel</button>
+                <button type="button" id="btn-export-excel" class="btn btn-sm" title="Télécharger la BDD des alertes filtrée au format Excel (.xlsx / .xls)">Exporter Excel</button>
+                <button type="button" id="btn-export-word" class="btn btn-sm" title="Télécharger la BDD des alertes filtrée au format Word (.doc)">Exporter Word</button>
+                <button type="button" id="btn-print" class="btn btn-sm" title="Télécharger directement la BDD des alertes filtrée au format PDF (.pdf)">Exporter PDF</button>
                 <button type="button" id="ac-bdd-open-studio-top" class="btn btn-sm" style="background:#D9A61E;color:#0F172A;border-color:#B7890E;font-weight:800;" title="Ouvrir le Centre de Rapports &amp; Présentations Agent Contrôleur IA (Word, PDF, PowerPoint modifiable avec N vs N-1 et validation)">📄 Rapports IA (Word·PDF·PPT)</button>
-                <button type="button" id="btn-print" class="btn btn-sm">Imprimer / PDF</button>
                 <button type="button" id="btn-reset-filters" class="btn btn-sm">Vider filtres</button>
             </div>
         </header>
@@ -1124,6 +1125,7 @@
                 btnHistoriqueActions: document.getElementById('btn-historique-actions'),
                 btnViderBdd: document.getElementById('btn-vider-bdd'),
                 btnExportExcel: document.getElementById('btn-export-excel'),
+                btnExportWord: document.getElementById('btn-export-word'),
                 btnPrint: document.getElementById('btn-print'),
                 btnResetFilters: document.getElementById('btn-reset-filters'),
                 sidebarAccountType: document.getElementById('sidebar-account-type'),
@@ -1562,9 +1564,71 @@
                 renderActionsHistoryModal();
                 showToast('Historique des actions actualisé.');
             });
+            function buildBddExportPayload() {
+                const rows = getFilteredRows();
+                if (!rows.length) return null;
+                const total = rows.length;
+                const clot = rows.filter((a) => normalizeEtat(a.etatAlerte) === 'CLOTUREE').length;
+                const enc = rows.filter((a) => normalizeEtat(a.etatAlerte) === 'EN_COURS').length;
+                const nonClot = rows.filter((a) => normalizeEtat(a.etatAlerte) === 'NON_CLOTUREE').length;
+                const crit = rows.filter((a) => normalizeRisque(a.niveauRisque) === 'CRITIQUE').length;
+                const tauxClot = total ? Math.round((clot / total) * 100) : 0;
+
+                return {
+                    titre: 'Feuille 2 : Base de Données des Alertes (BDD)',
+                    sousTitre: `Extraction filtrée — ${total} alerte(s) · Taux de clôture : ${tauxClot} %`,
+                    user: currentUser,
+                    filenameBase: 'GA_V2_BDD_Alertes',
+                    kpis: [
+                        { label: 'TOTAL FILTRÉ', value: String(total), sub: `${crit} critique(s)`, rgb: [27, 54, 93] },
+                        { label: 'CLÔTURÉES', value: String(clot), sub: `${tauxClot} % de clôture`, rgb: [4, 120, 87] },
+                        { label: 'EN COURS', value: String(enc), sub: 'Suivi actif', rgb: [180, 83, 9] },
+                        { label: 'NON CLÔTURÉES', value: String(nonClot), sub: 'Action prioritaire', rgb: [185, 28, 28] }
+                    ],
+                    tables: [{
+                        title: `Registre des Alertes (${total})`,
+                        headers: ['Date', 'Région', 'Centre', 'Contrôleur', 'État', 'Risque', 'Objet & Recommandation'],
+                        colWidths: [10, 12, 16, 12, 10, 9, 31],
+                        rows: rows.map((a) => {
+                            const etatMeta = ETAT_META[normalizeEtat(a.etatAlerte)] || ETAT_META.NON_CLOTUREE;
+                            const risqueMeta = RISQUE_META[normalizeRisque(a.niveauRisque)] || RISQUE_META.ELEVE;
+                            const objRec = `${a.objet || ''}${a.recommandation ? `\nRec. : ${a.recommandation}` : ''}`;
+                            return [
+                                formatDateFR(a.dateAlerte),
+                                a.regionConcernee || '',
+                                a.centreConcerne || '',
+                                a.controleur || a.creePar || '',
+                                etatMeta.label,
+                                risqueMeta.label,
+                                objRec
+                            ];
+                        })
+                    }]
+                };
+            }
+
+            function exporterWordBdd() {
+                const LIV = window.AgentControleurLivrables;
+                const payload = buildBddExportPayload();
+                if (!payload) { showToast('Aucune alerte à exporter en Word avec les filtres actuels.'); return; }
+                if (!LIV || typeof LIV.exporterWordUniversel !== 'function') { showToast('Module Word indisponible.'); return; }
+                const res = LIV.exporterWordUniversel(payload);
+                if (res && res.success) showToast(`Export Word téléchargé : ${res.filename}`);
+            }
+
+            function exporterPdfBdd() {
+                const LIV = window.AgentControleurLivrables;
+                const payload = buildBddExportPayload();
+                if (!payload) { showToast('Aucune alerte à exporter en PDF avec les filtres actuels.'); return; }
+                if (!LIV || typeof LIV.exporterPdfUniversel !== 'function') { showToast('Module PDF indisponible.'); return; }
+                const res = LIV.exporterPdfUniversel(payload);
+                if (res && res.success) showToast(`Export PDF téléchargé : ${res.filename}`);
+            }
+
             el.btnViderBdd.addEventListener('click', viderBddAction);
             el.btnExportExcel.addEventListener('click', exporterExcel);
-            el.btnPrint.addEventListener('click', () => window.print());
+            if (el.btnExportWord) el.btnExportWord.addEventListener('click', exporterWordBdd);
+            el.btnPrint.addEventListener('click', exporterPdfBdd);
 
             el.btnResetFilters.addEventListener('click', () => {
                 activeTabFilter = 'TOUTES';

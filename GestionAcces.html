@@ -16,6 +16,7 @@
     <!-- Noyau Universel Agent Contrôleur IA (AC) — Configuration Mode Hybride Admin -->
     <link rel="stylesheet" href="agent-controleur-ui.css">
     <script src="agent-controleur-ia.js"></script>
+    <script src="agent-controleur-livrables.js"></script>
     <!-- SheetJS (xlsx) pour les exports Excel (sauvegardes individuelles, fiches identifiants, mots de passe modifiés) -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
@@ -710,6 +711,9 @@
                 <button type="button" id="btn-refresh-data" class="btn btn-sm" title="Relire les licences, alertes et snapshots depuis Firestore">
                     Actualiser depuis Firestore
                 </button>
+                <button type="button" id="btn-export-excel" class="btn btn-sm" title="Télécharger la liste des comptes &amp; licences au format Excel (.xlsx / .xls)">Exporter Excel</button>
+                <button type="button" id="btn-export-word" class="btn btn-sm" title="Télécharger le rapport de gestion des accès au format Word (.doc)">Exporter Word</button>
+                <button type="button" id="btn-export-pdf" class="btn btn-sm" title="Télécharger directement le rapport de gestion des accès au format PDF (.pdf)">Exporter PDF</button>
             </div>
         </header>
 
@@ -1281,6 +1285,104 @@
             if (/#(tabAgentIA|acHybridAdminPanel|ac-admin-ia-panel)/i.test(window.location.hash || '')) {
                 const btnIA = $('btnTabAgentIA');
                 if (btnIA) btnIA.click();
+            }
+
+            // Exports universels Feuille 4 : Excel, Word, PDF direct
+            function collectAccessRows() {
+                const trs = Array.from(document.querySelectorAll('#accessTableBody tr'));
+                const parsed = [];
+                trs.forEach((tr) => {
+                    const tds = tr.querySelectorAll('td');
+                    if (tds.length >= 5) {
+                        parsed.push({
+                            'N°': tds[0].textContent.trim(),
+                            'Fonction / Profil': tds[1].textContent.trim(),
+                            'Identifiant': tds[2].textContent.trim(),
+                            'Affectation / Région': tds[3].textContent.trim(),
+                            'État & Mise à jour': tds[4].textContent.replace(/\s+/g, ' ').trim()
+                        });
+                    }
+                });
+                if (parsed.length) return parsed;
+                const LS = window.GALicenseSystem;
+                if (LS && typeof LS.getManagedAccounts === 'function') {
+                    return LS.getManagedAccounts().map((a) => ({
+                        'N°': String(a.num || ''),
+                        'Fonction / Profil': a.fonction || '',
+                        'Identifiant': a.username || '',
+                        'Affectation / Région': a.affectation || a.region || '',
+                        'État & Mise à jour': 'Référentiel comptes'
+                    }));
+                }
+                return [];
+            }
+
+            function buildAccessDocConfig() {
+                const rows = collectAccessRows();
+                const user = (window.GAAuth && typeof window.GAAuth.getCurrentUser === 'function')
+                    ? window.GAAuth.getCurrentUser()
+                    : { username: 'admin', fonction: 'Administrateur', region: 'SIEGE' };
+                const kTotal = ($('kpiTotal') && $('kpiTotal').textContent.trim()) || String(rows.length);
+                const kActifs = ($('kpiActifs') && $('kpiActifs').textContent.trim()) || '—';
+                const kDesact = ($('kpiDesactives') && $('kpiDesactives').textContent.trim()) || '—';
+                const kRep = ($('kpiRepartition') && $('kpiRepartition').textContent.trim()) || '—';
+                const iaStatus = ($('ac-admin-status-pill') && $('ac-admin-status-pill').textContent.trim()) || 'Moteur Expert Barid';
+
+                return {
+                    rows,
+                    config: {
+                        titre: 'Feuille 4 : Gestion des Accès & Licences (GA V2)',
+                        sousTitre: `Administration des comptes collaborateurs Barid Al-Maghrib · IA : ${iaStatus}`,
+                        user,
+                        filenameBase: 'GA_V2_Gestion_Acces_Licences',
+                        kpis: [
+                            { label: 'TOTAL COMPTES', value: kTotal, sub: 'Hors Administrateur', rgb: [27, 54, 93] },
+                            { label: 'COMPTES ACTIFS', value: kActifs, sub: 'Licences actives', rgb: [4, 120, 87] },
+                            { label: 'DÉSACTIVÉS', value: kDesact, sub: 'Accès suspendus', rgb: [185, 28, 28] },
+                            { label: 'SIÈGE / RÉGIONS', value: kRep, sub: 'Répartition', rgb: [180, 83, 9] }
+                        ],
+                        tables: [{
+                            title: `Liste des Comptes & Licences (${rows.length})`,
+                            headers: ['N°', 'Fonction / Profil', 'Identifiant', 'Affectation / Région', 'État & Mise à jour'],
+                            colWidths: [7, 28, 20, 22, 23],
+                            rows: rows.map((r) => [r['N°'], r['Fonction / Profil'], r['Identifiant'], r['Affectation / Région'], r['État & Mise à jour']])
+                        }]
+                    }
+                };
+            }
+
+            function notifyAcces(msg) {
+                const toast = $('toast');
+                if (!toast) return;
+                toast.textContent = msg;
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 3200);
+            }
+
+            const LIV = window.AgentControleurLivrables;
+            if ($('btn-export-excel') && LIV) {
+                $('btn-export-excel').addEventListener('click', () => {
+                    const { rows } = buildAccessDocConfig();
+                    if (!rows.length) { notifyAcces('Aucun compte à exporter.'); return; }
+                    const res = LIV.exporterExcelUniversel([{ name: 'Licences & Accès', rows }], 'GA_V2_Gestion_Acces');
+                    if (res && res.success) notifyAcces(`Export Excel téléchargé : ${res.filename}`);
+                });
+            }
+            if ($('btn-export-word') && LIV) {
+                $('btn-export-word').addEventListener('click', () => {
+                    const { rows, config } = buildAccessDocConfig();
+                    if (!rows.length) { notifyAcces('Aucun compte à exporter.'); return; }
+                    const res = LIV.exporterWordUniversel(config);
+                    if (res && res.success) notifyAcces(`Export Word téléchargé : ${res.filename}`);
+                });
+            }
+            if ($('btn-export-pdf') && LIV) {
+                $('btn-export-pdf').addEventListener('click', () => {
+                    const { rows, config } = buildAccessDocConfig();
+                    if (!rows.length) { notifyAcces('Aucun compte à exporter.'); return; }
+                    const res = LIV.exporterPdfUniversel(config);
+                    if (res && res.success) notifyAcces(`Export PDF téléchargé : ${res.filename}`);
+                });
             }
         })();
     </script>

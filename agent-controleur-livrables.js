@@ -2416,6 +2416,381 @@ ${wordXmlHead}
         return { success: true, format: 'WORD', filename, directDownload: true };
     }
 
+    // =========================================================================
+    // 11. EXPORTS UNIVERSELS DIRECTS (EXCEL · WORD · PDF NATIF) POUR TOUTES LES FEUILLES GA
+    // =========================================================================
+
+    function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} URL.revokeObjectURL(url); }, 1000);
+    }
+
+    /**
+     * Exporte une ou plusieurs tables en Excel (.xlsx via SheetJS si présent, sinon .xls Excel HTML natif hors-ligne).
+     * @param {Array<{name:string, rows:Array<Object>}>} sheets
+     * @param {string} filenameBase
+     */
+    function exporterExcelUniversel(sheets, filenameBase) {
+        const list = (Array.isArray(sheets) ? sheets : []).filter((s) => s && Array.isArray(s.rows) && s.rows.length > 0);
+        if (!list.length) return { success: false, message: 'Aucune donnée à exporter en Excel.' };
+        const stamp = toISO(new Date());
+        const base = sanitizeFilename(filenameBase || 'GA_V2_Export');
+
+        if (globalScope.XLSX && globalScope.XLSX.utils) {
+            const wb = globalScope.XLSX.utils.book_new();
+            list.forEach((sh, idx) => {
+                const ws = globalScope.XLSX.utils.json_to_sheet(sh.rows);
+                const sheetName = String(sh.name || `Feuille_${idx + 1}`).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || `Feuille_${idx + 1}`;
+                globalScope.XLSX.utils.book_append_sheet(wb, ws, sheetName);
+            });
+            const filename = `${base}_${stamp}.xlsx`;
+            globalScope.XLSX.writeFile(wb, filename);
+            return { success: true, format: 'EXCEL', filename, directDownload: true };
+        }
+
+        // Repli 100 % hors-ligne : classeur Excel HTML UTF-8 (.xls) reconnu nativement par Microsoft Excel
+        const tablesHtml = list.map((sh) => {
+            const headers = Object.keys(sh.rows[0]);
+            const headHtml = headers.map((h) => `<th style="background:#1B365D;color:#FFFFFF;font-weight:bold;border:1px solid #0F2744;padding:6px 8px;text-align:left;">${escapeHtml(h)}</th>`).join('');
+            const bodyHtml = sh.rows.map((r, rIdx) => {
+                const bg = rIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+                return `<tr>${headers.map((h) => `<td style="background:${bg};border:1px solid #CBD5E1;padding:5px 8px;vertical-align:top;">${escapeHtml(r[h] == null ? '' : String(r[h])).replace(/\n/g, '<br>')}</td>`).join('')}</tr>`;
+            }).join('');
+            return `<h3 style="color:#1B365D;font-family:Calibri,Arial,sans-serif;">${escapeHtml(sh.name || 'Données')}</h3>
+                    <table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Calibri,Arial,sans-serif;font-size:10pt;margin-bottom:16px;">
+                        <thead><tr>${headHtml}</tr></thead>
+                        <tbody>${bodyHtml}</tbody>
+                    </table>`;
+        }).join('');
+
+        const xlsHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="UTF-8"><style>table{border-collapse:collapse;}td,th{mso-number-format:"\\@";}</style></head>
+<body>${tablesHtml}</body></html>`;
+        const filename = `${base}_${stamp}.xls`;
+        const blob = new Blob(['\ufeff', xlsHtml], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        triggerBlobDownload(blob, filename);
+        return { success: true, format: 'EXCEL', filename, directDownload: true };
+    }
+
+    /**
+     * Exporte une feuille GA complète au format Word (.doc) institutionnel Barid Al-Maghrib.
+     */
+    function exporterWordUniversel(config) {
+        const cfg = config || {};
+        const user = cfg.user || getCurrentUserSafe() || { username: 'utilisateur', fonction: 'Contrôleur Permanent', region: 'SIEGE' };
+        const stamp = toISO(new Date());
+        const nowStr = new Date().toLocaleString('fr-FR');
+        const titre = cfg.titre || 'Export Gestion Des Alertes (GA) V2';
+        const sousTitre = cfg.sousTitre || 'Barid Al-Maghrib · Direction Contrôle Générale · Division Contrôle Permanent';
+        const meta = cfg.meta || `Exporté le ${nowStr} par ${user.username || ''} (${user.fonction || user.role || ''} — ${user.region || ''})`;
+
+        let body = '';
+        if (Array.isArray(cfg.kpis) && cfg.kpis.length) {
+            const cells = cfg.kpis.slice(0, 4).map((kp) => `
+                <td style="width:${Math.floor(100 / Math.min(4, cfg.kpis.length))}%;border:1px solid #CBD5E1;padding:9px;text-align:center;background:#F8FAFC;">
+                    <div style="font-size:8pt;color:#475569;text-transform:uppercase;font-weight:bold;">${escapeHtml(kp.label)}</div>
+                    <div style="font-size:14pt;font-weight:bold;color:#1B365D;margin:3px 0;">${escapeHtml(kp.value)}</div>
+                    ${kp.sub ? `<div style="font-size:8pt;color:#334155;">${escapeHtml(kp.sub)}</div>` : ''}
+                </td>`).join('');
+            body += `<table style="width:100%;border-collapse:collapse;margin-bottom:14px;"><tr>${cells}</tr></table>`;
+        }
+
+        if (Array.isArray(cfg.keyValues) && cfg.keyValues.length) {
+            const kvRows = cfg.keyValues.map((kv) => `
+                <tr>
+                    <th style="width:28%;background:#EEF2FF;color:#1B365D;border:1px solid #CBD5E1;padding:7px 9px;text-align:left;vertical-align:top;">${escapeHtml(kv.label)}</th>
+                    <td style="background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1;padding:7px 9px;vertical-align:top;">${escapeHtml(kv.value || '—').replace(/\n/g, '<br>')}</td>
+                </tr>`).join('');
+            body += `<div class="sec"><table class="tbl">${kvRows}</table></div>`;
+        }
+
+        if (Array.isArray(cfg.sections) && cfg.sections.length) {
+            cfg.sections.forEach((sec) => {
+                let inner = '';
+                (sec.paragraphs || []).forEach((p) => { inner += `<p class="exec">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`; });
+                if (Array.isArray(sec.bullets) && sec.bullets.length) {
+                    inner += `<ul>${sec.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`;
+                }
+                body += `<div class="sec"><h2>${escapeHtml(sec.title || '')}</h2>${inner}</div>`;
+            });
+        }
+
+        if (Array.isArray(cfg.tables) && cfg.tables.length) {
+            cfg.tables.forEach((tbl) => {
+                if (!tbl || !Array.isArray(tbl.headers) || !tbl.headers.length) return;
+                const ths = tbl.headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('');
+                const trs = (tbl.rows || []).length
+                    ? tbl.rows.map((r) => `<tr>${r.map((cell) => `<td>${escapeHtml(cell == null ? '' : String(cell)).replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')
+                    : `<tr><td colspan="${tbl.headers.length}" style="text-align:center;color:#64748B;">Aucune donnée disponible.</td></tr>`;
+                body += `<div class="sec">${tbl.title ? `<h2>${escapeHtml(tbl.title)}</h2>` : ''}<table class="tbl"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table></div>`;
+            });
+        }
+
+        const docHtml = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(titre)}</title>
+<style>
+  @page { size: A4 portrait; margin: 15mm 14mm; }
+  body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; color: #0F172A; font-size: 10pt; line-height: 1.45; margin: 0; background: #FFFFFF; }
+  .banner { background: #1B365D; color: #FFFFFF; padding: 14px 18px; border-bottom: 4px solid #D9A61E; margin-bottom: 12px; }
+  .banner .org { font-size: 8.5pt; color: #FDE68A; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
+  .banner h1 { margin: 4px 0; font-size: 14.5pt; color: #FFFFFF; }
+  .banner .sub { font-size: 9.2pt; color: #E2E8F0; }
+  .meta { background: #F8FAFC; border: 1px solid #CBD5E1; padding: 7px 11px; font-size: 8.8pt; color: #475569; margin-bottom: 12px; }
+  .sec { margin-bottom: 14px; }
+  h2 { font-size: 11.2pt; color: #1B365D; border-bottom: 2px solid #D9A61E; padding-bottom: 3px; margin: 0 0 7px 0; }
+  .exec { background: #F8FAFC; border-left: 4px solid #1B365D; padding: 8px 12px; margin: 0 0 7px 0; }
+  ul { margin: 4px 0 6px 18px; padding: 0; } li { margin-bottom: 3px; }
+  table.tbl { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  table.tbl th { background: #1B365D; color: #FFFFFF; padding: 6px 7px; border: 1px solid #1B365D; text-align: left; }
+  table.tbl td { border: 1px solid #CBD5E1; padding: 5px 7px; vertical-align: top; }
+  table.tbl tbody tr:nth-child(even) { background: #F8FAFC; }
+  .visa { margin-top: 16px; border: 1.5px solid #1B365D; background: #FFFBEB; padding: 9px 12px; }
+  .visa table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  .visa td { border: none; padding: 2px 4px; }
+</style>
+</head>
+<body>
+  <div class="banner">
+    <div class="org">Barid Al-Maghrib · Direction Contrôle Générale · Division Contrôle Permanent</div>
+    <h1>${escapeHtml(titre)}</h1>
+    <div class="sub">${escapeHtml(sousTitre)}</div>
+  </div>
+  <div class="meta">${escapeHtml(meta)}</div>
+  ${body}
+  <div class="visa">
+    <table><tr>
+      <td><strong>Visa Contrôle Permanent :</strong> ${escapeHtml(user.username || '')} (${escapeHtml(user.region || '')})</td>
+      <td style="text-align:right;"><strong>Date &amp; Signature :</strong> _________________________</td>
+    </tr></table>
+  </div>
+</body>
+</html>`;
+
+        const filename = `${sanitizeFilename(cfg.filenameBase || titre)}_${stamp}.doc`;
+        const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+        triggerBlobDownload(blob, filename);
+        return { success: true, format: 'WORD', filename, directDownload: true };
+    }
+
+    /**
+     * Exporte une feuille GA complète directement en fichier .pdf natif 1.4 (0 CDN, 0 pop-up, 0 impression).
+     */
+    function exporterPdfUniversel(config) {
+        const cfg = config || {};
+        const user = cfg.user || getCurrentUserSafe() || { username: 'utilisateur', fonction: 'Contrôleur Permanent', region: 'SIEGE' };
+        const stamp = toISO(new Date());
+        const nowStr = new Date().toLocaleString('fr-FR');
+        const titre = cfg.titre || 'Export Gestion Des Alertes (GA) V2';
+        const sousTitre = cfg.sousTitre || 'Barid Al-Maghrib · Direction Contrôle Générale · Division Contrôle Permanent';
+        const meta = cfg.meta || `Exporté le ${nowStr}  |  Utilisateur : ${user.username || ''} (${user.fonction || user.role || ''} — ${user.region || ''})`;
+
+        const pdf = createNativePdfWriter();
+        const marginX = 13;
+        const contentW = 210 - marginX * 2; // 184 mm
+        const bottomLimit = 278;
+        let y = 12;
+
+        function ensureSpace(mm) {
+            if (y + mm > bottomLimit) {
+                pdf.addPage();
+                y = 15;
+            }
+        }
+        function drawSectionHeading(title) {
+            ensureSpace(13);
+            pdf.drawText(title, marginX, y, { size: 10.8, bold: true, color: [27, 54, 93] });
+            y += 2.1;
+            pdf.line(marginX, y, 210 - marginX, y, [217, 166, 30], 1.1);
+            y += 5.2;
+        }
+
+        // 1. Bannière
+        const titleLines = pdf.wrapText(titre, contentW - 10, 13.5, true);
+        const subLines = pdf.wrapText(sousTitre, contentW - 10, 8.8, false);
+        const bannerH = 11 + titleLines.length * 5.6 + subLines.length * 4.1 + 4;
+        pdf.rect(marginX, y, contentW, bannerH, { fill: [27, 54, 93] });
+        pdf.rect(marginX, y + bannerH, contentW, 1.5, { fill: [217, 166, 30] });
+        pdf.drawText('BARID AL-MAGHRIB · DIRECTION CONTRÔLE GÉNÉRALE · DIVISION CONTRÔLE PERMANENT', marginX + 5, y + 6.5, {
+            size: 7.7, bold: true, color: [253, 230, 138]
+        });
+        pdf.drawText(titleLines, marginX + 5, y + 13, { size: 13.5, bold: true, color: [255, 255, 255], lineHeightMm: 5.6 });
+        pdf.drawText(subLines, marginX + 5, y + 13 + titleLines.length * 5.6 + 0.8, { size: 8.8, color: [226, 232, 240], lineHeightMm: 4.1 });
+        y += bannerH + 4.5;
+
+        // 2. Meta
+        const metaLines = pdf.wrapText(meta, contentW - 6, 8.0, false);
+        const metaH = metaLines.length * 3.9 + 4;
+        pdf.rect(marginX, y, contentW, metaH, { fill: [248, 250, 252], stroke: [203, 213, 225], lineWidth: 0.5 });
+        pdf.drawText(metaLines, marginX + 3, y + 4.6, { size: 8.0, color: [51, 65, 85], lineHeightMm: 3.9 });
+        y += metaH + 5;
+
+        // 3. KPIs (optionnel)
+        if (Array.isArray(cfg.kpis) && cfg.kpis.length) {
+            const list = cfg.kpis.slice(0, 4);
+            const cardW = (contentW - (list.length - 1) * 2) / list.length;
+            const cardH = 19;
+            ensureSpace(cardH + 4);
+            list.forEach((kp, idx) => {
+                const cx = marginX + idx * (cardW + 2);
+                const accent = kp.rgb || [27, 54, 93];
+                pdf.rect(cx, y, cardW, cardH, { fill: [248, 250, 252], stroke: [203, 213, 225], lineWidth: 0.5 });
+                pdf.rect(cx, y, cardW, 1.3, { fill: accent });
+                pdf.drawText(pdfSafeText(kp.label).slice(0, 24), cx + cardW / 2, y + 5.5, { size: 6.9, bold: true, color: [71, 85, 105], align: 'center' });
+                pdf.drawText(pdfSafeText(kp.value).slice(0, 18), cx + cardW / 2, y + 11.8, { size: 12, bold: true, color: accent, align: 'center' });
+                if (kp.sub) {
+                    pdf.drawText(pdfSafeText(kp.sub).slice(0, 26), cx + cardW / 2, y + 16.8, { size: 7.0, color: [51, 65, 85], align: 'center' });
+                }
+            });
+            y += cardH + 6;
+        }
+
+        // 4. Champs clé/valeur (ex. Fiche des alertes 11 champs)
+        if (Array.isArray(cfg.keyValues) && cfg.keyValues.length) {
+            if (cfg.keyValuesTitle) drawSectionHeading(cfg.keyValuesTitle);
+            const lblW = 48;
+            const valW = contentW - lblW;
+            cfg.keyValues.forEach((kv) => {
+                const lLines = pdf.wrapText(kv.label || '', lblW - 4, 8.6, true);
+                const vLines = pdf.wrapText(kv.value || '—', valW - 5, 9.0, false);
+                const rowH = Math.max(lLines.length * 4.2, vLines.length * 4.3) + 4.2;
+                if (rowH > bottomLimit - 20) {
+                    // Troncature sécurisée pour un texte exceptionnellement long sur une seule cellule
+                    const maxLines = Math.floor((bottomLimit - 30) / 4.3);
+                    const sliced = vLines.slice(0, maxLines);
+                    const hCap = sliced.length * 4.3 + 4.2;
+                    ensureSpace(hCap);
+                    pdf.rect(marginX, y, lblW, hCap, { fill: [238, 242, 255], stroke: [203, 213, 225], lineWidth: 0.45 });
+                    pdf.rect(marginX + lblW, y, valW, hCap, { fill: [255, 255, 255], stroke: [203, 213, 225], lineWidth: 0.45 });
+                    pdf.drawText(lLines, marginX + 2.2, y + 4.6, { size: 8.6, bold: true, color: [27, 54, 93], lineHeightMm: 4.2 });
+                    pdf.drawText(sliced, marginX + lblW + 2.5, y + 4.6, { size: 9.0, color: [15, 23, 42], lineHeightMm: 4.3 });
+                    y += hCap;
+                } else {
+                    ensureSpace(rowH);
+                    pdf.rect(marginX, y, lblW, rowH, { fill: [238, 242, 255], stroke: [203, 213, 225], lineWidth: 0.45 });
+                    pdf.rect(marginX + lblW, y, valW, rowH, { fill: [255, 255, 255], stroke: [203, 213, 225], lineWidth: 0.45 });
+                    pdf.drawText(lLines, marginX + 2.2, y + 4.6, { size: 8.6, bold: true, color: [27, 54, 93], lineHeightMm: 4.2 });
+                    pdf.drawText(vLines, marginX + lblW + 2.5, y + 4.6, { size: 9.0, color: [15, 23, 42], lineHeightMm: 4.3 });
+                    y += rowH;
+                }
+            });
+            y += 5;
+        }
+
+        // 5. Sections narratives / listes
+        if (Array.isArray(cfg.sections) && cfg.sections.length) {
+            cfg.sections.forEach((sec) => {
+                if (sec.title) drawSectionHeading(sec.title);
+                (sec.paragraphs || []).forEach((p) => {
+                    const lines = pdf.wrapText(p, contentW - 7, 9.2, false);
+                    const boxH = lines.length * 4.4 + 4;
+                    ensureSpace(Math.min(boxH + 2, 30));
+                    if (y + boxH <= bottomLimit) {
+                        pdf.rect(marginX, y - 3, contentW, boxH, { fill: [248, 250, 252] });
+                        pdf.rect(marginX, y - 3, 1.4, boxH, { fill: [27, 54, 93] });
+                        pdf.drawText(lines, marginX + 4, y + 1.1, { size: 9.2, color: [15, 23, 42], lineHeightMm: 4.4 });
+                        y += boxH + 2;
+                    } else {
+                        lines.forEach((ln) => {
+                            ensureSpace(5);
+                            pdf.drawText(ln, marginX + 3, y, { size: 9.2, color: [15, 23, 42] });
+                            y += 4.4;
+                        });
+                        y += 2;
+                    }
+                });
+                (sec.bullets || []).forEach((b) => {
+                    const lines = pdf.wrapText(`• ${b}`, contentW - 4, 9.0, false);
+                    ensureSpace(lines.length * 4.3 + 2);
+                    pdf.drawText(lines, marginX + 2, y, { size: 9.0, color: [15, 23, 42], lineHeightMm: 4.3 });
+                    y += lines.length * 4.3 + 1.4;
+                });
+                y += 2;
+            });
+        }
+
+        // 6. Tableaux multi-colonnes avec répétition automatique des en-têtes sur saut de page
+        if (Array.isArray(cfg.tables) && cfg.tables.length) {
+            cfg.tables.forEach((tbl) => {
+                if (!tbl || !Array.isArray(tbl.headers) || !tbl.headers.length) return;
+                if (tbl.title) drawSectionHeading(tbl.title);
+                const colCount = tbl.headers.length;
+                const rawWeights = (Array.isArray(tbl.colWidths) && tbl.colWidths.length === colCount)
+                    ? tbl.colWidths
+                    : tbl.headers.map(() => 100 / colCount);
+                const sumW = rawWeights.reduce((a, b) => a + b, 0) || 100;
+                const colW = rawWeights.map((w) => (w / sumW) * contentW);
+                const fontSize = colCount >= 7 ? 7.3 : (colCount >= 5 ? 7.9 : 8.5);
+                const lineH = fontSize * 0.48;
+
+                function drawTableHeader() {
+                    ensureSpace(12);
+                    const hdrH = 7.2;
+                    let cx = marginX;
+                    tbl.headers.forEach((h, i) => {
+                        pdf.rect(cx, y, colW[i], hdrH, { fill: [27, 54, 93], stroke: [27, 54, 93], lineWidth: 0.4 });
+                        const hLines = pdf.wrapText(h, colW[i] - 2.4, fontSize, true).slice(0, 2);
+                        pdf.drawText(hLines, cx + 1.3, y + 4.4, { size: fontSize, bold: true, color: [255, 255, 255], lineHeightMm: lineH });
+                        cx += colW[i];
+                    });
+                    y += hdrH;
+                }
+
+                drawTableHeader();
+                const dataRows = Array.isArray(tbl.rows) ? tbl.rows : [];
+                if (!dataRows.length) {
+                    pdf.rect(marginX, y, contentW, 7, { fill: [255, 255, 255], stroke: [203, 213, 225], lineWidth: 0.4 });
+                    pdf.drawText('Aucune donnée disponible.', marginX + contentW / 2, y + 4.6, { size: 8.5, color: [100, 116, 139], align: 'center' });
+                    y += 9;
+                } else {
+                    dataRows.forEach((row, rIdx) => {
+                        const wrappedCells = tbl.headers.map((_, cIdx) => {
+                            const val = row[cIdx] == null ? '' : String(row[cIdx]);
+                            return pdf.wrapText(val, Math.max(8, colW[cIdx] - 2.4), fontSize, false).slice(0, 6);
+                        });
+                        const maxLines = Math.max(1, ...wrappedCells.map((wc) => wc.length));
+                        const rowH = maxLines * lineH + 3.2;
+                        if (y + rowH > bottomLimit) {
+                            pdf.addPage();
+                            y = 15;
+                            drawTableHeader();
+                        }
+                        let cx = marginX;
+                        const fillBg = rIdx % 2 === 1 ? [248, 250, 252] : [255, 255, 255];
+                        wrappedCells.forEach((lines, cIdx) => {
+                            pdf.rect(cx, y, colW[cIdx], rowH, { fill: fillBg, stroke: [203, 213, 225], lineWidth: 0.35 });
+                            pdf.drawText(lines, cx + 1.3, y + 3.6, { size: fontSize, color: [15, 23, 42], lineHeightMm: lineH });
+                            cx += colW[cIdx];
+                        });
+                        y += rowH;
+                    });
+                    y += 4;
+                }
+            });
+        }
+
+        // 7. Bloc Visa
+        ensureSpace(19);
+        pdf.rect(marginX, y, contentW, 14.5, { fill: [255, 251, 235], stroke: [27, 54, 93], lineWidth: 0.8 });
+        pdf.drawText(`Visa Contrôle Permanent : ${user.username || ''} (${user.region || ''})`, marginX + 4, y + 5.8, {
+            size: 8.8, bold: true, color: [27, 54, 93]
+        });
+        pdf.drawText('Date & Signature : _____________________________', 210 - marginX - 4, y + 11.2, {
+            size: 8.6, color: [51, 65, 85], align: 'right'
+        });
+
+        pdf.addFooters('Barid Al-Maghrib — Gestion Des Alertes (GA) V2');
+        const filename = `${sanitizeFilename(cfg.filenameBase || titre)}_${stamp}.pdf`;
+        return downloadPdfString(pdf.buildPdfString(), filename);
+    }
+
     const api = {
         REPORT_TYPES,
         REPORT_MODELS,
@@ -2433,6 +2808,9 @@ ${wordXmlHead}
         exporterPDF,
         exporterPowerPoint,
         exporterSyntheseRapide,
+        exporterExcelUniversel,
+        exporterWordUniversel,
+        exporterPdfUniversel,
         ouvrirStudioRapports
     };
 

@@ -1746,7 +1746,7 @@
                     const fusionne = mergeByIdArrays(existantDonnees, donneesEntrantes);
 
                     const enveloppe = {
-                        application: 'Gestion Des Alertes (GA) V2 © 2026 - 2027',
+                        application: 'Gestion Des Alertes (GA) V2 © 2027 - 2028',
                         organisme: 'Barid Al-Maghrib - Direction Contrôle Générale - Division Contrôle Permanent',
                         formatVersion: '2.0-monthly',
                         typeArchive,
@@ -2134,7 +2134,7 @@
         });
 
         const payload = {
-            application: 'Gestion Des Alertes (GA) V2 © 2026 - 2027',
+            application: 'Gestion Des Alertes (GA) V2 © 2027 - 2028',
             organisme: 'Barid Al-Maghrib - Direction Contrôle Générale',
             formatVersion: '2.0-monthly-bundle',
             dateExport: new Date().toISOString(),

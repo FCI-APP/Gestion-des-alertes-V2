@@ -319,6 +319,61 @@
     white-space: pre-line;
 }
 
+.ac-reformuler-box {
+    margin-top: 10px;
+    background: #FFFFFF;
+    border: 1.5px solid #93C5FD;
+    border-radius: 10px;
+    padding: 11px 13px;
+}
+
+.ac-reformuler-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+.ac-reformuler-targets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 10px;
+}
+
+.ac-directives-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.ac-directive-chip {
+    background: #F1F5F9;
+    color: var(--ac-navy);
+    border: 1px solid #CBD5E1;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.ac-directive-chip:hover {
+    background: #DBEAFE;
+    border-color: var(--ac-navy);
+}
+
+.ac-directive-chip.is-selected {
+    background: var(--ac-navy);
+    color: #FFFFFF;
+    border-color: var(--ac-navy);
+}
+
 /* ==================== MODAL STUDIO RAPPORTS & PRÉSENTATIONS ==================== */
 
 .ac-modal-overlay {

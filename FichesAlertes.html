@@ -1138,6 +1138,9 @@
                         <button type="button" class="ac-btn ac-btn-primary" id="ac-btn-generate-all">
                             ⚡ Générer la Fiche de A à Z
                         </button>
+                        <button type="button" class="ac-btn ac-btn-gold" id="ac-btn-reformuler-toggle" title="Reformuler et améliorer Alerte, Recommandation, Risque ou Tout jusqu'à votre satisfaction">
+                            🔄 Reformuler ▾
+                        </button>
                         <button type="button" class="ac-btn ac-btn-mic" id="ac-btn-mic" title="Dicter vos constats au microphone en français">
                             🎤 Dictée vocale
                         </button>
@@ -1165,6 +1168,37 @@
                         <button type="button" class="ac-btn ac-btn-gold" id="ac-btn-dossier" title="Tâche 9 : Ouvrir le Centre de Rapports &amp; Modèles (Word / PDF / PPT) avec validation obligatoire">
                             📄 Rapport / Modèles (Word · PDF · PPT)
                         </button>
+                    </div>
+
+                    <!-- ESPACE CONSIGNES & PROPOSITIONS D'AMÉLIORATION (ACTIF POUR « GÉNÉRER » ET « REFORMULER ») -->
+                    <div class="ac-reformuler-box" id="ac-directives-box" style="margin-top:10px;">
+                        <div class="ac-reformuler-head">
+                            <span style="font-size:0.82rem;font-weight:800;color:#1B365D;">
+                                🎯 Guider l'Agent IA — Propositions d'amélioration (utilisées par « Générer » et « Reformuler »)
+                            </span>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-toggle-chips" style="padding:3px 9px;font-size:0.74rem;">Afficher les 20 propositions ▼</button>
+                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-clear-directives" style="padding:3px 9px;font-size:0.74rem;">Effacer consignes</button>
+                            </div>
+                        </div>
+
+                        <!-- Menu des 4 cibles de Reformulation (affiché quand on clique sur « 🔄 Reformuler ») -->
+                        <div id="ac-reformuler-panel" style="display:none;padding:9px 10px;background:#EFF6FF;border:1px solid #93C5FD;border-radius:8px;margin-bottom:9px;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px;">
+                                <strong style="font-size:0.81rem;color:#1B365D;">Choisissez l'élément à reformuler &amp; améliorer (cliquez autant de fois que souhaité jusqu'à satisfaction) :</strong>
+                                <span id="ac-reformuler-iter" style="font-size:0.75rem;font-weight:700;color:#1D4ED8;">Prêt à reformuler</span>
+                            </div>
+                            <div class="ac-reformuler-targets">
+                                <button type="button" class="ac-btn ac-btn-primary ac-ref-target-btn" data-ref-cible="ALERTE">🔄 Alerte</button>
+                                <button type="button" class="ac-btn ac-btn-primary ac-ref-target-btn" data-ref-cible="RECOMMANDATION">🔄 Recommandation</button>
+                                <button type="button" class="ac-btn ac-btn-primary ac-ref-target-btn" data-ref-cible="RISQUE">🔄 Risque</button>
+                                <button type="button" class="ac-btn ac-btn-gold ac-ref-target-btn" data-ref-cible="TOUT">⚡ Reformuler tout</button>
+                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-undo-reformuler" disabled title="Revenir à la version précédente avant la dernière reformulation">↩ Version précédente</button>
+                            </div>
+                        </div>
+
+                        <input type="text" id="ac-directives-input" class="ac-input" style="font-size:0.82rem;" placeholder="Saisissez vos améliorations souhaitées ou cliquez sur les propositions ci-dessous (ex : Plus formel · Insister sur la piste d'audit · Délai 48h · Format FRAP)...">
+                        <div class="ac-directives-grid" id="ac-directives-chips" style="display:none;"></div>
                     </div>
                 </div>
 
@@ -3925,9 +3959,11 @@
             function getWritingOpts() {
                 const lvlEl = $('ac-writing-level');
                 const styEl = $('ac-writing-style');
+                const dirEl = $('ac-directives-input');
                 return {
                     niveauRedaction: lvlEl ? lvlEl.value : 'STANDARD',
-                    styleExpression: styEl ? styEl.value : 'AUTO'
+                    styleExpression: styEl ? styEl.value : 'AUTO',
+                    directives: dirEl ? dirEl.value.trim() : ''
                 };
             }
 
@@ -4114,7 +4150,146 @@
                 runQualityAudit(true);
             }
 
-            // TÂCHE 1 : Générer la Fiche de A à Z depuis le brouillon en tirets
+            // ESPACE GUIDAGE (20 PROPOSITIONS) & BOUTON « REFORMULER » (ALERTE / RECOMMANDATION / RISQUE / TOUT)
+            const dirInputEl = $('ac-directives-input');
+            const dirChipsEl = $('ac-directives-chips');
+            const toggleChipsBtn = $('ac-toggle-chips');
+            const clearDirBtn = $('ac-clear-directives');
+            const reformulerToggleBtn = $('ac-btn-reformuler-toggle');
+            const reformulerPanel = $('ac-reformuler-panel');
+            const reformulerIterEl = $('ac-reformuler-iter');
+            const undoReformulerBtn = $('ac-btn-undo-reformuler');
+            const selectedDirectives = new Set();
+            const reformulerHistory = [];
+            let reformulerCounter = 0;
+
+            function syncDirectivesTextFromChips() {
+                if (!dirInputEl) return;
+                const catalogLabels = new Set((IA.DIRECTIVES_AMELIORATION_CATALOG || []).map((c) => c.label));
+                const existingCustom = dirInputEl.value
+                    .split(' ; ')
+                    .map((s) => s.trim())
+                    .filter((s) => s && !catalogLabels.has(s));
+                const merged = Array.from(selectedDirectives).concat(existingCustom);
+                dirInputEl.value = merged.join(' ; ');
+            }
+
+            if (dirChipsEl && Array.isArray(IA.DIRECTIVES_AMELIORATION_CATALOG)) {
+                dirChipsEl.innerHTML = IA.DIRECTIVES_AMELIORATION_CATALOG.map((item) => `
+                    <button type="button" class="ac-directive-chip" data-dir-label="${esc(item.label)}" title="${esc(item.cat)}">
+                        + ${esc(item.label)}
+                    </button>`).join('');
+                dirChipsEl.querySelectorAll('.ac-directive-chip').forEach((chip) => {
+                    chip.addEventListener('click', () => {
+                        const lbl = chip.getAttribute('data-dir-label') || '';
+                        if (selectedDirectives.has(lbl)) {
+                            selectedDirectives.delete(lbl);
+                            chip.classList.remove('is-selected');
+                        } else {
+                            selectedDirectives.add(lbl);
+                            chip.classList.add('is-selected');
+                        }
+                        syncDirectivesTextFromChips();
+                    });
+                });
+            }
+
+            if (toggleChipsBtn && dirChipsEl) {
+                toggleChipsBtn.addEventListener('click', () => {
+                    const isHidden = dirChipsEl.style.display === 'none';
+                    dirChipsEl.style.display = isHidden ? 'flex' : 'none';
+                    toggleChipsBtn.textContent = isHidden ? 'Masquer les 20 propositions ▲' : 'Afficher les 20 propositions ▼';
+                });
+            }
+
+            if (clearDirBtn && dirInputEl) {
+                clearDirBtn.addEventListener('click', () => {
+                    selectedDirectives.clear();
+                    dirInputEl.value = '';
+                    if (dirChipsEl) dirChipsEl.querySelectorAll('.ac-directive-chip').forEach((c) => c.classList.remove('is-selected'));
+                });
+            }
+
+            if (reformulerToggleBtn && reformulerPanel) {
+                reformulerToggleBtn.addEventListener('click', () => {
+                    const opening = reformulerPanel.style.display === 'none';
+                    reformulerPanel.style.display = opening ? '' : 'none';
+                    reformulerToggleBtn.textContent = opening ? '🔄 Reformuler ▲' : '🔄 Reformuler ▾';
+                    if (opening && dirChipsEl && dirChipsEl.style.display === 'none') {
+                        dirChipsEl.style.display = 'flex';
+                        if (toggleChipsBtn) toggleChipsBtn.textContent = 'Masquer les 20 propositions ▲';
+                    }
+                });
+            }
+
+            if (undoReformulerBtn) {
+                undoReformulerBtn.addEventListener('click', () => {
+                    if (!reformulerHistory.length) return;
+                    const prevSnap = reformulerHistory.pop();
+                    applyPatchToForm(prevSnap);
+                    undoReformulerBtn.disabled = reformulerHistory.length === 0;
+                    if (reformulerIterEl) reformulerIterEl.textContent = `Version précédente restaurée (${reformulerHistory.length} en historique)`;
+                });
+            }
+
+            document.querySelectorAll('.ac-ref-target-btn').forEach((btn) => {
+                btn.addEventListener('click', async () => {
+                    const cible = btn.getAttribute('data-ref-cible') || 'TOUT';
+                    const snap = readFormSnapshot();
+                    const brouillonTxt = brouillonEl ? brouillonEl.value.trim() : '';
+                    if (!snap.objet && !snap.description && !brouillonTxt) {
+                        feedbackEl.innerHTML = '<div class="ac-alert-card ac-lvl-warning">Générez ou saisissez d\'abord une fiche (ou un brouillon) avant de cliquer sur Reformuler.</div>';
+                        return;
+                    }
+                    // Sauvegarder la version courante pour permettre « ↩ Version précédente »
+                    reformulerHistory.push({
+                        objet: snap.objet,
+                        description: snap.description,
+                        niveauRisque: snap.niveauRisque,
+                        risqueIdentifie: snap.risqueIdentifie,
+                        recommandation: snap.recommandation
+                    });
+                    if (reformulerHistory.length > 15) reformulerHistory.shift();
+                    if (undoReformulerBtn) undoReformulerBtn.disabled = false;
+
+                    reformulerCounter++;
+                    const origText = btn.textContent;
+                    btn.disabled = true;
+                    btn.textContent = '⏳ Reformulation...';
+                    try {
+                        const wOpts = getWritingOpts();
+                        const patch = await IA.reformulerChampOuFiche(snap, {
+                            cible,
+                            brouillon: brouillonTxt,
+                            niveauRedaction: wOpts.niveauRedaction,
+                            styleExpression: wOpts.styleExpression,
+                            directives: wOpts.directives,
+                            iteration: reformulerCounter
+                        });
+                        applyPatchToForm(patch);
+                        const meta = patch._meta || {};
+                        const cibleLabel = cible === 'TOUT' ? 'Tous les champs (Objet, Alerte, Risque, Recommandation)' : cible;
+                        if (reformulerIterEl) {
+                            reformulerIterEl.textContent = `✓ Version #${reformulerCounter} appliquée (${meta.styleLabel || 'Style varié'} · Niveau ${meta.niveauRedaction || wOpts.niveauRedaction})`;
+                        }
+                        feedbackEl.innerHTML = `
+                            <div class="ac-alert-card ac-lvl-ok">
+                                <strong>✓ Reformulation #${reformulerCounter} réussie — Cible : ${esc(cibleLabel)}</strong>
+                                <div style="margin-top:4px;">
+                                    Style appliqué : <strong>${esc(meta.styleLabel || 'Varié')}</strong> ·
+                                    Niveau : <strong>${esc(meta.niveauRedaction || wOpts.niveauRedaction)}</strong>
+                                    ${wOpts.directives ? `<br>Consignes prises en compte : <em>${esc(wOpts.directives)}</em>` : ''}
+                                </div>
+                                <div style="margin-top:4px;font-size:0.77rem;">Pas encore totalement satisfait ? Ajoutez ou changez une proposition ci-dessus et cliquez à nouveau, ou utilisez « ↩ Version précédente ».</div>
+                            </div>`;
+                    } finally {
+                        btn.disabled = false;
+                        btn.textContent = origText;
+                    }
+                });
+            });
+
+            // TÂCHE 1 : Générer la Fiche de A à Z depuis le brouillon en tirets (avec consignes d'amélioration)
             const btnGenAll = $('ac-btn-generate-all');
             if (btnGenAll && brouillonEl) {
                 btnGenAll.addEventListener('click', async () => {
@@ -4134,7 +4309,8 @@
                             controleur: user.username || '',
                             regionUtilisateur: user.region && user.region !== 'SIEGE' ? user.region : '',
                             niveauRedaction: wOpts.niveauRedaction,
-                            styleExpression: wOpts.styleExpression
+                            styleExpression: wOpts.styleExpression,
+                            directives: wOpts.directives
                         });
                         const regNode = $(fieldIds.regionConcernee);
                         if (regNode && regNode.disabled && regNode.value) generated.regionConcernee = regNode.value;

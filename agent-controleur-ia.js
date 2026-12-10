@@ -2700,66 +2700,82 @@
         }
     }
 
+    async function fetchWithTimeout(url, fetchOpts, timeoutMs, label) {
+        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+        try {
+            return await fetch(url, Object.assign({}, fetchOpts, {
+                signal: controller ? controller.signal : undefined
+            }));
+        } catch (err) {
+            if (err && err.name === 'AbortError') {
+                throw new Error(`Délai dépassé (${Math.round(timeoutMs / 1000)}s) sur ${label}`);
+            }
+            throw err;
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+    }
+
     async function callCloudLLM(promptSystem, promptUser, overrideConfig) {
         const cfg = Object.assign({}, runtimeState.hybridConfig, overrideConfig || {});
         const apiKey = String(cfg.apiKey || '').trim();
         if (!apiKey) throw new Error('Clé API Cloud non renseignée');
 
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), 30000) : null;
         const provider = String(cfg.provider || 'GEMINI').toUpperCase();
         const temp = Number(cfg.temperature ?? 0.35);
+        const isQuickTest = Boolean(cfg._isTest);
+        const reqTimeout = isQuickTest ? 14000 : 40000;
 
-        try {
-            if (provider === 'OPENAI' || provider === 'GROQ') {
-                const isGroq = provider === 'GROQ';
-                const endpoint = isGroq
-                    ? 'https://api.groq.com/openai/v1/chat/completions'
-                    : 'https://api.openai.com/v1/chat/completions';
-                const model = cfg.model || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini');
-                const res = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-                    body: JSON.stringify({
-                        model,
-                        temperature: temp,
-                        response_format: { type: 'json_object' },
-                        messages: [
-                            { role: 'system', content: promptSystem },
-                            { role: 'user', content: promptUser }
-                        ]
-                    }),
-                    signal: controller ? controller.signal : undefined
-                });
-                if (!res.ok) {
-                    const errHint = res.status === 401 ? 'Clé API invalide ou expirée' : res.status === 429 ? 'Quota temporairement atteint' : `HTTP ${res.status}`;
-                    throw new Error(`${provider} ${errHint}`);
-                }
-                const data = await res.json();
-                const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-                if (!content) throw new Error(`Réponse ${provider} vide`);
-                return { provider, model, text: content };
+        if (provider === 'OPENAI' || provider === 'GROQ') {
+            const isGroq = provider === 'GROQ';
+            const endpoint = isGroq
+                ? 'https://api.groq.com/openai/v1/chat/completions'
+                : 'https://api.openai.com/v1/chat/completions';
+            const model = cfg.model || (isGroq ? 'llama-3.3-70b-versatile' : 'gpt-4o-mini');
+            const res = await fetchWithTimeout(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+                body: JSON.stringify({
+                    model,
+                    temperature: temp,
+                    response_format: { type: 'json_object' },
+                    messages: [
+                        { role: 'system', content: promptSystem },
+                        { role: 'user', content: promptUser }
+                    ]
+                })
+            }, reqTimeout, `${provider} (${model})`);
+            if (!res.ok) {
+                const errHint = res.status === 401 ? 'Clé API invalide ou expirée' : res.status === 429 ? 'Quota temporairement atteint' : `HTTP ${res.status}`;
+                throw new Error(`${provider} ${errHint}`);
             }
+            const data = await res.json();
+            const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+            if (!content) throw new Error(`Réponse ${provider} vide`);
+            return { provider, model, text: content };
+        }
 
-            // GOOGLE GEMINI — en-tête officiel x-goog-api-key (compatible clés AQ. et AIza...)
-            // + chaîne de modèles actifs 2026 + auto-découverte live via GET /v1beta/models si besoin !
-            const requestedModel = (cfg.model || 'gemini-3.5-flash-lite').trim().replace(/^models\//, '');
-            const candidateModels = Array.from(new Set([
-                requestedModel,
-                'gemini-3.5-flash-lite',
-                'gemini-3.8-flash',
-                'gemini-3.6-flash',
-                'gemini-4-hydrogen',
-                'gemini-3.1-flash-lite',
-                'gemini-2.5-flash'
-            ]));
-            let lastErr = null;
+        // GOOGLE GEMINI — compatible clés AQ. et AIza... (en-tête officiel x-goog-api-key)
+        // Important (doc Google 2026) : NE PAS envoyer temperature sur Gemini 3.x / 4.x !
+        const requestedModel = (cfg.model || 'gemini-3.5-flash-lite').trim().replace(/^models\//, '');
+        const triedModels = new Set();
+        const errorLog = [];
 
-            const tryGeminiModel = async (modelName) => {
-                const cleanModel = String(modelName || '').replace(/^models\//, '').trim();
-                if (!cleanModel) return null;
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
-                const res = await fetch(url, {
+        const tryGeminiModel = async (modelName) => {
+            const cleanModel = String(modelName || '').replace(/^models\//, '').trim();
+            if (!cleanModel || triedModels.has(cleanModel)) return null;
+            triedModels.add(cleanModel);
+
+            const isGen3Or4 = /^gemini-(?:3|4)/i.test(cleanModel);
+            const genConfig = { responseMimeType: 'application/json' };
+            if (!isGen3Or4) genConfig.temperature = temp;
+            if (isQuickTest) genConfig.maxOutputTokens = 256;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
+            let res;
+            try {
+                res = await fetchWithTimeout(url, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -2768,71 +2784,79 @@
                     body: JSON.stringify({
                         systemInstruction: { parts: [{ text: promptSystem }] },
                         contents: [{ role: 'user', parts: [{ text: promptUser }] }],
-                        generationConfig: {
-                            temperature: temp,
-                            responseMimeType: 'application/json'
-                        }
-                    }),
-                    signal: controller ? controller.signal : undefined
-                });
-                if (res.status === 401 || res.status === 403) {
-                    let detail = '';
-                    try { const eb = await res.json(); detail = eb && eb.error && eb.error.message ? ` — ${eb.error.message}` : ''; } catch (e) {}
-                    throw new Error(`Clé API Gemini refusée (HTTP ${res.status}${detail})`);
-                }
-                if (!res.ok) {
-                    let detail = '';
-                    try { const eb = await res.json(); detail = eb && eb.error && eb.error.message ? ` : ${eb.error.message}` : ''; } catch (e) {}
-                    lastErr = new Error(`Gemini (${cleanModel}) HTTP ${res.status}${detail}`);
-                    if (res.status === 404 || res.status === 429 || res.status === 503 || res.status === 400) return null;
-                    throw lastErr;
-                }
-                const data = await res.json();
-                const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-                const textParts = parts.filter((p) => p && typeof p.text === 'string' && !p.thought).map((p) => p.text);
-                const content = (textParts.length ? textParts : parts.map((p) => (p && p.text) || '')).join('').trim();
-                if (!content) {
-                    lastErr = new Error(`Réponse Gemini (${cleanModel}) vide`);
-                    return null;
-                }
-                return { provider: 'GEMINI', model: cleanModel, text: content };
-            };
-
-            for (let i = 0; i < candidateModels.length; i++) {
-                const okRes = await tryGeminiModel(candidateModels[i]);
-                if (okRes) return okRes;
+                        generationConfig: genConfig
+                    })
+                }, reqTimeout, `Gemini (${cleanModel})`);
+            } catch (netErr) {
+                errorLog.push(`${cleanModel}: ${netErr && netErr.message ? netErr.message : 'Erreur réseau'}`);
+                return null;
             }
 
-            // Auto-découverte dynamique des modèles disponibles pour cette clé API Google AI Studio
-            try {
-                const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
-                    method: 'GET',
-                    headers: { 'x-goog-api-key': apiKey },
-                    signal: controller ? controller.signal : undefined
-                });
-                if (listRes.ok) {
-                    const listData = await listRes.json();
-                    const liveModels = ((listData && listData.models) || [])
-                        .filter((m) => m && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-                        .map((m) => String(m.name || '').replace(/^models\//, ''))
-                        .filter((n) => /^gemini-/i.test(n) && !/(embedding|tts|image|live|transcribe|robotics|computer-use)/i.test(n));
-                    // Prioriser les modèles Flash / Hydrogen / Lite les plus récents
-                    liveModels.sort((a, b) => {
-                        const score = (x) => (/flash-lite|flash|hydrogen|argon/i.test(x) ? 10 : 0) + (/\b4\b|3\.8|3\.6|3\.5/.test(x) ? 5 : 0);
-                        return score(b) - score(a);
-                    });
-                    for (let j = 0; j < Math.min(liveModels.length, 4); j++) {
-                        if (candidateModels.includes(liveModels[j])) continue;
-                        const okRes = await tryGeminiModel(liveModels[j]);
-                        if (okRes) return okRes;
-                    }
-                }
-            } catch (discErr) {}
+            if (res.status === 401 || res.status === 403) {
+                let detail = '';
+                try { const eb = await res.json(); detail = eb && eb.error && eb.error.message ? ` — ${eb.error.message}` : ''; } catch (e) {}
+                throw new Error(`Clé API Gemini refusée (HTTP ${res.status}${detail})`);
+            }
+            if (!res.ok) {
+                let detail = '';
+                try { const eb = await res.json(); detail = eb && eb.error && eb.error.message ? ` (${eb.error.message})` : ''; } catch (e) {}
+                errorLog.push(`${cleanModel}: HTTP ${res.status}${detail}`);
+                return null;
+            }
+            const data = await res.json();
+            const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+            const textParts = parts.filter((p) => p && typeof p.text === 'string' && !p.thought).map((p) => p.text);
+            const content = (textParts.length ? textParts : parts.map((p) => (p && p.text) || '')).join('').trim();
+            if (!content) {
+                errorLog.push(`${cleanModel}: réponse vide`);
+                return null;
+            }
+            return { provider: 'GEMINI', model: cleanModel, text: content };
+        };
 
-            throw lastErr || new Error('Service Gemini indisponible');
-        } finally {
-            if (timer) clearTimeout(timer);
+        // 1. Essayer immédiatement le modèle configuré (1 seul appel rapide)
+        const firstTry = await tryGeminiModel(requestedModel);
+        if (firstTry) return firstTry;
+
+        // 2. Si le modèle demandé échoue, découvrir les modèles actifs de cette clé via GET /v1beta/models
+        const fallbackList = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
+        try {
+            const listRes = await fetchWithTimeout('https://generativelanguage.googleapis.com/v1beta/models', {
+                method: 'GET',
+                headers: { 'x-goog-api-key': apiKey }
+            }, 8000, 'liste des modèles Gemini');
+            if (listRes.ok) {
+                const listData = await listRes.json();
+                const liveModels = ((listData && listData.models) || [])
+                    .filter((m) => m && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                    .map((m) => String(m.name || '').replace(/^models\//, ''))
+                    .filter((n) => /^gemini-/i.test(n) && !/(embedding|tts|image|live|transcribe|robotics|computer-use)/i.test(n));
+                liveModels.sort((a, b) => {
+                    const score = (x) => (/flash-lite/i.test(x) ? 15 : /flash|hydrogen|argon/i.test(x) ? 10 : 0) + (/\b4\b|3\.8|3\.6|3\.5/.test(x) ? 5 : 0);
+                    return score(b) - score(a);
+                });
+                liveModels.slice(0, 3).forEach((m) => {
+                    if (!fallbackList.includes(m)) fallbackList.unshift(m);
+                });
+            } else if (listRes.status === 401 || listRes.status === 403) {
+                let detail = '';
+                try { const eb = await listRes.json(); detail = eb && eb.error && eb.error.message ? ` — ${eb.error.message}` : ''; } catch (e) {}
+                throw new Error(`Clé API Gemini refusée (HTTP ${listRes.status}${detail})`);
+            }
+        } catch (discErr) {
+            if (discErr && /refusée/i.test(discErr.message)) throw discErr;
         }
+
+        // 3. Essayer jusqu'à 3 modèles de secours distincts
+        let triesLeft = 3;
+        for (let i = 0; i < fallbackList.length && triesLeft > 0; i++) {
+            if (triedModels.has(fallbackList[i])) continue;
+            triesLeft--;
+            const okRes = await tryGeminiModel(fallbackList[i]);
+            if (okRes) return okRes;
+        }
+
+        throw new Error(errorLog.length ? errorLog.slice(0, 2).join(' | ') : 'Service Gemini indisponible');
     }
 
     async function genererFicheDepuisBrouillon(brouillonText, options) {
@@ -2906,9 +2930,9 @@
     async function testCloudConnection(testCfg) {
         try {
             const res = await callCloudLLM(
-                'Réponds uniquement en JSON: {"ok": true, "message": "Connexion Agent Contrôleur IA validée"}',
-                'Test de connectivité Barid Al-Maghrib GA V2.',
-                testCfg
+                'Réponds uniquement en JSON: {"ok": true}',
+                'Ping',
+                Object.assign({}, testCfg || {}, { _isTest: true })
             );
             return { success: true, provider: res.provider, model: res.model, message: `Connexion validée avec succès (${res.provider} · ${res.model}).` };
         } catch (err) {

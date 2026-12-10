@@ -766,7 +766,13 @@
                     <button type="button" class="ac-btn ac-btn-primary" id="ac-bdd-refresh-synth">📊 Actualiser la Synthèse (Périmètre affiché)</button>
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-bdd-enrich-ai" title="Demander à l'IA Générative (Gemini / ChatGPT / Groq) de rédiger une note de synthèse Comité de Direction sur le périmètre affiché">🧠 Enrichir par IA Générative</button>
                     <button type="button" class="ac-btn ac-btn-gold" id="ac-bdd-open-studio" title="Ouvrir le Centre de Rapports &amp; Présentations pré-rempli avec vos filtres actuels (7 modèles, Agenda Date début/fin, N vs N-1, Word / PDF / PPTX)">📄 Centre de Rapports &amp; Présentations (Word · PDF · PPT)</button>
-                    <button type="button" class="ac-btn ac-btn-ghost" id="ac-bdd-copy-synth">📋 Copier la synthèse</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-bdd-export-synth-toggle" title="Exporter directement cette synthèse au format Word (.doc) ou PDF">📤 Exporter la synthèse ▾</button>
+                </div>
+                <div id="ac-bdd-export-synth-menu" style="display:none;margin-bottom:10px;padding:8px 11px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:8px;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong style="font-size:0.8rem;color:#1B365D;">Choisissez le format d'export de la synthèse :</strong>
+                    <button type="button" class="ac-btn ac-btn-word" id="ac-bdd-export-word" style="padding:5px 12px;font-size:0.78rem;">📄 Format Word (.doc)</button>
+                    <button type="button" class="ac-btn ac-btn-pdf" id="ac-bdd-export-pdf" style="padding:5px 12px;font-size:0.78rem;">📕 Format PDF</button>
+                    <span id="ac-bdd-export-status" style="font-size:0.76rem;font-weight:700;color:#065F46;"></span>
                 </div>
                 <div id="ac-bdd-synth-content" style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:10px;padding:12px 14px;font-size:0.84rem;color:#0F172A;">
                     <div style="color:#64748B;">Chargement de la synthèse décisionnelle Agent Contrôleur IA...</div>
@@ -2040,6 +2046,7 @@
             }
 
             let lastRenderedSynthesis = null;
+            let lastRenderedRecurrences = [];
 
             function updateBadge() {
                 const badge = $('ac-bdd-engine-badge');
@@ -2054,6 +2061,7 @@
                 const box = $('ac-bdd-synth-content');
                 if (!box) return;
                 lastRenderedSynthesis = synth;
+                lastRenderedRecurrences = Array.isArray(recurrences) ? recurrences : [];
                 const k = synth.kpi;
                 const c = synth.comparatif;
                 const recHtml = recurrences && recurrences.length
@@ -2184,31 +2192,33 @@
             if ($('ac-bdd-open-studio')) $('ac-bdd-open-studio').addEventListener('click', openReportsStudio);
             if ($('ac-bdd-open-studio-top')) $('ac-bdd-open-studio-top').addEventListener('click', openReportsStudio);
 
-            if ($('ac-bdd-copy-synth')) {
-                $('ac-bdd-copy-synth').addEventListener('click', async () => {
-                    if (!lastRenderedSynthesis) refreshLocalSynthesis();
-                    const s = lastRenderedSynthesis;
-                    if (!s) return;
-                    const text = [
-                        `SYNTHÈSE DÉCISIONNELLE — BARID AL-MAGHRIB (${s.perimetreLabel} | ${s.periodeLabel})`,
-                        '',
-                        s.syntheseExecutive,
-                        '',
-                        'POINTS DE VIGILANCE :',
-                        ...(s.pointsVigilance || []).map((p) => `- ${p}`),
-                        '',
-                        'PRIORITÉS MANAGÉRIALES :',
-                        ...(s.prioritesManageriales || []).map((p) => `- ${p}`)
-                    ].join('\n');
-                    try {
-                        await navigator.clipboard.writeText(text);
-                        const btn = $('ac-bdd-copy-synth');
-                        const orig = btn.textContent;
-                        btn.textContent = '✓ Synthèse copiée !';
-                        setTimeout(() => { btn.textContent = orig; }, 1800);
-                    } catch (e) {}
+            const exportSynthToggle = $('ac-bdd-export-synth-toggle');
+            const exportSynthMenu = $('ac-bdd-export-synth-menu');
+            const exportSynthStatus = $('ac-bdd-export-status');
+            if (exportSynthToggle && exportSynthMenu) {
+                exportSynthToggle.addEventListener('click', () => {
+                    const opening = exportSynthMenu.style.display === 'none';
+                    exportSynthMenu.style.display = opening ? 'flex' : 'none';
+                    exportSynthToggle.textContent = opening ? '📤 Exporter la synthèse ▲' : '📤 Exporter la synthèse ▾';
+                    if (exportSynthStatus) exportSynthStatus.textContent = '';
                 });
             }
+            function triggerExportSynth(format) {
+                if (!lastRenderedSynthesis) refreshLocalSynthesis();
+                if (!lastRenderedSynthesis || typeof LIV.exporterSyntheseRapide !== 'function') return;
+                const res = LIV.exporterSyntheseRapide(lastRenderedSynthesis, format, {
+                    user: getUser(),
+                    recurrences: lastRenderedRecurrences,
+                    titre: `Synthèse Décisionnelle (BDD des Alertes) — ${lastRenderedSynthesis.perimetreLabel || 'Barid Al-Maghrib'}`
+                });
+                if (exportSynthStatus) {
+                    exportSynthStatus.textContent = res.success
+                        ? (format === 'WORD' ? `✓ Fichier Word téléchargé : ${res.filename}` : '✓ Fenêtre PDF ouverte (choisissez « Enregistrer au format PDF »)')
+                        : (res.message || 'Erreur lors de l\'export.');
+                }
+            }
+            if ($('ac-bdd-export-word')) $('ac-bdd-export-word').addEventListener('click', () => triggerExportSynth('WORD'));
+            if ($('ac-bdd-export-pdf')) $('ac-bdd-export-pdf').addEventListener('click', () => triggerExportSynth('PDF'));
 
             // Synchronisation automatique sur chaque changement de filtre / onglet KPI / sync BDD
             ['f-date-debut', 'f-date-fin', 'f-region', 'f-centre', 'f-controleur', 'f-etat', 'f-risque', 'f-search'].forEach((id) => {

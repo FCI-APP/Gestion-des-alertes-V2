@@ -1721,6 +1721,153 @@ ${wordXmlHead}
         }
     }
 
+    // =========================================================================
+    // 10. EXPORT DIRECT D'UNE SYNTHÈSE DÉCISIONNELLE EN WORD (.doc) OU PDF
+    // =========================================================================
+
+    function exporterSyntheseRapide(synthese, format, options) {
+        if (!synthese || !synthese.kpi) return { success: false, message: 'Aucune synthèse disponible à exporter.' };
+        const opts = options || {};
+        const fmt = String(format || 'WORD').toUpperCase();
+        const forWord = fmt !== 'PDF';
+        const user = opts.user || getCurrentUserSafe() || { username: 'utilisateur', fonction: 'Contrôleur Permanent', region: 'SIEGE' };
+        const recurrences = Array.isArray(opts.recurrences) ? opts.recurrences : [];
+        const titreDoc = opts.titre || `Synthèse Décisionnelle — ${synthese.perimetreLabel || 'Barid Al-Maghrib'}`;
+        const k = synthese.kpi;
+        const c = synthese.comparatif;
+        const nowStr = new Date().toLocaleString('fr-FR');
+        const dateFile = new Date().toISOString().slice(0, 10);
+
+        const recHtml = recurrences.length
+            ? `<div class="sec" style="background:#FEF2F2;border:1.5px solid #FCA5A5;padding:10px 12px;">
+                <h2 style="color:#991B1B;border-color:#FCA5A5;">Récurrences multi-années détectées (Mission d'inspection conseillée)</h2>
+                <ul>${recurrences.map((r) => `<li><strong>${escapeHtml(r.centre)}</strong> (${escapeHtml(r.region || '')}) : ${r.total} alerte(s) cumulées sur l'historique BDD dont ${r.critiques} critique(s).</li>`).join('')}</ul>
+               </div>`
+            : '';
+
+        const domHtml = k.topDomaines && k.topDomaines.length
+            ? `<div class="sec">
+                <h2>Processus les plus exposés</h2>
+                <table><thead><tr><th>Processus / Domaine</th><th style="text-align:center;">Alertes</th><th style="text-align:center;">Part (%)</th></tr></thead>
+                <tbody>${k.topDomaines.slice(0, 6).map((d) => `<tr><td>${escapeHtml(d.domaine)}</td><td style="text-align:center;"><strong>${d.total}</strong></td><td style="text-align:center;">${d.part} %</td></tr>`).join('')}</tbody></table>
+               </div>`
+            : '';
+
+        const wordXmlHead = forWord
+            ? `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">`
+            : `<html lang="fr">`;
+
+        const docHtml = `<!DOCTYPE html>
+${wordXmlHead}
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(titreDoc)}</title>
+<style>
+  @page { size: A4 portrait; margin: 16mm 14mm; }
+  body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; color: #0F172A; margin: ${forWord ? '0' : '20px 24px'}; font-size: 10.5pt; line-height: 1.5; background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .banner { background: #1B365D; color: #FFFFFF; padding: 14px 18px; border-bottom: 4px solid #D9A61E; margin-bottom: 14px; }
+  .banner .org { font-size: 8.5pt; letter-spacing: 0.6px; color: #FDE68A; font-weight: bold; text-transform: uppercase; }
+  .banner h1 { margin: 4px 0 4px 0; font-size: 15pt; color: #FFFFFF; }
+  .banner .sub { font-size: 9.5pt; color: #E2E8F0; }
+  .meta { font-size: 9pt; color: #475569; margin-bottom: 14px; background: #F8FAFC; padding: 8px 12px; border: 1px solid #CBD5E1; }
+  table.kpi { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
+  table.kpi td { width: 25%; border: 1px solid #CBD5E1; padding: 9px 10px; text-align: center; background: #F8FAFC; }
+  table.kpi .lbl { font-size: 8.2pt; color: #475569; text-transform: uppercase; font-weight: bold; }
+  table.kpi .val { font-size: 15pt; font-weight: bold; color: #1B365D; margin: 3px 0; }
+  table.kpi .sub { font-size: 8.2pt; color: #334155; }
+  .sec { margin-bottom: 14px; page-break-inside: avoid; }
+  h2 { font-size: 11.5pt; color: #1B365D; border-bottom: 2px solid #D9A61E; padding-bottom: 3px; margin: 0 0 8px 0; }
+  .exec-box { background: #F8FAFC; border-left: 4px solid #1B365D; padding: 10px 13px; text-align: justify; }
+  ul { margin: 4px 0 0 18px; padding: 0; }
+  li { margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.8pt; }
+  th { background: #1B365D; color: #FFFFFF; text-align: left; padding: 6px 8px; border: 1px solid #1B365D; }
+  td { border: 1px solid #CBD5E1; padding: 5px 8px; vertical-align: top; }
+  .visa-box { margin-top: 18px; border: 1.5px solid #1B365D; background: #FFFBEB; padding: 10px 12px; page-break-inside: avoid; }
+  .visa-box table td { border: none; padding: 3px 6px; font-size: 9.2pt; }
+  @media print { body { margin: 0; } .no-print { display: none; } }
+</style>
+</head>
+<body>
+  <div class="banner">
+    <div class="org">Barid Al-Maghrib · Direction Contrôle Générale · Division Contrôle Permanent</div>
+    <h1>${escapeHtml(titreDoc)}</h1>
+    <div class="sub">Périmètre : ${escapeHtml(synthese.perimetreLabel || '')} · Période : ${escapeHtml(synthese.periodeLabel || '')}</div>
+  </div>
+  <div class="meta">
+    <strong>Généré le :</strong> ${escapeHtml(nowStr)} &nbsp;|&nbsp;
+    <strong>Contrôleur :</strong> ${escapeHtml(user.username || '')} (${escapeHtml(user.fonction || user.role || '')} — ${escapeHtml(user.region || '')}) &nbsp;|&nbsp;
+    <strong>Moteur :</strong> ${escapeHtml(synthese.moteurLabel || 'Agent Contrôleur IA (AC) — Barid Al-Maghrib')}
+  </div>
+  <table class="kpi">
+    <tr>
+      <td><div class="lbl">Alertes périmètre</div><div class="val">${k.total}</div><div class="sub">${c ? escapeHtml(c.volume.formatted) : `${k.centresUniques} centre(s)`}</div></td>
+      <td><div class="lbl">Critiques (ouvertes)</div><div class="val" style="color:#B91C1C;">${k.parRisque.CRITIQUE} (${k.critiquesOuvertes})</div><div class="sub">${c ? escapeHtml(c.critiques.formatted) : `${k.parRisque.ELEVE} élevée(s)`}</div></td>
+      <td><div class="lbl">Taux de clôture</div><div class="val" style="color:#047857;">${k.tauxCloture} %</div><div class="sub">${c ? escapeHtml(c.tauxCloture.formatted) : `${k.parEtat.CLOTUREE} clôturée(s)`}</div></td>
+      <td><div class="lbl">Ouvertes sans avis</div><div class="val" style="color:#B45309;">${k.sansAvis}</div><div class="sub">Couverture parc : ${k.couvertureParc} %</div></td>
+    </tr>
+  </table>
+  <div class="sec">
+    <h2>Note de Synthèse Exécutive</h2>
+    <div class="exec-box">${escapeHtml(synthese.syntheseExecutive || '').replace(/\n/g, '<br>')}</div>
+  </div>
+  <div class="sec">
+    <h2>Points de Vigilance</h2>
+    <ul>${(synthese.pointsVigilance || []).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>
+  </div>
+  <div class="sec">
+    <h2>Priorités Managériales &amp; Plan d'Action Recommandé</h2>
+    <ul>${(synthese.prioritesManageriales || []).map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>
+  </div>
+  ${domHtml}
+  ${recHtml}
+  <div class="visa-box">
+    <table>
+      <tr>
+        <td><strong>Visa Contrôle Permanent :</strong> ${escapeHtml(user.username || '')} (${escapeHtml(user.region || '')})</td>
+        <td style="text-align:right;"><strong>Date &amp; Signature :</strong> _________________________</td>
+      </tr>
+    </table>
+  </div>
+</body>
+</html>`;
+
+        try {
+            const db = globalScope.GADatabase || globalScope.GADBManager;
+            if (db && typeof db.enregistrerActionHistorique === 'function') {
+                db.enregistrerActionHistorique({
+                    action: 'EXPORT_SYNTHESE_AC',
+                    type: 'EXPORT_SYNTHESE_AC',
+                    objet: titreDoc,
+                    details: `Export rapide synthèse ${fmt} — ${synthese.perimetreLabel || ''} · ${synthese.periodeLabel || ''}`,
+                    regionConcernee: (user && user.region) || 'SIEGE'
+                });
+            }
+        } catch (e) {}
+
+        if (fmt === 'PDF') {
+            const win = window.open('', '_blank', 'width=960,height=780');
+            if (!win) return { success: false, message: "Autorisez les pop-ups dans votre navigateur pour exporter la synthèse en PDF." };
+            win.document.open();
+            win.document.write(docHtml);
+            win.document.close();
+            setTimeout(() => { try { win.focus(); win.print(); } catch (e) {} }, 450);
+            return { success: true, format: 'PDF' };
+        }
+
+        const safeSlug = sanitizeFilename(synthese.perimetreLabel || synthese.niveau || 'Synthese');
+        const filename = `GA_V2_Synthese_${safeSlug}_${dateFile}.doc`;
+        const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { try { document.body.removeChild(a); } catch (e) {} URL.revokeObjectURL(url); }, 800);
+        return { success: true, format: 'WORD', filename };
+    }
+
     const api = {
         REPORT_TYPES,
         REPORT_MODELS,
@@ -1737,6 +1884,7 @@ ${wordXmlHead}
         exporterWord,
         exporterPDF,
         exporterPowerPoint,
+        exporterSyntheseRapide,
         ouvrirStudioRapports
     };
 

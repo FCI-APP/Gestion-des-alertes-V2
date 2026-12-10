@@ -762,6 +762,9 @@
             <button type="button" class="btn" data-tab="tabPasswords" id="btnTabPasswords">
                 4. Gestion des mots de passe (41 comptes)
             </button>
+            <button type="button" class="btn" data-tab="tabAgentIA" id="btnTabAgentIA">
+                5. 🧠 Agent Contrôleur IA (AC)
+            </button>
         </nav>
 
         <!-- ==================== ONGLET 1 : LICENCES & ACCÈS (40 COMPTES) ==================== -->
@@ -1047,6 +1050,14 @@
                 </div>
             </section>
 
+            <section class="admin-exempt-box">
+                <strong>Sécurité &amp; confidentialité :</strong>
+                aucun mot de passe en clair n'est enregistré dans le navigateur, dans Firestore ni sur GitHub. Seule la date de dernière modification (et une empreinte cryptographique SHA-256 pour la vérification locale avant le branchement Firebase Auth GA) est conservée pour le suivi et le journal d'audit Administrateur.
+            </section>
+        </div>
+
+        <!-- ==================== ONGLET 5 : AGENT CONTRÔLEUR IA (AC) — MOTEUR IA HYBRIDE ==================== -->
+        <div class="admin-tab-panel" id="tabAgentIA">
             <!-- CONFIGURATION IA HYBRIDE — AGENT CONTRÔLEUR IA (AC) (ADMIN EXCLUSIF) -->
             <section class="panel-card" id="acHybridAdminPanel" aria-label="Configuration Moteur IA Hybride Agent Contrôleur (AC)">
                 <div class="ac-panel-header" style="border-radius:10px 10px 0 0;">
@@ -1054,7 +1065,7 @@
                         <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="Agent Contrôleur IA (AC)" class="ac-avatar-sm">
                         <div>
                             <div class="ac-panel-title">Agent Contrôleur IA (AC) — Configuration Moteur IA Hybride (Admin)</div>
-                            <div class="ac-panel-subtitle">Niveau 1 : Moteur Expert Barid intégré gratuit (hors ligne, 0 clé API) · Niveau 2 : Option IA Cloud Gemini / OpenAI avec bascule automatique.</div>
+                            <div class="ac-panel-subtitle">Niveau 1 : Moteur Expert Barid intégré gratuit (hors ligne, 0 clé API) · Niveau 2 : Option IA Générative Cloud (Gemini / ChatGPT / Groq) avec bascule automatique.</div>
                         </div>
                     </div>
                     <span class="ac-engine-pill" id="ac-admin-status-pill">Mode Expert Barid (Actif)</span>
@@ -1064,7 +1075,7 @@
                     <div style="margin-bottom:12px;padding:11px 13px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:9px;font-size:0.82rem;color:#1E3A8A;line-height:1.45;">
                         <strong>🧠 Activer la réflexion IA Générative complète (type Gemini / Antigravity / ChatGPT — 100 % gratuit avec Google Gemini) :</strong>
                         <ol style="margin:6px 0 0 18px;padding:0;">
-                            <li>Ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-weight:800;color:#1D4ED8;text-decoration:underline;">Google AI Studio (aistudio.google.com/apikey)</a> avec votre compte Google et cliquez sur <strong>« Create API key »</strong> (gratuit, sans carte bancaire).</li>
+                            <li>Ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-weight:800;color:#1D4ED8;text-decoration:underline;">Google AI Studio (aistudio.google.com/apikey)</a> avec votre compte Google et cliquez sur <strong>« Créer une clé »</strong> (les nouvelles clés commencent par <code>AQ.</code> ou <code>AIza...</code> — 100 % gratuit).</li>
                             <li>Sélectionnez ci-dessous <strong>Mode Hybride (IA Générative Cloud)</strong>, fournisseur <strong>Google Gemini</strong>, modèle <code>gemini-2.5-flash</code>, puis collez votre clé API.</li>
                             <li>Cliquez sur <strong>Tester la connexion</strong> puis <strong>Enregistrer &amp; Synchroniser Firestore</strong>. Agent Contrôleur IA réfléchira, restructurera et dialoguera alors librement comme Antigravity / Gemini !</li>
                         </ol>
@@ -1097,7 +1108,7 @@
                         <div class="ac-field" id="ac-admin-key-wrap">
                             <label for="ac-admin-apikey">Clé API Cloud (stockée dans <code>ga_v2_ia_config</code> — jamais dans le code source)</label>
                             <div style="display:flex;gap:6px;">
-                                <input type="password" id="ac-admin-apikey" class="ac-input" autocomplete="new-password" placeholder="Collez votre clé API Gemini, OpenAI ou Groq (laisser vide pour Mode Expert local)">
+                                <input type="password" id="ac-admin-apikey" class="ac-input" autocomplete="new-password" placeholder="Collez votre clé API Gemini (AQ... / AIza...), OpenAI ou Groq">
                                 <button type="button" class="ac-btn ac-btn-ghost" id="ac-admin-toggle-key" style="white-space:nowrap;">Voir</button>
                             </div>
                         </div>
@@ -1118,11 +1129,6 @@
 
                     <div id="ac-admin-feedback" class="ac-feedback-zone"></div>
                 </div>
-            </section>
-
-            <section class="admin-exempt-box">
-                <strong>Sécurité &amp; confidentialité :</strong>
-                aucun mot de passe en clair n'est enregistré dans le navigateur, dans Firestore ni sur GitHub. Seule la date de dernière modification (et une empreinte cryptographique SHA-256 pour la vérification locale avant le branchement Firebase Auth GA) est conservée pour le suivi et le journal d'audit Administrateur.
             </section>
         </div>
     </main>
@@ -1266,6 +1272,12 @@
             // Synchronisation initiale depuis localStorage puis Firestore
             syncUI(IA.getHybridConfig());
             IA.loadHybridConfigFromCloud().then(syncUI).catch(() => {});
+
+            // Ouvrir automatiquement l'onglet 5 (Agent Contrôleur IA) si appelé via #tabAgentIA
+            if (/#(tabAgentIA|acHybridAdminPanel|ac-admin-ia-panel)/i.test(window.location.hash || '')) {
+                const btnIA = $('btnTabAgentIA');
+                if (btnIA) btnIA.click();
+            }
         })();
     </script>
 </body>

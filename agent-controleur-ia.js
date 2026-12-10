@@ -64,10 +64,13 @@
     });
 
     const EXPRESSION_STYLES = Object.freeze({
-        AUTO: { id: 'AUTO', label: 'Automatique (Varié à chaque génération)' },
-        FACTUEL: { id: 'FACTUEL', label: 'Style 1 — Direct & Factuel (Terrain)' },
-        INSTITUTIONNEL: { id: 'INSTITUTIONNEL', label: 'Style 2 — Institutionnel Contrôle Permanent' },
-        ANALYTIQUE: { id: 'ANALYTIQUE', label: 'Style 3 — Analytique & Direction Générale' }
+        AUTO: { id: 'AUTO', label: 'Automatique (Varie entre les 6 styles & formats)' },
+        FACTUEL: { id: 'FACTUEL', label: 'Style 1 — Direct & Factuel (Terrain concis)' },
+        INSTITUTIONNEL: { id: 'INSTITUTIONNEL', label: 'Style 2 — Institutionnel Fluide (Note officielle)' },
+        ANALYTIQUE: { id: 'ANALYTIQUE', label: 'Style 3 — Analytique Structuré (Direction)' },
+        CHRONOLOGIQUE: { id: 'CHRONOLOGIQUE', label: 'Style 4 — Narratif & Enquête (Séquentiel)' },
+        STRUCTURE_POINTS: { id: 'STRUCTURE_POINTS', label: 'Style 5 — Points Clés & Puces (Exécutif)' },
+        AUDIT_FRAP: { id: 'AUDIT_FRAP', label: 'Style 6 — Normé Audit / Conformité (FRAP)' }
     });
 
     const PROFILES = Object.freeze({
@@ -1211,7 +1214,10 @@
         if (styleOpt === 'FACTUEL' || styleOpt === 0) return 0;
         if (styleOpt === 'INSTITUTIONNEL' || styleOpt === 1) return 1;
         if (styleOpt === 'ANALYTIQUE' || styleOpt === 2) return 2;
-        const idx = runtimeState.styleRotationCounter % 3;
+        if (styleOpt === 'CHRONOLOGIQUE' || styleOpt === 3) return 3;
+        if (styleOpt === 'STRUCTURE_POINTS' || styleOpt === 4) return 4;
+        if (styleOpt === 'AUDIT_FRAP' || styleOpt === 5) return 5;
+        const idx = runtimeState.styleRotationCounter % 6;
         runtimeState.styleRotationCounter++;
         return idx;
     }
@@ -1375,13 +1381,230 @@
     }
 
     // =========================================================================
+    // 6 BIS. PROFILS RÉDACTIONNELS PAR PROCESSUS & FORMATEURS 6 STYLES × 3 NIVEAUX
+    //        (Alerte · Risque · Recommandation)
+    // =========================================================================
+
+    const PROCESS_VOICE_PROFILES = Object.freeze({
+        CAISSE_ENCAISSES: {
+            verbesVerif: [
+                "L'inventaire contradictoire des encaisses",
+                "Le rapprochement comptable et physique de la caisse principale",
+                "La vérification des arrêtés de caisse et numéraires"
+            ],
+            referentiel: "procédures de gestion de caisse, billetage contradictoire et arrêté comptable Barid Al-Maghrib",
+            pilote: "Chef de centre sous supervision du Contrôleur Financier / SOR",
+            preuveAttendue: "PV contradictoire, bordereau de régularisation comptable et registre de double comptage visé",
+            scenarioNonTraite: "aggravation du trou de caisse, dissimulation d'écarts ultérieurs et perte financière irréversible"
+        },
+        TRANSPORT_ACHEMINEMENT: {
+            verbesVerif: [
+                "La vérification au quai des départs et liaisons postales",
+                "Le contrôle des sacs dépêches, plombages et bordereaux de remise transport",
+                "L'examen opérationnel du processus Transport & Acheminement"
+            ],
+            referentiel: "protocoles de sûreté transport, plombage numéroté et émargement contradictoire des liaisons",
+            pilote: "Chef de centre et Responsable Acheminement / Transport Régional",
+            preuveAttendue: "bordereaux de remise signés, registre des plombs numérotés et carnets de bord à jour",
+            scenarioNonTraite: "spoliation ou perte de dépêches en transit sans possibilité d'imputation de responsabilité et dérive des délais réseau"
+        },
+        AMANA_COLIS_COURRIER: {
+            verbesVerif: [
+                "Le pointage physique de la zone de tri et du stock d'envois en instance",
+                "L'examen de la chaîne de traitement Amana, colis et courriers recommandés",
+                "La revue des opérations de flashage, distribution et suivi CRBT"
+            ],
+            referentiel: "procédures de traitement postal, flashage de bout en bout et reversement CRBT Barid Al-Maghrib",
+            pilote: "Chef de centre et Responsable Exploitation / Distribution Régional",
+            preuveAttendue: "extraction d'apurement des instances, taux de flashage conforme et justificatifs de reversement CRBT",
+            scenarioNonTraite: "indemnisations clients, litiges grands comptes, pertes d'envois non tracées et écarts financiers CRBT"
+        },
+        SECURITE_PHYSIQUE: {
+            verbesVerif: [
+                "L'inspection physique des dispositifs de vidéosurveillance et de sûreté",
+                "La vérification sécuritaire des zones sensibles (coffre, sas, clés et alarmes)",
+                "Le diagnostic de sûreté des locaux et équipements de protection"
+            ],
+            referentiel: "directives de sûreté physique, vidéosurveillance continue et double détention des clés de coffre",
+            pilote: "Chef de centre, Service Support Régional et Direction Sûreté",
+            preuveAttendue: "fiche d'intervention technique clôturée, test d'enregistrement DVR probant et registre des clés visé",
+            scenarioNonTraite: "intrusion, vol de fonds ou valeurs sans élément de preuve vidéo et mise en cause de la couverture assurance"
+        },
+        GUICHET_CONFORMITE: {
+            verbesVerif: [
+                "La revue par sondage des pièces justificatives et opérations de guichet",
+                "Le contrôle de conformité des doubles signatures, visas et délégations",
+                "L'examen documentaire des journées guichet et dossiers KYC/CIN"
+            ],
+            referentiel: "règles de séparation des tâches, seuils de délégation et vigilance d'identification client (CIN/KYC)",
+            pilote: "Chef de centre et Service Opérations Régional",
+            preuveAttendue: "dossiers complétés (copies CIN, bordereaux visés) et note de rappel procédural émargée par les agents",
+            scenarioNonTraite: "paiements indus, opérations unilatérales frauduleuses, rejets comptables et contentieux client"
+        },
+        VALEURS_FIDUCIAIRES: {
+            verbesVerif: [
+                "Le comptage contradictoire des stocks de valeurs fiduciaires et timbres",
+                "Le rapprochement entre comptabilité matières et stock physique inventorié",
+                "La vérification des conditions de conservation des valeurs fiduciaires"
+            ],
+            referentiel: "procédures de comptabilité matières, inventaire périodique et sécurisation des valeurs fiduciaires",
+            pilote: "Chef de centre et Dépositaire des valeurs",
+            preuveAttendue: "PV d'inventaire contradictoire apuré, mise sous clé en armoire sécurisée et registre matières visé",
+            scenarioNonTraite: "pertes matières cumulées, soustraction non détectée de timbres/carnets et fausse valorisation des stocks"
+        },
+        SI_TRACABILITE: {
+            verbesVerif: [
+                "La revue des habilitations applicatives et journaux d'accès au SI",
+                "Le contrôle de conformité PSSI des identifiants et sessions guichet",
+                "L'audit de traçabilité des comptes actifs et saisies informatiques"
+            ],
+            referentiel: "Politique de Sécurité des Systèmes d'Information (PSSI), unicité des comptes et non-répudiation",
+            pilote: "Chef de centre et Administrateur SI / DSI",
+            preuveAttendue: "attestation DSI de révocation des accès obsolètes, renouvellement des mots de passe et logs conformes",
+            scenarioNonTraite: "fraude interne non imputable, utilisation illicite de comptes orphelins et altération de la piste d'audit SI"
+        },
+        QUALITE_RELATION_CLIENT: {
+            verbesVerif: [
+                "L'évaluation du traitement des réclamations et des standards d'accueil",
+                "La revue du registre qualité client, horaires et affichage réglementaire",
+                "Le contrôle de la prise en charge clientèle au guichet"
+            ],
+            referentiel: "charte Qualité de Service et délais réglementaires de traitement des réclamations Barid Al-Maghrib",
+            pilote: "Chef de centre et Référent Qualité Régional",
+            preuveAttendue: "registre des réclamations apuré avec preuves de réponse client et mise aux normes de l'affichage",
+            scenarioNonTraite: "escalade des réclamations vers la Direction Générale, dégradation de l'image et érosion commerciale"
+        },
+        GOUVERNANCE_ARCHIVAGE: {
+            verbesVerif: [
+                "L'examen de la tenue des registres réglementaires et classeurs d'archives",
+                "La revue du contrôle de premier niveau et de l'avancement des recommandations",
+                "L'évaluation de la gouvernance documentaire et du pilotage du centre"
+            ],
+            referentiel: "dispositif de contrôle interne de premier niveau et règles de classement/archivage réglementaire",
+            pilote: "Chef de centre sous supervision du Service Opérations Régional",
+            preuveAttendue: "registres réglementaires mis à jour et visés, archives classées et tableau de suivi des actions antérieures",
+            scenarioNonTraite: "perte de justificatifs probants, récidive d'anomalies non suivies et fragilisation du pilotage régional"
+        }
+    });
+
+    function getProcessVoice(primary) {
+        return PROCESS_VOICE_PROFILES[primary && primary.id] || PROCESS_VOICE_PROFILES.GOUVERNANCE_ARCHIVAGE;
+    }
+
+    function formatRiskByStyle(primary, baseRiskText, info, level, styleIdx) {
+        const voice = getProcessVoice(primary);
+        const core = ensureSentenceEnd(baseRiskText);
+        const famStr = (info.familles || [primary.familleRisque]).join(' / ');
+        const facStr = (info.facteurs || []).join(' ; ');
+
+        if (styleIdx === 0) {
+            // Style 1 — Direct & Factuel
+            if (level === 'SYNTHETIQUE') return `${primary.processus} — ${core}`;
+            return `Exposition directe (${info.niveauRisque} · ${primary.processus}) : ${core}${facStr && level === 'APPROFONDI' ? ` Facteurs aggravants relevés : ${facStr}.` : ''}`;
+        }
+        if (styleIdx === 1) {
+            // Style 2 — Institutionnel Fluide
+            if (level === 'SYNTHETIQUE') return `Sur le plan ${famStr.toLowerCase()}, cette situation induit un ${core.charAt(0).toLowerCase() + core.slice(1)}`;
+            return `Au regard du référentiel « ${voice.referentiel} », l'anomalie expose le centre à un niveau de criticité ${info.niveauRisque}. ${core}`;
+        }
+        if (styleIdx === 2) {
+            // Style 3 — Analytique Structuré (Direction)
+            const parts = [
+                `• Nature du risque : ${famStr} (Criticité ${info.niveauRisque} — Score ${info.score}/100).`,
+                `• Impact métier (${primary.processus}) : ${core}`
+            ];
+            if (level !== 'SYNTHETIQUE' && facStr) {
+                parts.push(`• Facteurs déterminants : ${facStr}.`);
+            }
+            if (level === 'APPROFONDI') {
+                parts.push(`• Scénario d'aggravation : ${capitalizeFirst(voice.scenarioNonTraite)}.`);
+            }
+            return parts.join('\n');
+        }
+        if (styleIdx === 3) {
+            // Style 4 — Narratif & Scénario de Conséquence
+            if (level === 'SYNTHETIQUE') return `En l'absence de remédiation rapide sur ${primary.processus}, risque avéré de ${voice.scenarioNonTraite}.`;
+            return `${core} À défaut de traitement rapide sur le processus « ${primary.processus} », cette faille peut conduire à : ${voice.scenarioNonTraite}.`;
+        }
+        if (styleIdx === 4) {
+            // Style 5 — Points Clés & Puces Exécutives
+            const lines = [
+                `▸ Famille : ${famStr} (${info.niveauRisque})`,
+                `▸ Exposition : ${core}`
+            ];
+            if (level !== 'SYNTHETIQUE') {
+                lines.push(`▸ Référentiel impacté : ${capitalizeFirst(voice.referentiel)}.`);
+            }
+            if (level === 'APPROFONDI' && facStr) {
+                lines.push(`▸ Aggravants : ${facStr}.`);
+            }
+            return lines.join('\n');
+        }
+        // Style 6 — Normé Audit / Conformité (FRAP)
+        if (level === 'SYNTHETIQUE') {
+            return `[EXPOSITION ${info.niveauRisque} · ${primary.processus.toUpperCase()}] ${core}`;
+        }
+        return `[CONSÉQUENCE & EXPOSITION — ${info.niveauRisque}] ${core}\n[VULNÉRABILITÉ CONTRÔLE INTERNE] Non-maîtrise des ${voice.referentiel}${facStr ? ` (${facStr})` : ''}.`;
+    }
+
+    function formatRecommendationByStyle(primary, baseRecoText, delai, niveauForce, level, styleIdx) {
+        const voice = getProcessVoice(primary);
+        const core = ensureSentenceEnd(baseRecoText);
+
+        if (styleIdx === 0) {
+            // Style 1 — Direct & Factuel
+            if (level === 'SYNTHETIQUE') return `${core}`;
+            return `Mesures attendues (${primary.processus}) : ${core} Pilote : ${voice.pilote}.`;
+        }
+        if (styleIdx === 1) {
+            // Style 2 — Institutionnel Fluide (Note officielle)
+            if (level === 'SYNTHETIQUE') return `Il est prescrit au ${voice.pilote.toLowerCase()} de : ${core.charAt(0).toLowerCase() + core.slice(1)}`;
+            return `Dans le cadre du contrôle permanent du processus « ${primary.processus} », il est demandé au ${voice.pilote} de mettre en œuvre sans délai les dispositions suivantes : ${core}`;
+        }
+        if (styleIdx === 2) {
+            // Style 3 — Analytique Structuré (Direction)
+            const parts = [
+                `1. Plan correctif & préventif (${primary.processus}) : ${core}`,
+                `2. Responsabilité & gouvernance : ${voice.pilote}.`
+            ];
+            if (level !== 'SYNTHETIQUE') {
+                parts.push(`3. Preuves de levée & 2e contrôle : ${capitalizeFirst(voice.preuveAttendue)} — vérification obligatoire sous ${delai}.`);
+            }
+            return parts.join('\n');
+        }
+        if (styleIdx === 3) {
+            // Style 4 — Feuille de Route Chronologique
+            if (level === 'SYNTHETIQUE') return `Immédiat : ${core} (Échéance 2e contrôle : ${delai}).`;
+            return `• Phase immédiate (H+0) : ${core}\n• Livrables justificatifs attendus : ${capitalizeFirst(voice.preuveAttendue)}.\n• Jalon de contrôle de suivi (2e contrôle · ${niveauForce}) : sous ${delai} par le contrôleur permanent.`;
+        }
+        if (styleIdx === 4) {
+            // Style 5 — Points Clés & Puces Exécutives
+            const lines = [
+                `▸ Action (${primary.processus}) : ${core}`,
+                `▸ Responsable pilote : ${voice.pilote}`,
+                `▸ Échéance 2e contrôle : sous ${delai}`
+            ];
+            if (level === 'APPROFONDI') {
+                lines.push(`▸ Pièces de clôture exigées : ${capitalizeFirst(voice.preuveAttendue)}.`);
+            }
+            return lines.join('\n');
+        }
+        // Style 6 — Normé Audit / S.M.A.R.T. (FRAP)
+        if (level === 'SYNTHETIQUE') {
+            return `[RECOMMANDATION S.M.A.R.T. · ${delai}] ${core}`;
+        }
+        return `[ACTION CORRECTIVE & PRÉVENTIVE — ${primary.processus.toUpperCase()}] ${core}\n[PILOTE] ${voice.pilote} | [PREUVE DE CLÔTURE] ${capitalizeFirst(voice.preuveAttendue)} | [ÉCHÉANCE 2e CONTRÔLE] Sous ${delai}.`;
+    }
+
+    // =========================================================================
     // 7. TÂCHE 2 — QUALIFICATION DES RISQUES & CRITICITÉ
     // =========================================================================
 
     function qualifierRisque(input, options) {
         const opts = options || {};
         const level = resolveWritingLevel(opts.niveauRedaction || (input && input.niveauRedaction));
-        const styleIdx = resolveStyleIndex(opts.styleExpression || (input && input.styleExpression));
+        const rawStyleOpt = opts.styleExpression !== undefined ? opts.styleExpression : (input && input.styleExpression);
+        const styleIdx = resolveStyleIndex(rawStyleOpt);
         const text = typeof input === 'string'
             ? input
             : [input && input.objet, input && input.description, input && input.brouillon, input && input.risqueIdentifie].filter(Boolean).join(' ');
@@ -1450,7 +1673,8 @@
 
         const familles = domains.slice(0, 2).map((d) => d.domain.familleRisque);
         const ctx = { norm, maxMontant, montantFormate: formatMontantCompactDH(maxMontant) };
-        const risqueIdentifie = primary.risques(ctx, level, styleIdx);
+        const rawRisk = primary.risques(ctx, level, styleIdx);
+        const risqueIdentifie = formatRiskByStyle(primary, rawRisk, { niveauRisque, score, familles, facteurs }, level, styleIdx);
 
         const delaiRecommande = niveauRisque === 'CRITIQUE'
             ? '72 heures'
@@ -1471,6 +1695,7 @@
             maxMontant,
             delaiRecommande,
             niveauRedaction: level,
+            styleIndex: styleIdx,
             risqueIdentifie
         };
     }
@@ -1482,7 +1707,8 @@
     function genererRecommandationSMART(input, options) {
         const opts = options || {};
         const level = resolveWritingLevel(opts.niveauRedaction || (input && input.niveauRedaction));
-        const styleIdx = resolveStyleIndex(opts.styleExpression || (input && input.styleExpression));
+        const rawStyleOpt = opts.styleExpression !== undefined ? opts.styleExpression : (input && input.styleExpression);
+        const styleIdx = resolveStyleIndex(rawStyleOpt);
         const text = typeof input === 'string'
             ? input
             : [input && input.objet, input && input.description, input && input.brouillon].filter(Boolean).join(' ');
@@ -1501,83 +1727,144 @@
                     : '30 jours';
 
         const ctx = { norm, maxMontant: qualif.maxMontant, montantFormate: formatMontantCompactDH(qualif.maxMontant) };
-        const recommandation = primary.recommandations(ctx, delai, level, styleIdx);
+        const rawReco = primary.recommandations(ctx, delai, level, styleIdx);
+        const recommandation = formatRecommendationByStyle(primary, rawReco, delai, niveauForce, level, styleIdx);
 
         return {
             recommandation,
             delaiSuivi: delai,
-            responsableCible: 'Chef de centre (sous supervision du Service Opérations Régional)',
+            responsableCible: getProcessVoice(primary).pilote,
             niveauRisque: niveauForce,
             processus: primary.processus,
             domaineLabel: primary.label,
-            niveauRedaction: level
+            niveauRedaction: level,
+            styleIndex: styleIdx
         };
     }
 
     // =========================================================================
-    // 9. TÂCHE 1 — BROUILLON EN TIRETS -> FICHE COMPLÈTE (SANS JAMAIS REMPLIR AVIS)
+    // 9. TÂCHE 1 — BROUILLON EN TIRETS -> FICHE COMPLÈTE (6 STYLES × 3 NIVEAUX × 9 PROCESSUS)
     // =========================================================================
 
-    function buildStructuredDescription(primary, ctx, faitBullets, contexteMission, level, styleIdx) {
-        const centreLabel = ctx.centreLabel;
-        const dateFr = ctx.dateFr;
-        const typeControle = ctx.typeControle;
-        const phrases = [];
-
-        // Ouvertures variées selon le style d'expression et le processus
-        const openers = [
-            `Lors du ${typeControle} (${primary.processus}) réalisé au centre ${centreLabel} le ${dateFr}`,
-            `Dans le cadre d'une intervention de ${typeControle} portant sur le processus « ${primary.processus} » effectuée au niveau du centre ${centreLabel} en date du ${dateFr}`,
-            `À l'issue des vérifications de ${typeControle} menées au centre ${centreLabel} le ${dateFr} sur le périmètre « ${primary.processus} »`
-        ];
-        const opener = pickVariant(openers, styleIdx);
-
+    function buildCoreFactBody(primary, ctx, faitBullets) {
         if (primary.id === 'CAISSE_ENCAISSES' && ctx.maxMontant > 0 && /deficit|manquant/.test(ctx.norm)) {
             const sansJustif = /justificatif|bordereau/.test(ctx.norm)
                 ? ', sans pièce justificative ni bordereau correspondant'
                 : ' sans justification comptable probante';
-            phrases.push(`${opener}, un déficit de caisse de ${ctx.montantDetaille} a été relevé entre le solde comptable et l'encaisse physique inventoriée${sansJustif}.`);
-
-            const restants = faitBullets.filter((b) => {
-                const bn = normalizeText(b);
-                return !(/deficit|manquant/.test(bn) && /\d/.test(bn));
-            });
-            restants.forEach((b) => {
-                const body = b.charAt(0).toLowerCase() + b.slice(1).replace(/\.$/, '');
-                const phrased = /^absence\b/.test(body) ? `l'${body}` : body;
-                if (/double signature/.test(normalizeText(b))) {
-                    phrases.push(`L'examen approfondi des pièces a également mis en évidence ${phrased}.`);
-                } else {
-                    phrases.push(ensureSentenceEnd(capitalizeFirst(b)));
-                }
-            });
-        } else {
-            if (level === 'SYNTHETIQUE') {
-                const compactFacts = faitBullets.length ? faitBullets.map((b) => b.replace(/\.$/, '')).join(' ; ') : ctx.rawClean;
-                phrases.push(`${opener}, il a été relevé : ${ensureSentenceEnd(compactFacts.charAt(0).toLowerCase() + compactFacts.slice(1))}`);
-            } else {
-                const lead = contexteMission
-                    ? `${opener} (${contexteMission.replace(/\.$/, '')}), les constats factuels suivants ont été établis :`
-                    : `${opener}, les constats factuels et documentés suivants ont été relevés :`;
-                phrases.push(lead);
-                const listToUse = faitBullets.length ? faitBullets : [ctx.rawClean];
-                listToUse.forEach((b) => {
-                    phrases.push(`• ${ensureSentenceEnd(capitalizeFirst(b))}`);
+            const mainSentence = `un déficit de caisse de ${ctx.montantDetaille} a été constaté entre le solde comptable et l'encaisse physique inventoriée${sansJustif}.`;
+            const extraSentences = faitBullets
+                .filter((b) => !(/deficit|manquant/.test(normalizeText(b)) && /\d/.test(normalizeText(b))))
+                .map((b) => {
+                    const body = b.charAt(0).toLowerCase() + b.slice(1).replace(/\.$/, '');
+                    const phrased = /^absence\b/.test(body) ? `l'${body}` : body;
+                    if (/double signature/.test(normalizeText(b))) {
+                        return `L'examen des pièces a également mis en évidence ${phrased}.`;
+                    }
+                    return ensureSentenceEnd(capitalizeFirst(b));
                 });
+            return { mainSentence, extraSentences, bullets: faitBullets };
+        }
+        const cleaned = faitBullets.length ? faitBullets : [ctx.rawClean];
+        return {
+            mainSentence: cleaned.map((b) => b.replace(/\.$/, '')).join(' ; ') + '.',
+            extraSentences: cleaned.map((b) => ensureSentenceEnd(capitalizeFirst(b))),
+            bullets: cleaned
+        };
+    }
+
+    function buildStructuredDescription(primary, ctx, faitBullets, contexteMission, level, styleIdx) {
+        const voice = getProcessVoice(primary);
+        const verbeVerif = pickVariant(voice.verbesVerif, styleIdx);
+        const isFem = /^(La |L'inspection|L'évaluation)/i.test(verbeVerif);
+        const participeFait = isFem ? 'menée' : 'mené';
+        const centre = ctx.centreLabel;
+        const dateFr = ctx.dateFr;
+        const core = buildCoreFactBody(primary, ctx, faitBullets);
+
+        const closingApprofondi = pickVariant([
+            `Ces constats révèlent un écart substantiel vis-à-vis des ${voice.referentiel} et appellent une remédiation documentée sous supervision hiérarchique.`,
+            `L'examen approfondi de ces faits met en lumière une défaillance du contrôle de premier niveau sur le processus « ${primary.processus} », nécessitant des mesures correctives et préventives traçables.`,
+            `Au vu de la portée opérationnelle et financière des anomalies relevées sur « ${primary.processus} », un suivi rapproché assorti de justificatifs probants est impératif.`
+        ], styleIdx);
+
+        // STYLE 1 (0) — DIRECT & FACTUEL (zéro formule introductive lourde)
+        if (styleIdx === 0) {
+            if (level === 'SYNTHETIQUE') {
+                return `${centre} (${dateFr}) — ${primary.processus} : ${capitalizeFirst(core.mainSentence)}`;
             }
+            const rest = core.extraSentences.length && primary.id === 'CAISSE_ENCAISSES' && ctx.maxMontant > 0
+                ? ' ' + core.extraSentences.join(' ')
+                : (core.bullets.length > 1 ? '\n• ' + core.bullets.map((b) => ensureSentenceEnd(capitalizeFirst(b))).join('\n• ') : '');
+            const base = primary.id === 'CAISSE_ENCAISSES' && ctx.maxMontant > 0
+                ? `Constat direct établi à ${centre} le ${dateFr} (${primary.processus}) : ${core.mainSentence}${rest}`
+                : `Constat direct établi à ${centre} le ${dateFr} (${primary.processus}) :${rest || ' ' + capitalizeFirst(core.mainSentence)}`;
+            return level === 'APPROFONDI' ? `${base}\n${closingApprofondi}` : base;
         }
 
-        // Enrichissement analytique pour le Niveau 3 (Approfondi / Expert Direction)
-        if (level === 'APPROFONDI') {
-            const closingNotes = [
-                `Ces constats traduisent un écart significatif par rapport aux référentiels procéduraux du processus « ${primary.processus} » de Barid Al-Maghrib et nécessitent une prise en charge hiérarchique rapide et documentée.`,
-                `L'analyse factuelle de ces éléments met en évidence une insuffisance du contrôle de premier niveau sur le processus « ${primary.processus} », appelant des mesures correctives et préventives vérifiables.`,
-                `Compte tenu de la nature des anomalies relevées sur le périmètre « ${primary.processus} », un suivi rapproché assorti de justificatifs probants s'impose afin d'en prévenir toute récurrence.`
+        // STYLE 2 (1) — INSTITUTIONNEL FLUIDE (Verbe spécifique au processus, prose continue)
+        if (styleIdx === 1) {
+            const prose = primary.id === 'CAISSE_ENCAISSES' && ctx.maxMontant > 0
+                ? `${verbeVerif} ${participeFait} au centre ${centre} le ${dateFr} a établi que ${core.mainSentence} ${core.extraSentences.join(' ')}`.trim()
+                : `${verbeVerif} ${participeFait} au centre ${centre} en date du ${dateFr} a mis en évidence les anomalies suivantes : ${core.bullets.map((b) => b.replace(/\.$/, '').charAt(0).toLowerCase() + b.replace(/\.$/, '').slice(1)).join(' ; ')}.`;
+            if (level === 'SYNTHETIQUE') return prose;
+            return level === 'APPROFONDI' ? `${prose} ${closingApprofondi}` : prose;
+        }
+
+        // STYLE 3 (2) — ANALYTIQUE STRUCTURÉ (Blocs nommés Direction)
+        if (styleIdx === 2) {
+            const faitsStr = core.bullets.map((b) => `• ${ensureSentenceEnd(capitalizeFirst(b))}`).join('\n');
+            if (level === 'SYNTHETIQUE') {
+                return `FAITS (${centre} · ${dateFr} · ${primary.processus}) : ${capitalizeFirst(core.mainSentence)}`;
+            }
+            const blocks = [
+                `PÉRIMÈTRE & PROCESSUS : ${centre} — ${primary.processus} (${ctx.typeControle} du ${dateFr}).`,
+                `FAITS CONSTATÉS :\n${faitsStr}`
             ];
-            phrases.push(pickVariant(closingNotes, styleIdx));
+            if (level === 'APPROFONDI') {
+                blocks.push(`ANALYSE & ÉCART AU RÉFÉRENTIEL : Non-conformité aux ${voice.referentiel}. ${closingApprofondi}`);
+            }
+            return blocks.join('\n');
         }
 
-        return phrases.join(' ').replace(/\s+•\s+/g, '\n• ').trim();
+        // STYLE 4 (3) — NARRATIF & CHRONOLOGIQUE (Récit d'enquête / mission)
+        if (styleIdx === 3) {
+            const seqConnectors = ['En premier lieu,', 'Par ailleurs,', 'En outre,', 'De plus,', 'Enfin,'];
+            const seqBody = core.bullets.map((b, idx) => {
+                const conn = idx < seqConnectors.length ? seqConnectors[idx] : 'Également,';
+                const txt = b.replace(/\.$/, '');
+                return `${conn} ${txt.charAt(0).toLowerCase() + txt.slice(1)}.`;
+            }).join(' ');
+            const intro = `En date du ${dateFr}, ${verbeVerif.charAt(0).toLowerCase() + verbeVerif.slice(1)} ${participeFait} au centre ${centre} a permis de documenter les éléments ci-après.`;
+            if (level === 'SYNTHETIQUE') return `${intro} ${capitalizeFirst(core.mainSentence)}`;
+            return level === 'APPROFONDI' ? `${intro} ${seqBody} ${closingApprofondi}` : `${intro} ${seqBody}`;
+        }
+
+        // STYLE 5 (4) — STRUCTURÉ PAR POINTS CLÉS (Synthèse Exécutive à puces)
+        if (styleIdx === 4) {
+            const lines = [
+                `▸ Entité & Date : ${centre} (${dateFr}) — Processus : ${primary.processus}`,
+                `▸ Points relevés :`,
+                ...core.bullets.map((b) => `  • ${ensureSentenceEnd(capitalizeFirst(b))}`)
+            ];
+            if (level === 'APPROFONDI') {
+                lines.push(`▸ Portée : ${closingApprofondi}`);
+            }
+            return lines.join('\n');
+        }
+
+        // STYLE 6 (5) — NORMÉ AUDIT / CONFORMITÉ (TYPE FRAP)
+        const bulletsInline = core.bullets.map((b) => ensureSentenceEnd(capitalizeFirst(b))).join(' ');
+        if (level === 'SYNTHETIQUE') {
+            return `[CONSTAT — ${primary.processus.toUpperCase()}] ${centre} (${dateFr}) : ${bulletsInline}`;
+        }
+        const frapLines = [
+            `[FAIT CONSTATÉ — ${centre} · ${dateFr}] ${bulletsInline}`,
+            `[RÉFÉRENTIEL APPLICABLE] ${capitalizeFirst(voice.referentiel)}.`
+        ];
+        if (level === 'APPROFONDI') {
+            frapLines.push(`[APPRÉCIATION CONTRÔLE PERMANENT] ${closingApprofondi}`);
+        }
+        return frapLines.join('\n');
     }
 
     function redigerFicheLocaleDepuisBrouillon(brouillonText, options) {

@@ -921,19 +921,19 @@
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
                     Actualiser
                 </button>
-                <button type="button" id="btn-export-excel" class="btn btn-sm" title="Télécharger le rapport analytique multi-onglets en Excel">
+                <button type="button" id="btn-export-excel" class="btn btn-sm" title="Télécharger le rapport analytique multi-onglets en Excel (.xlsx / .xls)">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="17"/><line x1="16" y1="13" x2="8" y2="17"/></svg>
                     Exporter Excel
                 </button>
-                <button type="button" id="btn-export-word" class="btn btn-sm" title="Exporter la note de synthèse de pilotage au format Word (.doc)">
+                <button type="button" id="btn-export-word" class="btn btn-sm" title="Télécharger la note de synthèse de pilotage au format Word (.doc)">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5L12 14l2.5 4L16 13"/></svg>
                     Exporter Word
                 </button>
-                <button type="button" id="ac-an-open-studio-top" class="btn btn-sm" style="background:#D9A61E;color:#0F172A;border-color:#B7890E;font-weight:800;" title="Ouvrir le Centre de Rapports &amp; Présentations Agent Contrôleur IA (Word, PDF, PowerPoint modifiable avec comparatif N vs N-1 et validation obligatoire)">📄 Studio IA (Word·PDF·PPT)</button>
-                <button type="button" id="btn-print" class="btn btn-sm" title="Imprimer ou enregistrer en PDF">
-                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-                    Imprimer / PDF
+                <button type="button" id="btn-print" class="btn btn-sm" title="Télécharger directement le rapport d'analyse et pilotage au format PDF (.pdf)">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                    Exporter PDF
                 </button>
+                <button type="button" id="ac-an-open-studio-top" class="btn btn-sm" style="background:#D9A61E;color:#0F172A;border-color:#B7890E;font-weight:800;" title="Ouvrir le Centre de Rapports &amp; Présentations Agent Contrôleur IA (Word, PDF, PowerPoint modifiable avec comparatif N vs N-1 et validation obligatoire)">📄 Studio IA (Word·PDF·PPT)</button>
                 <button type="button" id="btn-reset-filters" class="btn btn-sm" title="Réinitialiser tous les filtres du tableau de bord">Vider filtres</button>
             </div>
         </header>
@@ -3239,6 +3239,72 @@
                 showToast(`Note Word (${getLevelLabel(activeLevel)}) générée (${rows.length} alerte(s)).`);
             }
 
+            function exporterPdfPilotage() {
+                const LIV = window.AgentControleurLivrables;
+                const rows = getFilteredAlerts();
+                if (!rows.length) {
+                    showToast('Aucune alerte à exporter en PDF avec les filtres actuels.');
+                    return;
+                }
+                if (!LIV || typeof LIV.exporterPdfUniversel !== 'function') {
+                    showToast('Module PDF indisponible.');
+                    return;
+                }
+                const agg = computeAggregations(rows);
+                const levelSlug = activeLevel === 'CENTRE' ? 'Centre' : activeLevel === 'REGION' ? 'Region' : 'National';
+                const narrativeText = el.summaryNarrative ? el.summaryNarrative.innerText.trim() : '';
+
+                const tables = [];
+                if (activeLevel === 'NATIONAL') {
+                    tables.push({
+                        title: 'Synthèse par Région',
+                        headers: ['Région', 'Total', 'Clôturées', 'En cours', 'Non clôt.', 'Crit.+Él.', 'Taux clôt.'],
+                        colWidths: [28, 10, 12, 12, 12, 13, 13],
+                        rows: agg.byRegion.map((r) => [
+                            r.region, String(r.total), String(r.clot), String(r.encours), String(r.nonClot), String(r.majeurs), `${r.tauxCloture.toFixed(1)} %`
+                        ])
+                    });
+                } else {
+                    tables.push({
+                        title: 'Synthèse par Centre',
+                        headers: ['Centre', 'Région', 'Total', 'Non clôt.', 'En cours', 'Clôturées', 'Taux clôt.'],
+                        colWidths: [28, 18, 10, 11, 11, 11, 11],
+                        rows: agg.byCentre.slice(0, 25).map((c) => [
+                            c.centre, c.region, String(c.total), String(c.nonClot), String(c.encours), String(c.clot), `${c.tauxCloture.toFixed(1)} %`
+                        ])
+                    });
+                }
+                tables.push({
+                    title: 'Alertes Prioritaires Ouvertes',
+                    headers: ['Date', 'Région', 'Centre', 'État', 'Risque', 'Objet & Recommandation'],
+                    colWidths: [11, 13, 18, 11, 10, 37],
+                    rows: agg.openPriorities.slice(0, 25).map((a) => [
+                        formatDateFR(a.dateAlerte),
+                        a.regionConcernee || '',
+                        a.centreConcerne || '',
+                        (ETAT_META[a.etatAlerte] || ETAT_META.NON_CLOTUREE).label,
+                        (RISQUE_META[a.niveauRisque] || RISQUE_META.ELEVE).label,
+                        `${a.objet || ''}${a.recommandation ? `\nRec. : ${a.recommandation}` : ''}`
+                    ])
+                });
+
+                const res = LIV.exporterPdfUniversel({
+                    titre: `Feuille 3 : ${getLevelLabel(activeLevel)}`,
+                    sousTitre: `Périmètre : ${describeActiveScope()} · Période : ${describeActivePeriod()}`,
+                    user: currentUser,
+                    filenameBase: `GA_V2_Analyse_${levelSlug}`,
+                    kpis: [
+                        { label: 'TOTAL ALERTES', value: String(agg.total), sub: `${agg.centresDistincts} centre(s) impacté(s)`, rgb: [27, 54, 93] },
+                        { label: 'TAUX DE CLÔTURE', value: formatPct(agg.cloturees, agg.total), sub: `${agg.cloturees} clôturée(s)`, rgb: [4, 120, 87] },
+                        { label: 'RISQUES MAJEURS OUVERTS', value: String(agg.majeursOuverts), sub: `${agg.nonCloturees} non clôturée(s)`, rgb: [185, 28, 28] },
+                        { label: 'SUIVIS (2E CONTRÔLE)', value: String(agg.suivis), sub: `${agg.enCours} en cours`, rgb: [180, 83, 9] }
+                    ],
+                    sections: narrativeText ? [{ title: 'Synthèse de Pilotage', paragraphs: [narrativeText] }] : [],
+                    tables
+                });
+                if (res && res.success) showToast(`Export PDF téléchargé : ${res.filename}`);
+            }
+
             // =========================================================================
             // 8. ÉVÉNEMENTS & SYNCHRONISATION TEMPS RÉEL
             // =========================================================================
@@ -3246,7 +3312,7 @@
             el.btnRefresh.addEventListener('click', () => window.location.reload());
             el.btnExportExcel.addEventListener('click', exporterExcelPilotage);
             el.btnExportWord.addEventListener('click', exporterWordSynthese);
-            el.btnPrint.addEventListener('click', () => window.print());
+            el.btnPrint.addEventListener('click', exporterPdfPilotage);
 
             // 3 sous-onglets latéraux : Centre / Région / National
             [el.sideNavCentre, el.sideNavRegion, el.sideNavNational].forEach(btn => {

@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="ga-auth.js"></script>
     <script src="ga-guide-data.js"></script>
+    <script src="agent-controleur-livrables.js"></script>
     <style>
         :root {
             --yellow-bg: #FFF3A1;
@@ -735,11 +736,18 @@
                         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
                         <span>Présentation PPT</span>
                     </a>
-                    <button type="button" class="btn btn-sm btn-gold" id="btn-export-word" title="Exporter le guide d'utilisation complet avec captures annotées au format Word (.doc)">
+                    <button type="button" class="btn btn-sm btn-gold" id="btn-export-excel" title="Télécharger la synthèse structurée du guide au format Excel (.xls / .xlsx)">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="17"/><line x1="16" y1="13" x2="8" y2="17"/></svg>
+                        <span>Exporter Excel</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-gold" id="btn-export-word" title="Télécharger le guide d'utilisation complet avec captures annotées au format Word (.doc)">
                         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5L12 14l2.5 4L16 13"/></svg>
                         <span>Exporter Word</span>
                     </button>
-                    <button type="button" class="btn btn-sm btn-gold" id="btn-print-guide">Imprimer / PDF</button>
+                    <button type="button" class="btn btn-sm btn-gold" id="btn-print-guide" title="Télécharger directement le guide d'utilisation au format PDF (.pdf)">
+                        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+                        <span>Exporter PDF</span>
+                    </button>
                     <button type="button" class="btn btn-sm" id="btn-toggle-all-faq">Tout déplier (FAQ)</button>
                     <button type="button" class="btn btn-sm" id="btn-refresh-guide">Actualiser</button>
                 </div>
@@ -873,8 +881,80 @@
             document.getElementById('btn-mobile-menu').addEventListener('click', () => {
                 document.getElementById('app-sidebar').classList.toggle('open');
             });
+            function exporterExcelGuide() {
+                const LIV = window.AgentControleurLivrables;
+                if (!LIV || typeof LIV.exporterExcelUniversel !== 'function') return;
+                const d = window.GAGuideData || {};
+                const profileRows = (d.profiles || []).map((p) => ({
+                    'Profil': p.label || p.id,
+                    'Périmètre & Droits': p.summary || ''
+                }));
+                const sectionRows = Array.from(document.querySelectorAll('.guide-section')).map((sec, idx) => {
+                    const h2 = sec.querySelector('h2');
+                    const lead = sec.querySelector('.section-lead, p');
+                    const items = Array.from(sec.querySelectorAll('h3, h4, .faq-q')).map((el) => el.textContent.trim()).filter(Boolean).slice(0, 12);
+                    return {
+                        'N°': String(idx + 1),
+                        'Rubrique': h2 ? h2.textContent.trim() : `Rubrique ${idx + 1}`,
+                        'Résumé': lead ? lead.textContent.trim() : '',
+                        'Points clés / Boutons / Questions': items.join(' | ')
+                    };
+                });
+                const sheets = [];
+                if (sectionRows.length) sheets.push({ name: 'Rubriques Guide', rows: sectionRows });
+                if (profileRows.length) sheets.push({ name: 'Profils & Droits', rows: profileRows });
+                const res = LIV.exporterExcelUniversel(sheets, 'GA_V2_Guide_Utilisation');
+                if (res && res.success) {
+                    const btn = document.getElementById('btn-export-excel');
+                    if (btn) {
+                        const prev = btn.innerHTML;
+                        btn.textContent = '✓ Excel téléchargé';
+                        setTimeout(() => { btn.innerHTML = prev; }, 2200);
+                    }
+                }
+            }
+
+            function exporterPdfGuide() {
+                const LIV = window.AgentControleurLivrables;
+                if (!LIV || typeof LIV.exporterPdfUniversel !== 'function') return;
+                const d = window.GAGuideData || {};
+                const sections = [];
+                if (Array.isArray(d.profiles) && d.profiles.length) {
+                    sections.push({
+                        title: 'Profils utilisateurs & Périmètres',
+                        bullets: d.profiles.map((p) => `${p.label} : ${p.summary}`)
+                    });
+                }
+                document.querySelectorAll('.guide-section').forEach((sec, idx) => {
+                    const h2 = sec.querySelector('h2');
+                    const paras = Array.from(sec.querySelectorAll(':scope > p, .section-lead, .info-banner')).map((p) => p.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 4);
+                    const bullets = Array.from(sec.querySelectorAll('li, .faq-q, .step-title, .btn-card-title')).map((li) => li.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).slice(0, 16);
+                    sections.push({
+                        title: h2 ? h2.textContent.trim() : `Rubrique ${idx + 1}`,
+                        paragraphs: paras,
+                        bullets
+                    });
+                });
+                const res = LIV.exporterPdfUniversel({
+                    titre: "Feuille 5 : Guide d'utilisation — Gestion Des Alertes (GA) V2",
+                    sousTitre: d.version || 'Manuel officiel — Barid Al-Maghrib · Division Contrôle Permanent',
+                    user: currentUser,
+                    filenameBase: 'GA_V2_Guide_Utilisation',
+                    sections
+                });
+                if (res && res.success) {
+                    const btn = document.getElementById('btn-print-guide');
+                    if (btn) {
+                        const prev = btn.innerHTML;
+                        btn.textContent = '✓ PDF téléchargé';
+                        setTimeout(() => { btn.innerHTML = prev; }, 2200);
+                    }
+                }
+            }
+
             document.getElementById('btn-logout').addEventListener('click', () => window.GAAuth.logout());
-            document.getElementById('btn-print-guide').addEventListener('click', () => window.print());
+            if (document.getElementById('btn-export-excel')) document.getElementById('btn-export-excel').addEventListener('click', exporterExcelGuide);
+            document.getElementById('btn-print-guide').addEventListener('click', exporterPdfGuide);
             document.getElementById('btn-refresh-guide').addEventListener('click', () => window.location.reload());
 
             // État filtre profil

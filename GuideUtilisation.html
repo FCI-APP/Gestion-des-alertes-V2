@@ -720,10 +720,10 @@
                 <div>
                     <button type="button" id="btn-mobile-menu" class="btn btn-sm btn-gold mobile-menu-btn" style="margin-bottom:10px;">☰ Feuilles</button>
                     <h1>Feuille 5 : Guide d'utilisation — Gestion Des Alertes (GA) V2</h1>
-                    <p>Manuel interactif complet de la Division Contrôle Permanent (Barid Al-Maghrib) : saisie, partage, publication, BDD, archivage haute capacité Année/Mois, pilotage 3 niveaux et administration.</p>
+                    <p>Manuel interactif officiel de la Division Contrôle Permanent (Barid Al-Maghrib) : Agent Contrôleur IA (AC), saisie, partage, publication, BDD V2, archivage Année/Mois, pilotage 3 niveaux, Studio Rapports (Word / PDF / PPTX) et administration IA Hybride.</p>
                     <div class="header-badges">
                         <span class="h-pill h-pill-ok">✓ Consultation seule · Zéro modification BDD</span>
-                        <span class="h-pill h-pill-gold" id="guide-version-pill">Guide GA V2.0 (Base V1 — Mise à jour AC en Étape 5)</span>
+                        <span class="h-pill h-pill-gold" id="guide-version-pill">Guide GA V2.0 — Officiel avec Agent Contrôleur IA (AC)</span>
                         <span class="h-pill" id="connected-profile-pill">Profil connecté : —</span>
                     </div>
                 </div>
@@ -758,7 +758,7 @@
         <section class="control-strip" aria-label="Recherche et filtre par profil">
             <div class="search-row">
                 <div class="search-input-wrap">
-                    <input type="search" id="guide-search-input" placeholder="Rechercher un bouton, une feuille, une procédure ou une question (ex. Partager, Archiver, Publier, Mode démo, Année/Mois, Analyse nationale, Mot de passe)..." autocomplete="off">
+                    <input type="search" id="guide-search-input" placeholder="Rechercher un bouton, une feuille, une tâche IA ou une question (ex. Agent IA, Reformuler, Gemini, Studio Rapports, Exporter PDF, Partager, Archiver, Doublons)..." autocomplete="off">
                     <button type="button" class="search-clear-btn" id="btn-clear-search" title="Effacer la recherche" aria-label="Effacer la recherche">×</button>
                 </div>
                 <span class="search-meta" id="search-count-meta">Tapez un mot-clé pour rechercher instantanément</span>
@@ -781,15 +781,16 @@
         <!-- NAVIGATION RAPIDE PAR FEUILLE -->
         <nav class="sheet-nav-strip" id="sheet-quick-nav" aria-label="Navigation rapide par feuille"></nav>
 
-        <!-- SOMMAIRE INTERACTIF + 8 RUBRIQUES -->
+        <!-- SOMMAIRE INTERACTIF + 9 RUBRIQUES (INCLUANT AGENT CONTRÔLEUR IA) -->
         <div class="guide-body-grid">
             <aside class="toc-card" aria-label="Sommaire interactif">
                 <div class="toc-title">Sommaire interactif</div>
                 <ul class="toc-list" id="toc-list">
-                    <li><a class="toc-link active" href="#rub-1">1. Introduction &amp; Présentation</a></li>
+                    <li><a class="toc-link active" href="#rub-1">1. Introduction &amp; Présentation V2</a></li>
                     <li><a class="toc-link" href="#rub-2">2. Première utilisation</a></li>
                     <li><a class="toc-link" href="#rub-3">3. Découverte de l'interface</a></li>
                     <li><a class="toc-link" href="#rub-4">4. Guide par feuille</a></li>
+                    <li><a class="toc-link" href="#rub-ac">4 bis. 🧠 Agent Contrôleur IA (AC)</a></li>
                     <li><a class="toc-link" href="#rub-5">5. Procédures de travail</a></li>
                     <li><a class="toc-link" href="#rub-6">6. Questions fréquentes (FAQ)</a></li>
                     <li><a class="toc-link" href="#rub-7">7. Résolution des problèmes</a></li>
@@ -802,6 +803,7 @@
                 <section class="guide-section" id="rub-2"></section>
                 <section class="guide-section" id="rub-3"></section>
                 <section class="guide-section" id="rub-4"></section>
+                <section class="guide-section" id="rub-ac"></section>
                 <section class="guide-section" id="rub-5"></section>
                 <section class="guide-section" id="rub-6"></section>
                 <section class="guide-section" id="rub-7"></section>
@@ -1231,6 +1233,59 @@
                             </article>`;
                         }).join('')}
                     </div>`;
+
+                // RUBRIQUE 4 BIS : Agent Contrôleur IA (AC) & Centre de Rapports / Présentations
+                const ac = data.agentControleur;
+                if (ac && document.getElementById('rub-ac')) {
+                    searchIndex.push({ target: 'rub-ac', cat: '4 bis. Agent Contrôleur IA (AC)', title: 'Agent Contrôleur IA (AC) — Mode Hybride & 9 Tâches', text: ac.intro });
+                    document.getElementById('rub-ac').innerHTML = `
+                        <div class="sec-head">
+                            <h2>4 bis. 🧠 Agent Contrôleur IA (AC) &amp; Studio Rapports (GA V2)</h2>
+                            <span class="sec-badge">9 Tâches · Mode Hybride</span>
+                        </div>
+                        <div class="sec-body">
+                            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 14px;background:#082567;color:#FFFFFF;border-radius:11px;border-bottom:4px solid #FFD60A;margin-bottom:14px;">
+                                <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="Agent Contrôleur IA (AC) Barid Al-Maghrib" style="width:66px;height:66px;border-radius:50%;object-fit:cover;border:2.5px solid #FFD60A;flex-shrink:0;">
+                                <div style="flex:1;min-width:220px;">
+                                    <div style="font-size:0.75rem;font-weight:800;color:#FFD60A;text-transform:uppercase;letter-spacing:0.05em;">Module Universel Plug &amp; Play · Barid Al-Maghrib</div>
+                                    <div style="font-size:1.05rem;font-weight:800;margin:2px 0 4px;">Agent Contrôleur IA (AC) — Copilote du Contrôle Permanent</div>
+                                    <div style="font-size:0.80rem;color:#E2E8F0;line-height:1.45;">${esc(ac.intro)}</div>
+                                </div>
+                            </div>
+                            <div class="cards-grid-3" style="margin-bottom:16px;">
+                                ${ac.architecture.map(a => {
+                                    searchIndex.push({ target: 'rub-ac', cat: '4 bis. Agent Contrôleur IA (AC)', title: a.titre, text: a.description });
+                                    return `<article class="info-card">
+                                        <span class="color-pill tone-blue" style="margin-bottom:5px;">${esc(a.badge)}</span>
+                                        <h3>${esc(a.titre)}</h3>
+                                        <p>${esc(a.description)}</p>
+                                    </article>`;
+                                }).join('')}
+                            </div>
+                            <table class="btn-list-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:95px;">Tâche</th>
+                                        <th style="width:110px;">Feuille(s)</th>
+                                        <th style="width:240px;">Fonctionnalité Agent Contrôleur IA</th>
+                                        <th>Mode d'emploi &amp; règles clés</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${ac.taches.map(t => {
+                                        searchIndex.push({ target: 'rub-ac', cat: '4 bis. Agent Contrôleur IA (AC)', title: `${t.num} — ${t.nom}`, text: `${t.feuille} ${t.detail}` });
+                                        return `<tr>
+                                            <td><span class="color-pill tone-blue">${esc(t.num)}</span></td>
+                                            <td><strong>${esc(t.feuille)}</strong></td>
+                                            <td><strong>${esc(t.nom)}</strong></td>
+                                            <td>${esc(t.detail)}</td>
+                                        </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                            <div class="tip-bar">💡 Règles d'or V2 : 1) L'Avis du chef de centre n'est JAMAIS rempli ni modifié par l'IA (toujours facultatif). 2) Doublons &amp; récurrences sont analysés sur toute la BDD multi-années. 3) Tout rapport du Studio exige votre validation humaine (Visa) avant export Word / PDF / PPTX.</div>
+                        </div>`;
+                }
 
                 // RUBRIQUE 5 : Procédures de travail
                 const procs = data.procedures.filter(pr => matchesProfile(pr.profils));
@@ -1664,6 +1719,7 @@
             <li>Première utilisation &amp; Prise en main rapide</li>
             <li>Découverte de l'interface, codes couleurs &amp; badges</li>
             <li>Guide détaillé par feuille (Captures annotées &amp; Exemples Mode démo)</li>
+            <li>Agent Contrôleur IA (AC) — 9 Tâches, Mode Hybride &amp; Studio Rapports (GA V2)</li>
             <li>Procédures de travail pas à pas</li>
             <li>Questions fréquentes (FAQ)</li>
             <li>Résolution des problèmes courants</li>
@@ -1778,6 +1834,24 @@
             </table>
             <div class="tip-box">Astuce : ${esc(f.astuce)}</div>`;
     }).join('')}
+
+    ${data.agentControleur ? `
+    <h1 class="rub page-break">4 bis. Agent Contrôleur IA (AC) — 9 Tâches, Mode Hybride &amp; Studio Rapports (GA V2)</h1>
+    <p>${esc(data.agentControleur.intro)}</p>
+    <h2 class="sub">Architecture Hybride &amp; Garde-fous métiers</h2>
+    <table class="data-tbl" cellspacing="0" cellpadding="0">
+        <thead><tr><th style="width:28%;">Pilier</th><th style="width:16%;">Mode</th><th>Description</th></tr></thead>
+        <tbody>
+            ${data.agentControleur.architecture.map(a => `<tr><td><strong>${esc(a.titre)}</strong></td><td><strong>${esc(a.badge)}</strong></td><td>${esc(a.description)}</td></tr>`).join('')}
+        </tbody>
+    </table>
+    <h2 class="sub">Les 9 tâches d'Agent Contrôleur IA (AC)</h2>
+    <table class="data-tbl" cellspacing="0" cellpadding="0">
+        <thead><tr><th style="width:11%;">Tâche</th><th style="width:14%;">Feuille(s)</th><th style="width:27%;">Fonctionnalité</th><th>Mode d'emploi &amp; règles</th></tr></thead>
+        <tbody>
+            ${data.agentControleur.taches.map(t => `<tr><td><strong>${esc(t.num)}</strong></td><td><strong>${esc(t.feuille)}</strong></td><td><strong>${esc(t.nom)}</strong></td><td>${esc(t.detail)}</td></tr>`).join('')}
+        </tbody>
+    </table>` : ''}
 
     <h1 class="rub page-break">5. Procédures de travail pas à pas</h1>
     ${procs.map(pr => `

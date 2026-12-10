@@ -989,7 +989,7 @@
     const DEFAULT_HYBRID_CONFIG = {
         mode: 'EXPERT_LOCAL',
         provider: 'GEMINI',
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         apiKey: '',
         shareWithCollaborators: false,
         temperature: 0.35,
@@ -2741,17 +2741,30 @@
                 return { provider, model, text: content };
             }
 
-            // GOOGLE GEMINI — chaîne de bascule automatique si un modèle est indisponible (404/429/503)
-            const requestedModel = (cfg.model || 'gemini-2.5-flash').trim();
-            const candidateModels = Array.from(new Set([requestedModel, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite']));
+            // GOOGLE GEMINI — en-tête officiel x-goog-api-key (compatible clés AQ. et AIza...)
+            // + chaîne de modèles actifs 2026 + auto-découverte live via GET /v1beta/models si besoin !
+            const requestedModel = (cfg.model || 'gemini-3.5-flash-lite').trim().replace(/^models\//, '');
+            const candidateModels = Array.from(new Set([
+                requestedModel,
+                'gemini-3.5-flash-lite',
+                'gemini-3.8-flash',
+                'gemini-3.6-flash',
+                'gemini-4-hydrogen',
+                'gemini-3.1-flash-lite',
+                'gemini-2.5-flash'
+            ]));
             let lastErr = null;
 
-            for (let i = 0; i < candidateModels.length; i++) {
-                const model = candidateModels[i];
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const tryGeminiModel = async (modelName) => {
+                const cleanModel = String(modelName || '').replace(/^models\//, '').trim();
+                if (!cleanModel) return null;
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
                 const res = await fetch(url, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-goog-api-key': apiKey
+                    },
                     body: JSON.stringify({
                         systemInstruction: { parts: [{ text: promptSystem }] },
                         contents: [{ role: 'user', parts: [{ text: promptUser }] }],
@@ -2763,11 +2776,15 @@
                     signal: controller ? controller.signal : undefined
                 });
                 if (res.status === 401 || res.status === 403) {
-                    throw new Error('Clé API Gemini invalide ou refusée (vérifiez votre clé Google AI Studio)');
+                    let detail = '';
+                    try { const eb = await res.json(); detail = eb && eb.error && eb.error.message ? ` — ${eb.error.message}` : ''; } catch (e) {}
+                    throw new Error(`Clé API Gemini refusée (HTTP ${res.status}${detail})`);
                 }
                 if (!res.ok) {
-                    lastErr = new Error(`Gemini (${model}) HTTP ${res.status}`);
-                    if (res.status === 404 || res.status === 429 || res.status === 503) continue;
+                    let detail = '';
+                    try { const eb = await res.json(); detail = eb && eb.error && eb.error.message ? ` : ${eb.error.message}` : ''; } catch (e) {}
+                    lastErr = new Error(`Gemini (${cleanModel}) HTTP ${res.status}${detail}`);
+                    if (res.status === 404 || res.status === 429 || res.status === 503 || res.status === 400) return null;
                     throw lastErr;
                 }
                 const data = await res.json();
@@ -2775,11 +2792,43 @@
                 const textParts = parts.filter((p) => p && typeof p.text === 'string' && !p.thought).map((p) => p.text);
                 const content = (textParts.length ? textParts : parts.map((p) => (p && p.text) || '')).join('').trim();
                 if (!content) {
-                    lastErr = new Error(`Réponse Gemini (${model}) vide`);
-                    continue;
+                    lastErr = new Error(`Réponse Gemini (${cleanModel}) vide`);
+                    return null;
                 }
-                return { provider: 'GEMINI', model, text: content };
+                return { provider: 'GEMINI', model: cleanModel, text: content };
+            };
+
+            for (let i = 0; i < candidateModels.length; i++) {
+                const okRes = await tryGeminiModel(candidateModels[i]);
+                if (okRes) return okRes;
             }
+
+            // Auto-découverte dynamique des modèles disponibles pour cette clé API Google AI Studio
+            try {
+                const listRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+                    method: 'GET',
+                    headers: { 'x-goog-api-key': apiKey },
+                    signal: controller ? controller.signal : undefined
+                });
+                if (listRes.ok) {
+                    const listData = await listRes.json();
+                    const liveModels = ((listData && listData.models) || [])
+                        .filter((m) => m && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                        .map((m) => String(m.name || '').replace(/^models\//, ''))
+                        .filter((n) => /^gemini-/i.test(n) && !/(embedding|tts|image|live|transcribe|robotics|computer-use)/i.test(n));
+                    // Prioriser les modèles Flash / Hydrogen / Lite les plus récents
+                    liveModels.sort((a, b) => {
+                        const score = (x) => (/flash-lite|flash|hydrogen|argon/i.test(x) ? 10 : 0) + (/\b4\b|3\.8|3\.6|3\.5/.test(x) ? 5 : 0);
+                        return score(b) - score(a);
+                    });
+                    for (let j = 0; j < Math.min(liveModels.length, 4); j++) {
+                        if (candidateModels.includes(liveModels[j])) continue;
+                        const okRes = await tryGeminiModel(liveModels[j]);
+                        if (okRes) return okRes;
+                    }
+                }
+            } catch (discErr) {}
+
             throw lastErr || new Error('Service Gemini indisponible');
         } finally {
             if (timer) clearTimeout(timer);

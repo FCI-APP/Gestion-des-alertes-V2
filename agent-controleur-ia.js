@@ -2237,6 +2237,202 @@
     }
 
     // =========================================================================
+    // 9 TER. ESPACE DE DIALOGUE INTERACTIF UTILISATEUR ↔ AGENT CONTRÔLEUR IA
+    //        (« Proposer votre amélioration » — conversation continue avec AC)
+    // =========================================================================
+
+    function detectTargetFromMessage(msgText, explicitCible) {
+        if (explicitCible && ['ALERTE', 'RISQUE', 'RECOMMANDATION', 'TOUT'].includes(explicitCible)) {
+            return explicitCible;
+        }
+        const n = normalizeText(msgText || '');
+        if (/\b(tout|toute la fiche|tous les champs|ensemble|globalement)\b/.test(n)) return 'TOUT';
+        const wantsAlerte = /\b(alerte|constat|constats|description|fait|faits)\b/.test(n);
+        const wantsReco = /\b(recommandation|recommandations|reco|plan d action|delai|echeance|24h|48h|preuve|cloture|inspection)\b/.test(n);
+        const wantsRisque = /\b(risque|risques|criticite|gravite|fraude|impact financier|impact client)\b/.test(n);
+        const count = (wantsAlerte ? 1 : 0) + (wantsReco ? 1 : 0) + (wantsRisque ? 1 : 0);
+        if (count === 1) {
+            if (wantsAlerte) return 'ALERTE';
+            if (wantsReco) return 'RECOMMANDATION';
+            if (wantsRisque) return 'RISQUE';
+        }
+        return 'TOUT';
+    }
+
+    async function dialoguerAmeliorationFiche(ficheActuelle, messageUtilisateur, options) {
+        const msg = String(messageUtilisateur || '').trim();
+        const opts = options || {};
+        const f = Object.assign({}, ficheActuelle || {});
+        const cible = detectTargetFromMessage(msg, opts.cible === 'AUTO' ? '' : opts.cible);
+        const iteration = Math.max(1, Number(opts.iteration || 1));
+        const history = Array.isArray(opts.history) ? opts.history : [];
+        const nMsg = normalizeText(msg);
+
+        const modifications = [];
+        let patch = null;
+
+        // 1. Détection éventuelle d'une demande explicite de changement de niveau de risque
+        let forcedRiskLevel = '';
+        if (/\b(risque|criticite|niveau)\b.*\bcritique\b|\bpasser?\s+(?:le\s+risque\s+)?(?:a|en)\s+critique\b/.test(nMsg)) {
+            forcedRiskLevel = 'CRITIQUE';
+        } else if (/\b(risque|criticite|niveau)\b.*\beleve\b|\bpasser?\s+(?:le\s+risque\s+)?(?:a|en)\s+eleve\b/.test(nMsg)) {
+            forcedRiskLevel = 'ELEVE';
+        } else if (/\b(risque|criticite|niveau)\b.*\bmoyen\b|\bpasser?\s+(?:le\s+risque\s+)?(?:a|en)\s+moyen\b/.test(nMsg)) {
+            forcedRiskLevel = 'MOYEN';
+        } else if (/\b(risque|criticite|niveau)\b.*\bfaible\b|\bpasser?\s+(?:le\s+risque\s+)?(?:a|en)\s+faible\b/.test(nMsg)) {
+            forcedRiskLevel = 'FAIBLE';
+        }
+
+        // 2. Détection éventuelle d'une commande de remplacement direct : remplace "A" par "B"
+        const replaceMatch = msg.match(/remplace[rz]?\s+[«"']?([^»"']+?)[»"']?\s+par\s+[«"']?([^»"']+?)[»"']?$/i);
+        if (replaceMatch && (f.description || f.recommandation || f.risqueIdentifie || f.objet)) {
+            const fromStr = replaceMatch[1].trim();
+            const toStr = replaceMatch[2].trim();
+            const rx = new RegExp(fromStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+            patch = {};
+            const targetKeys = cible === 'ALERTE' ? ['description', 'objet']
+                : cible === 'RISQUE' ? ['risqueIdentifie']
+                    : cible === 'RECOMMANDATION' ? ['recommandation']
+                        : ['objet', 'description', 'risqueIdentifie', 'recommandation'];
+            let replacedCount = 0;
+            targetKeys.forEach((k) => {
+                if (f[k] && rx.test(f[k])) {
+                    patch[k] = f[k].replace(rx, toStr);
+                    replacedCount++;
+                }
+            });
+            if (replacedCount > 0) {
+                modifications.push(`Remplacement exact appliqué : « ${fromStr} » → « ${toStr} » (${replacedCount} champ(s))`);
+                patch._meta = {
+                    moteur: 'MOTEUR_EXPERT_BARID',
+                    moteurLabel: 'Dialogue Agent Contrôleur IA',
+                    cible,
+                    iteration,
+                    styleLabel: 'Modification ciblée',
+                    niveauRedaction: resolveWritingLevel(opts.niveauRedaction)
+                };
+            } else {
+                patch = null;
+            }
+        }
+
+        // 3. Détection d'une consigne d'ajout explicite ("ajoute que ...", "précise que ...", "mentionne ...")
+        let cleanAdditionClause = '';
+        const addMatch = msg.match(/^(?:ajoute[rz]?|precise[rz]?|mentionne[rz]?|indique[rz]?|integre[rz]?)\s+(?:que\s+|qu'|le fait que\s+)?(.+)$/i);
+        if (addMatch && addMatch[1] && addMatch[1].trim().length >= 5) {
+            cleanAdditionClause = ensureSentenceEnd(capitalizeFirst(addMatch[1].trim()));
+        }
+
+        // 4. Si aucune fiche n'est encore remplie mais un brouillon existe, générer la fiche complète avec la consigne
+        const hasFicheContent = Boolean((f.objet || '').trim() || (f.description || '').trim());
+        const hasBrouillon = Boolean(String(opts.brouillon || '').trim());
+
+        if (!patch) {
+            // Combiner les préférences récentes de la conversation + message courant (prioritaire)
+            const recentUserMsgs = history
+                .filter((h) => h && h.role === 'user' && h.text)
+                .slice(-2)
+                .map((h) => h.text);
+            const effectiveDirectives = cleanAdditionClause ? '' : msg;
+
+            if (!hasFicheContent && hasBrouillon) {
+                const generated = await genererFicheDepuisBrouillon(opts.brouillon, {
+                    controleur: opts.controleur || f.controleur || '',
+                    regionUtilisateur: opts.regionUtilisateur || f.regionConcernee || '',
+                    niveauRedaction: opts.niveauRedaction,
+                    styleExpression: opts.styleExpression,
+                    directives: msg
+                });
+                patch = Object.assign({}, generated);
+                delete patch.avisResponsable;
+                modifications.push('Fiche complète générée depuis votre brouillon en appliquant votre proposition');
+            } else {
+                // Si ajout pur sur un champ existant sans demande de changement de style global
+                const asksStyleChange = /\b(style|format|frap|puces|paragraphe|fluide|concis|court|developpe|approfondi|formel|ferme|chronologique|3 phases|reformul|ameliore|reecri|raccourci)\b/.test(nMsg);
+                if (cleanAdditionClause && !asksStyleChange && !forcedRiskLevel && hasFicheContent) {
+                    patch = {};
+                    const addKey = cible === 'RISQUE' ? 'risqueIdentifie'
+                        : cible === 'RECOMMANDATION' ? 'recommandation'
+                            : 'description';
+                    const prevVal = String(f[addKey] || '').trim();
+                    patch[addKey] = prevVal ? `${prevVal}\n${cleanAdditionClause}` : cleanAdditionClause;
+                    patch._meta = {
+                        moteur: 'MOTEUR_EXPERT_BARID',
+                        moteurLabel: 'Dialogue Agent Contrôleur IA',
+                        cible,
+                        iteration,
+                        styleLabel: 'Enrichissement ciblé',
+                        niveauRedaction: resolveWritingLevel(opts.niveauRedaction)
+                    };
+                    modifications.push(`Élément intégré directement dans « ${addKey === 'description' ? 'Alerte' : addKey === 'risqueIdentifie' ? 'Risque' : 'Recommandation'} »`);
+                } else {
+                    const combinedDir = effectiveDirectives || msg;
+                    patch = await reformulerChampOuFiche(f, {
+                        cible,
+                        brouillon: opts.brouillon || '',
+                        niveauRedaction: opts.niveauRedaction,
+                        styleExpression: opts.styleExpression,
+                        directives: combinedDir,
+                        iteration,
+                        conversationContext: recentUserMsgs.concat([msg]).join(' | ')
+                    });
+                    if (cleanAdditionClause) {
+                        const addKey = cible === 'RISQUE' ? 'risqueIdentifie'
+                            : cible === 'RECOMMANDATION' ? 'recommandation'
+                                : 'description';
+                        if (patch[addKey] && !normalizeText(patch[addKey]).includes(normalizeText(cleanAdditionClause).slice(0, 28))) {
+                            patch[addKey] = `${patch[addKey].trim()}\n${cleanAdditionClause}`;
+                        }
+                    }
+                    const meta = patch._meta || {};
+                    if (meta.styleLabel) modifications.push(`Style rédactionnel : ${meta.styleLabel}`);
+                    if (meta.niveauRedaction) modifications.push(`Niveau de rédaction : ${meta.niveauRedaction}`);
+                }
+            }
+        }
+
+        // 5. Appliquer le niveau de risque explicitement demandé par l'utilisateur le cas échéant
+        if (forcedRiskLevel) {
+            patch.niveauRisque = forcedRiskLevel;
+            modifications.push(`Niveau de criticité ajusté à : ${forcedRiskLevel}`);
+        }
+
+        // Règle absolue : JAMAIS d'avis chef de centre
+        delete patch.avisResponsable;
+
+        const cibleLabels = {
+            ALERTE: 'Alerte (Description)',
+            RECOMMANDATION: 'Recommandation SMART',
+            RISQUE: 'Risque & Criticité',
+            TOUT: 'Toute la fiche (Objet, Alerte, Risque, Recommandation)'
+        };
+        const cibleLabel = cibleLabels[cible] || 'Toute la fiche';
+        modifications.unshift(`Périmètre mis à jour : ${cibleLabel}`);
+
+        const reponseAgent = [
+            `Bien reçu ! J'ai appliqué votre proposition sur **${cibleLabel}** (Version #${iteration}).`,
+            cleanAdditionClause ? `J'ai intégré votre précision : « ${cleanAdditionClause} ».` : '',
+            'Vérifiez le résultat directement dans la fiche ci-dessous. Souhaitez-vous ajuster autre chose (ton, délai, format, précision métier) ?'
+        ].filter(Boolean).join(' ');
+
+        const suggestionsSuivantes = cible === 'RECOMMANDATION'
+            ? ['Durcir le délai à 24h / 48h', 'Préciser les preuves de clôture', 'Passer en plan en 3 phases']
+            : cible === 'RISQUE'
+                ? ['Signaler un risque de fraude', 'Mettre en avant l\'impact financier', 'Format normé Audit / FRAP']
+                : ['Rendre le ton plus ferme et directionnel', 'Structurer en puces / points clés', 'Version plus concise (Flash)'];
+
+        return {
+            patch,
+            cibleDetectee: cible,
+            cibleLabel,
+            reponseAgent,
+            modifications,
+            suggestionsSuivantes,
+            _meta: patch._meta || {}
+        };
+    }
+
+    // =========================================================================
     // 10. CONNECTEUR IA CLOUD HYBRIDE (GEMINI / OPENAI) + BASCULE AUTOMATIQUE
     // =========================================================================
 
@@ -2907,6 +3103,7 @@
         redigerFicheLocaleDepuisBrouillon,
         ameliorerSaisieManuelle,
         reformulerChampOuFiche,
+        dialoguerAmeliorationFiche,
         qualifierRisque,
         genererRecommandationSMART,
         controlerQualiteFiche,

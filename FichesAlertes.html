@@ -1170,35 +1170,65 @@
                         </button>
                     </div>
 
-                    <!-- ESPACE CONSIGNES & PROPOSITIONS D'AMÉLIORATION (ACTIF POUR « GÉNÉRER » ET « REFORMULER ») -->
-                    <div class="ac-reformuler-box" id="ac-directives-box" style="margin-top:10px;">
+                    <!-- MENU « REFORMULER » (5 OPTIONS : ALERTE · RECOMMANDATION · RISQUE · REFORMULER TOUT · PROPOSER VOTRE AMÉLIORATION) -->
+                    <div id="ac-reformuler-panel" class="ac-reformuler-box" style="display:none;background:#EFF6FF;">
                         <div class="ac-reformuler-head">
-                            <span style="font-size:0.82rem;font-weight:800;color:#1B365D;">
-                                🎯 Guider l'Agent IA — Propositions d'amélioration (utilisées par « Générer » et « Reformuler »)
-                            </span>
-                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-toggle-chips" style="padding:3px 9px;font-size:0.74rem;">Afficher les 20 propositions ▼</button>
-                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-clear-directives" style="padding:3px 9px;font-size:0.74rem;">Effacer consignes</button>
+                            <strong style="font-size:0.82rem;color:#1B365D;">🔄 Choisissez une action de reformulation (cliquez autant de fois que souhaité jusqu'à satisfaction) :</strong>
+                            <span id="ac-reformuler-iter" style="font-size:0.75rem;font-weight:700;color:#1D4ED8;">Prêt à reformuler</span>
+                        </div>
+                        <div class="ac-reformuler-targets" style="margin-bottom:0;">
+                            <button type="button" class="ac-btn ac-btn-primary ac-ref-target-btn" data-ref-cible="ALERTE">🔄 Alerte</button>
+                            <button type="button" class="ac-btn ac-btn-primary ac-ref-target-btn" data-ref-cible="RECOMMANDATION">🔄 Recommandation</button>
+                            <button type="button" class="ac-btn ac-btn-primary ac-ref-target-btn" data-ref-cible="RISQUE">🔄 Risque</button>
+                            <button type="button" class="ac-btn ac-btn-gold ac-ref-target-btn" data-ref-cible="TOUT">⚡ Reformuler tout</button>
+                            <button type="button" class="ac-btn ac-btn-outline" id="ac-btn-open-chat" style="border-width:2px;font-weight:800;" title="Ouvrir un espace de discussion directe avec Agent Contrôleur IA pour lui proposer vos améliorations et valider">
+                                💬 Proposer votre amélioration
+                            </button>
+                            <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-undo-reformuler" disabled title="Revenir à la version précédente avant la dernière modification">
+                                ↩ Version précédente
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- ESPACE DE COMMUNICATION INTERACTIF UTILISATEUR ↔ AGENT CONTRÔLEUR IA (OUVERT SUR « PROPOSER VOTRE AMÉLIORATION ») -->
+                    <div id="ac-chat-workspace" class="ac-chat-workspace" style="display:none;">
+                        <div class="ac-chat-header">
+                            <div class="ac-chat-header-id">
+                                <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="AC" class="ac-chat-header-avatar">
+                                <div>
+                                    <div style="font-size:0.84rem;font-weight:800;">Dialogue direct avec Agent Contrôleur IA (AC)</div>
+                                    <div style="font-size:0.71rem;opacity:0.86;">Proposez vos améliorations en langage naturel puis cliquez sur « Valider » — AC ajuste la fiche en temps réel</div>
+                                </div>
+                            </div>
+                            <div class="ac-chat-header-controls">
+                                <select id="ac-chat-cible" class="ac-select" style="font-size:0.74rem;padding:4px 8px;background:#FFFFFF;color:#0F172A;min-width:145px;" title="Choisir le champ ciblé ou laisser AC détecter automatiquement">
+                                    <option value="AUTO" selected>Cible : Auto (détectée)</option>
+                                    <option value="TOUT">Cible : Toute la fiche</option>
+                                    <option value="ALERTE">Cible : Alerte uniquement</option>
+                                    <option value="RECOMMANDATION">Cible : Recommandation</option>
+                                    <option value="RISQUE">Cible : Risque uniquement</option>
+                                </select>
+                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-toggle-chips" style="padding:4px 9px;font-size:0.73rem;">💡 20 idées rapides ▼</button>
+                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-chat-clear" style="padding:4px 9px;font-size:0.73rem;" title="Réinitialiser la conversation">Réinitialiser</button>
+                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-chat-close" style="padding:4px 9px;font-size:0.73rem;" title="Fermer l'espace de dialogue">✕</button>
                             </div>
                         </div>
 
-                        <!-- Menu des 4 cibles de Reformulation (affiché quand on clique sur « 🔄 Reformuler ») -->
-                        <div id="ac-reformuler-panel" style="display:none;padding:9px 10px;background:#EFF6FF;border:1px solid #93C5FD;border-radius:8px;margin-bottom:9px;">
-                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:7px;">
-                                <strong style="font-size:0.81rem;color:#1B365D;">Choisissez l'élément à reformuler &amp; améliorer (cliquez autant de fois que souhaité jusqu'à satisfaction) :</strong>
-                                <span id="ac-reformuler-iter" style="font-size:0.75rem;font-weight:700;color:#1D4ED8;">Prêt à reformuler</span>
+                        <div id="ac-chat-messages" class="ac-chat-messages"></div>
+
+                        <div class="ac-chat-composer">
+                            <div class="ac-directives-grid" id="ac-directives-chips" style="display:none;margin-top:0;margin-bottom:8px;"></div>
+                            <div class="ac-chat-input-row">
+                                <textarea id="ac-chat-input" class="ac-textarea" rows="2" style="font-size:0.83rem;" placeholder="Écrivez votre proposition d'amélioration à AC (ex : « Rends la recommandation plus ferme avec un délai de 48h et exige un PV contradictoire » ou « Passe en format FRAP »)..."></textarea>
+                                <button type="button" class="ac-btn ac-btn-primary" id="ac-chat-validate" style="padding:10px 18px;font-size:0.85rem;white-space:nowrap;">
+                                    ✓ Valider
+                                </button>
                             </div>
-                            <div class="ac-reformuler-targets">
-                                <button type="button" class="ac-btn ac-btn-primary ac-ref-target-btn" data-ref-cible="ALERTE">🔄 Alerte</button>
-                                <button type="button" class="ac-btn ac-btn-primary ac-ref-target-btn" data-ref-cible="RECOMMANDATION">🔄 Recommandation</button>
-                                <button type="button" class="ac-btn ac-btn-primary ac-ref-target-btn" data-ref-cible="RISQUE">🔄 Risque</button>
-                                <button type="button" class="ac-btn ac-btn-gold ac-ref-target-btn" data-ref-cible="TOUT">⚡ Reformuler tout</button>
-                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-undo-reformuler" disabled title="Revenir à la version précédente avant la dernière reformulation">↩ Version précédente</button>
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px;">
+                                <span style="font-size:0.72rem;color:#64748B;">Astuce : appuyez sur <strong>Entrée</strong> pour valider (Maj+Entrée pour aller à la ligne). Vous pouvez aussi guider « Générer la Fiche » depuis ici.</span>
+                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-chat-undo-inline" disabled style="padding:3px 9px;font-size:0.73rem;">↩ Annuler la dernière modif</button>
                             </div>
                         </div>
-
-                        <input type="text" id="ac-directives-input" class="ac-input" style="font-size:0.82rem;" placeholder="Saisissez vos améliorations souhaitées ou cliquez sur les propositions ci-dessous (ex : Plus formel · Insister sur la piste d'audit · Délai 48h · Format FRAP)...">
-                        <div class="ac-directives-grid" id="ac-directives-chips" style="display:none;"></div>
                     </div>
                 </div>
 
@@ -3956,14 +3986,17 @@
                 }
             }
 
+            let lastChatDirective = '';
+
             function getWritingOpts() {
                 const lvlEl = $('ac-writing-level');
                 const styEl = $('ac-writing-style');
-                const dirEl = $('ac-directives-input');
+                const chatIn = $('ac-chat-input');
+                const liveDir = chatIn && chatIn.value ? chatIn.value.trim() : '';
                 return {
                     niveauRedaction: lvlEl ? lvlEl.value : 'STANDARD',
                     styleExpression: styEl ? styEl.value : 'AUTO',
-                    directives: dirEl ? dirEl.value.trim() : ''
+                    directives: liveDir || lastChatDirective || ''
                 };
             }
 
@@ -4150,30 +4183,97 @@
                 runQualityAudit(true);
             }
 
-            // ESPACE GUIDAGE (20 PROPOSITIONS) & BOUTON « REFORMULER » (ALERTE / RECOMMANDATION / RISQUE / TOUT)
-            const dirInputEl = $('ac-directives-input');
-            const dirChipsEl = $('ac-directives-chips');
-            const toggleChipsBtn = $('ac-toggle-chips');
-            const clearDirBtn = $('ac-clear-directives');
+            // BOUTON « REFORMULER » (5 OPTIONS : ALERTE · RECOMMANDATION · RISQUE · REFORMULER TOUT · PROPOSER VOTRE AMÉLIORATION)
             const reformulerToggleBtn = $('ac-btn-reformuler-toggle');
             const reformulerPanel = $('ac-reformuler-panel');
             const reformulerIterEl = $('ac-reformuler-iter');
             const undoReformulerBtn = $('ac-btn-undo-reformuler');
-            const selectedDirectives = new Set();
+            const openChatBtn = $('ac-btn-open-chat');
+            const chatWorkspace = $('ac-chat-workspace');
+            const chatMessagesEl = $('ac-chat-messages');
+            const chatInputEl = $('ac-chat-input');
+            const chatValidateBtn = $('ac-chat-validate');
+            const chatCibleEl = $('ac-chat-cible');
+            const chatClearBtn = $('ac-chat-clear');
+            const chatCloseBtn = $('ac-chat-close');
+            const chatUndoInlineBtn = $('ac-chat-undo-inline');
+            const dirChipsEl = $('ac-directives-chips');
+            const toggleChipsBtn = $('ac-toggle-chips');
+
             const reformulerHistory = [];
+            const chatHistory = [];
             let reformulerCounter = 0;
 
-            function syncDirectivesTextFromChips() {
-                if (!dirInputEl) return;
-                const catalogLabels = new Set((IA.DIRECTIVES_AMELIORATION_CATALOG || []).map((c) => c.label));
-                const existingCustom = dirInputEl.value
-                    .split(' ; ')
-                    .map((s) => s.trim())
-                    .filter((s) => s && !catalogLabels.has(s));
-                const merged = Array.from(selectedDirectives).concat(existingCustom);
-                dirInputEl.value = merged.join(' ; ');
+            function updateUndoButtons() {
+                const disabled = reformulerHistory.length === 0;
+                if (undoReformulerBtn) undoReformulerBtn.disabled = disabled;
+                if (chatUndoInlineBtn) chatUndoInlineBtn.disabled = disabled;
             }
 
+            function pushUndoSnapshot(snap) {
+                reformulerHistory.push({
+                    objet: snap.objet,
+                    description: snap.description,
+                    niveauRisque: snap.niveauRisque,
+                    risqueIdentifie: snap.risqueIdentifie,
+                    recommandation: snap.recommandation
+                });
+                if (reformulerHistory.length > 15) reformulerHistory.shift();
+                updateUndoButtons();
+            }
+
+            function performUndo() {
+                if (!reformulerHistory.length) return false;
+                const prevSnap = reformulerHistory.pop();
+                applyPatchToForm(prevSnap);
+                updateUndoButtons();
+                if (reformulerIterEl) reformulerIterEl.textContent = `Version précédente restaurée (${reformulerHistory.length} en historique)`;
+                return true;
+            }
+
+            function appendChatBubble(role, htmlBody, quickReplies) {
+                if (!chatMessagesEl) return;
+                const timeStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                const isUser = role === 'user';
+                const wrap = document.createElement('div');
+                wrap.className = `ac-chat-msg ${isUser ? 'is-user' : 'is-agent'}`;
+                const avatarHtml = isUser
+                    ? '<div class="ac-chat-user-badge" title="Vous">VOUS</div>'
+                    : '<img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="AC" class="ac-chat-avatar">';
+                const quickHtml = (!isUser && Array.isArray(quickReplies) && quickReplies.length)
+                    ? `<div class="ac-chat-quick-replies">${quickReplies.map((q) => `<button type="button" class="ac-chat-quick-btn" data-quick-msg="${esc(q)}">+ ${esc(q)}</button>`).join('')}</div>`
+                    : '';
+                wrap.innerHTML = `
+                    ${avatarHtml}
+                    <div class="ac-chat-bubble">
+                        <div class="ac-chat-meta">${isUser ? 'Vous' : 'Agent Contrôleur IA (AC)'} · ${timeStr}</div>
+                        <div>${htmlBody}</div>
+                        ${quickHtml}
+                    </div>`;
+                wrap.querySelectorAll('.ac-chat-quick-btn').forEach((qb) => {
+                    qb.addEventListener('click', () => {
+                        const qText = qb.getAttribute('data-quick-msg') || '';
+                        if (chatInputEl && qText) {
+                            chatInputEl.value = qText;
+                            chatInputEl.focus();
+                        }
+                    });
+                });
+                chatMessagesEl.appendChild(wrap);
+                chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+            }
+
+            function renderChatWelcome() {
+                if (!chatMessagesEl) return;
+                chatMessagesEl.innerHTML = '';
+                appendChatBubble(
+                    'agent',
+                    `Bonjour ! Je suis <strong>Agent Contrôleur IA (AC)</strong>. Décrivez-moi librement l'amélioration souhaitée sur votre fiche (style, niveau, ton, délai, ajout d'un élément, format FRAP ou puces, remplacement d'un mot...) puis cliquez sur <strong>✓ Valider</strong>.<br><span style="font-size:0.75rem;color:#475569;">Nous pouvons échanger étape par étape jusqu'à votre entière satisfaction (l'avis du chef de centre reste toujours intact).</span>`,
+                    ['Rendre le texte plus formel (Direction)', 'Durcir le délai à 24h / 48h', 'Passer en format normé Audit / FRAP', 'Structurer en puces / points clés']
+                );
+            }
+
+            // Charger les 20 propositions rapides cliquables dans le tiroir du chat
             if (dirChipsEl && Array.isArray(IA.DIRECTIVES_AMELIORATION_CATALOG)) {
                 dirChipsEl.innerHTML = IA.DIRECTIVES_AMELIORATION_CATALOG.map((item) => `
                     <button type="button" class="ac-directive-chip" data-dir-label="${esc(item.label)}" title="${esc(item.cat)}">
@@ -4182,14 +4282,14 @@
                 dirChipsEl.querySelectorAll('.ac-directive-chip').forEach((chip) => {
                     chip.addEventListener('click', () => {
                         const lbl = chip.getAttribute('data-dir-label') || '';
-                        if (selectedDirectives.has(lbl)) {
-                            selectedDirectives.delete(lbl);
-                            chip.classList.remove('is-selected');
-                        } else {
-                            selectedDirectives.add(lbl);
-                            chip.classList.add('is-selected');
+                        if (!chatInputEl || !lbl) return;
+                        const cur = chatInputEl.value.trim();
+                        if (!cur) {
+                            chatInputEl.value = lbl;
+                        } else if (!cur.toLowerCase().includes(lbl.toLowerCase())) {
+                            chatInputEl.value = `${cur} ; ${lbl}`;
                         }
-                        syncDirectivesTextFromChips();
+                        chatInputEl.focus();
                     });
                 });
             }
@@ -4198,15 +4298,7 @@
                 toggleChipsBtn.addEventListener('click', () => {
                     const isHidden = dirChipsEl.style.display === 'none';
                     dirChipsEl.style.display = isHidden ? 'flex' : 'none';
-                    toggleChipsBtn.textContent = isHidden ? 'Masquer les 20 propositions ▲' : 'Afficher les 20 propositions ▼';
-                });
-            }
-
-            if (clearDirBtn && dirInputEl) {
-                clearDirBtn.addEventListener('click', () => {
-                    selectedDirectives.clear();
-                    dirInputEl.value = '';
-                    if (dirChipsEl) dirChipsEl.querySelectorAll('.ac-directive-chip').forEach((c) => c.classList.remove('is-selected'));
+                    toggleChipsBtn.textContent = isHidden ? '💡 Masquer les 20 idées ▲' : '💡 20 idées rapides ▼';
                 });
             }
 
@@ -4215,23 +4307,143 @@
                     const opening = reformulerPanel.style.display === 'none';
                     reformulerPanel.style.display = opening ? '' : 'none';
                     reformulerToggleBtn.textContent = opening ? '🔄 Reformuler ▲' : '🔄 Reformuler ▾';
-                    if (opening && dirChipsEl && dirChipsEl.style.display === 'none') {
-                        dirChipsEl.style.display = 'flex';
-                        if (toggleChipsBtn) toggleChipsBtn.textContent = 'Masquer les 20 propositions ▲';
+                    if (!opening && chatWorkspace) {
+                        chatWorkspace.style.display = 'none';
                     }
+                });
+            }
+
+            if (openChatBtn && chatWorkspace) {
+                openChatBtn.addEventListener('click', () => {
+                    const opening = chatWorkspace.style.display === 'none';
+                    chatWorkspace.style.display = opening ? '' : 'none';
+                    if (opening) {
+                        if (chatMessagesEl && !chatMessagesEl.children.length) renderChatWelcome();
+                        if (chatInputEl) chatInputEl.focus();
+                    }
+                });
+            }
+
+            if (chatCloseBtn && chatWorkspace) {
+                chatCloseBtn.addEventListener('click', () => {
+                    chatWorkspace.style.display = 'none';
+                });
+            }
+
+            if (chatClearBtn) {
+                chatClearBtn.addEventListener('click', () => {
+                    chatHistory.length = 0;
+                    lastChatDirective = '';
+                    if (chatInputEl) chatInputEl.value = '';
+                    renderChatWelcome();
                 });
             }
 
             if (undoReformulerBtn) {
                 undoReformulerBtn.addEventListener('click', () => {
-                    if (!reformulerHistory.length) return;
-                    const prevSnap = reformulerHistory.pop();
-                    applyPatchToForm(prevSnap);
-                    undoReformulerBtn.disabled = reformulerHistory.length === 0;
-                    if (reformulerIterEl) reformulerIterEl.textContent = `Version précédente restaurée (${reformulerHistory.length} en historique)`;
+                    if (performUndo() && chatWorkspace && chatWorkspace.style.display !== 'none') {
+                        appendChatBubble('agent', '↩ J\'ai restauré la version précédente de la fiche.');
+                    }
                 });
             }
 
+            if (chatUndoInlineBtn) {
+                chatUndoInlineBtn.addEventListener('click', () => {
+                    if (performUndo()) {
+                        appendChatBubble('agent', '↩ Version précédente restaurée avec succès.');
+                    }
+                });
+            }
+
+            // Envoi & validation d'une proposition dans l'espace de dialogue Utilisateur ↔ Agent IA
+            async function submitChatProposal() {
+                if (!chatInputEl) return;
+                const message = chatInputEl.value.trim();
+                if (!message) {
+                    chatInputEl.focus();
+                    return;
+                }
+                const snap = readFormSnapshot();
+                const brouillonTxt = brouillonEl ? brouillonEl.value.trim() : '';
+                if (!snap.objet && !snap.description && !brouillonTxt) {
+                    appendChatBubble('agent', '⚠️ Veuillez d\'abord saisir un brouillon en tirets ou remplir un champ de la fiche afin que je puisse appliquer votre amélioration.');
+                    return;
+                }
+
+                appendChatBubble('user', esc(message));
+                chatHistory.push({ role: 'user', text: message });
+                lastChatDirective = message;
+                chatInputEl.value = '';
+
+                pushUndoSnapshot(snap);
+                reformulerCounter++;
+
+                const origBtn = chatValidateBtn ? chatValidateBtn.textContent : '✓ Valider';
+                if (chatValidateBtn) {
+                    chatValidateBtn.disabled = true;
+                    chatValidateBtn.textContent = '⏳ AC applique...';
+                }
+                try {
+                    const user = getCurrentUserSafe() || {};
+                    const wOpts = getWritingOpts();
+                    const res = await IA.dialoguerAmeliorationFiche(snap, message, {
+                        cible: chatCibleEl ? chatCibleEl.value : 'AUTO',
+                        brouillon: brouillonTxt,
+                        niveauRedaction: wOpts.niveauRedaction,
+                        styleExpression: wOpts.styleExpression,
+                        controleur: user.username || '',
+                        regionUtilisateur: user.region && user.region !== 'SIEGE' ? user.region : '',
+                        iteration: reformulerCounter,
+                        history: chatHistory
+                    });
+
+                    const regNode = $(fieldIds.regionConcernee);
+                    if (regNode && regNode.disabled && regNode.value && res.patch.regionConcernee) {
+                        res.patch.regionConcernee = regNode.value;
+                    }
+                    applyPatchToForm(res.patch);
+
+                    const meta = res._meta || {};
+                    if (reformulerIterEl) {
+                        reformulerIterEl.textContent = `✓ Version #${reformulerCounter} appliquée (${res.cibleLabel})`;
+                    }
+
+                    const modsHtml = (res.modifications || []).length
+                        ? `<ul class="ac-chat-mods">${res.modifications.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>`
+                        : '';
+                    const formattedReply = esc(res.reponseAgent).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+                    appendChatBubble('agent', `${formattedReply}${modsHtml}`, res.suggestionsSuivantes);
+                    chatHistory.push({ role: 'agent', text: res.reponseAgent });
+
+                    feedbackEl.innerHTML = `
+                        <div class="ac-alert-card ac-lvl-ok">
+                            <strong>✓ Amélioration #${reformulerCounter} appliquée via le dialogue AC — ${esc(res.cibleLabel)}</strong>
+                            <div style="margin-top:3px;font-size:0.79rem;">Style : <strong>${esc(meta.styleLabel || 'Adapté')}</strong> · Niveau : <strong>${esc(meta.niveauRedaction || wOpts.niveauRedaction)}</strong></div>
+                        </div>`;
+                } catch (err) {
+                    appendChatBubble('agent', `⚠️ Une erreur est survenue : ${esc(err && err.message ? err.message : 'Erreur inconnue')}.`);
+                } finally {
+                    if (chatValidateBtn) {
+                        chatValidateBtn.disabled = false;
+                        chatValidateBtn.textContent = origBtn;
+                    }
+                    if (chatInputEl) chatInputEl.focus();
+                }
+            }
+
+            if (chatValidateBtn) {
+                chatValidateBtn.addEventListener('click', submitChatProposal);
+            }
+            if (chatInputEl) {
+                chatInputEl.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        submitChatProposal();
+                    }
+                });
+            }
+
+            // 4 boutons de reformulation directe (Alerte / Recommandation / Risque / Reformuler tout)
             document.querySelectorAll('.ac-ref-target-btn').forEach((btn) => {
                 btn.addEventListener('click', async () => {
                     const cible = btn.getAttribute('data-ref-cible') || 'TOUT';
@@ -4241,17 +4453,7 @@
                         feedbackEl.innerHTML = '<div class="ac-alert-card ac-lvl-warning">Générez ou saisissez d\'abord une fiche (ou un brouillon) avant de cliquer sur Reformuler.</div>';
                         return;
                     }
-                    // Sauvegarder la version courante pour permettre « ↩ Version précédente »
-                    reformulerHistory.push({
-                        objet: snap.objet,
-                        description: snap.description,
-                        niveauRisque: snap.niveauRisque,
-                        risqueIdentifie: snap.risqueIdentifie,
-                        recommandation: snap.recommandation
-                    });
-                    if (reformulerHistory.length > 15) reformulerHistory.shift();
-                    if (undoReformulerBtn) undoReformulerBtn.disabled = false;
-
+                    pushUndoSnapshot(snap);
                     reformulerCounter++;
                     const origText = btn.textContent;
                     btn.disabled = true;
@@ -4278,9 +4480,8 @@
                                 <div style="margin-top:4px;">
                                     Style appliqué : <strong>${esc(meta.styleLabel || 'Varié')}</strong> ·
                                     Niveau : <strong>${esc(meta.niveauRedaction || wOpts.niveauRedaction)}</strong>
-                                    ${wOpts.directives ? `<br>Consignes prises en compte : <em>${esc(wOpts.directives)}</em>` : ''}
                                 </div>
-                                <div style="margin-top:4px;font-size:0.77rem;">Pas encore totalement satisfait ? Ajoutez ou changez une proposition ci-dessus et cliquez à nouveau, ou utilisez « ↩ Version précédente ».</div>
+                                <div style="margin-top:4px;font-size:0.77rem;">Vous souhaitez guider précisément l'agent ? Cliquez sur <strong>« 💬 Proposer votre amélioration »</strong> ou cliquez à nouveau pour essayer un autre style.</div>
                             </div>`;
                     } finally {
                         btn.disabled = false;

@@ -168,20 +168,19 @@
 
         .sidebar-bottom { display: flex; flex-direction: column; }
         .sidebar-agent-card {
-            margin: 10px 12px 0; padding: 8px 10px;
+            margin: 10px 12px 0; padding: 6px 10px 0 6px;
             background: linear-gradient(135deg, #061A4A 0%, #0D3B8E 100%);
-            border: 1.5px solid #082567; border-radius: 9px;
-            display: flex; align-items: center; gap: 9px;
-            box-shadow: 0 3px 10px rgba(8, 37, 103, 0.18); color: #FFFFFF;
+            border: 1.5px solid #082567; border-radius: 10px;
+            display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 3px 10px rgba(8, 37, 103, 0.20); color: #FFFFFF; overflow: hidden;
         }
         .sidebar-agent-photo {
-            width: 44px; height: 44px; border-radius: 50%;
-            object-fit: cover; object-position: top center;
-            border: 2px solid #FFD60A; background: #FFFFFF; flex-shrink: 0;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+            width: 68px; height: 84px; object-fit: contain; object-position: bottom center;
+            align-self: flex-end; flex-shrink: 0;
+            filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
         }
-        .sidebar-agent-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
-        .sidebar-agent-name { font-size: 0.78rem; font-weight: 800; color: #FFD60A; line-height: 1.2; }
+        .sidebar-agent-meta { min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; padding-bottom: 6px; }
+        .sidebar-agent-name { font-size: 0.80rem; font-weight: 800; color: #FFD60A; line-height: 1.22; }
         .sidebar-agent-role { font-size: 0.67rem; font-weight: 600; color: #E2E8F0; line-height: 1.2; }
         .sidebar-user-box {
             margin: 10px 12px 12px; padding: 13px 12px; background: var(--yellow-surface);
@@ -718,7 +717,7 @@
 
         <div class="sidebar-bottom">
             <div class="sidebar-agent-card" title="Agent Contrôleur IA (AC) — Copilote officiel Barid Al-Maghrib · GA V2">
-                <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="Agent Contrôleur IA (AC)" class="sidebar-agent-photo">
+                <img src="Agent_Controleur_AC_Sidebar.png" alt="Agent Contrôleur IA (AC)" class="sidebar-agent-photo">
                 <div class="sidebar-agent-meta">
                     <div class="sidebar-agent-name">Agent Contrôleur IA (AC)</div>
                     <div class="sidebar-agent-role">Copilote Barid Al-Maghrib</div>

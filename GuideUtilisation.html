@@ -9,6 +9,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="ga-auth.js"></script>
     <script src="ga-guide-data.js"></script>
+    <link rel="stylesheet" href="agent-controleur-ui.css?v=4">
+    <script src="agent-controleur-ia.js?v=4"></script>
     <script src="agent-controleur-livrables.js"></script>
     <style>
         :root {
@@ -776,6 +778,39 @@
                 </div>
             </div>
         </header>
+
+        <!-- AGENT CONTRÔLEUR IA (AC) — COACH Q&R & ASSISTANT DU GUIDE OFFICIEL (TÂCHE 8) -->
+        <section class="ac-panel" id="ac-guide-panel" aria-label="Agent Contrôleur IA (AC) — Coach Q&R et Assistant du Guide" style="margin-bottom:16px;">
+            <div class="ac-panel-header">
+                <div class="ac-panel-brand">
+                    <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="ac-avatar">
+                    <div>
+                        <div class="ac-panel-title">Agent Contrôleur IA (AC) — Coach Q&amp;R &amp; Assistant du Guide Officiel</div>
+                        <div class="ac-panel-subtitle">Posez votre question en langage naturel sur GA V2 (dictée FR/Darija, audio PC/téléphone, partage, archivage, BDD, Studio Rapports, Gemini IA) — réponse immédiate.</div>
+                    </div>
+                </div>
+                <div class="ac-header-right">
+                    <span class="ac-engine-pill" id="ac-guide-engine-badge">Moteur Expert Barid</span>
+                    <button type="button" class="ac-btn-toggle" id="ac-guide-toggle">Réduire ▲</button>
+                </div>
+            </div>
+            <div class="ac-panel-body" id="ac-guide-body">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+                    <input type="text" id="ac-guide-question" class="ac-input" style="flex:1;min-width:240px;" placeholder="Posez une question à Agent Contrôleur IA (ex. : Comment activer la dictée vocale ou importer un vocal WhatsApp ?)...">
+                    <button type="button" class="ac-btn ac-btn-primary" id="ac-guide-ask-btn">🧠 Demander à AC</button>
+                    <button type="button" class="ac-btn ac-btn-gold" id="ac-guide-jump-ac" title="Aller directement à la Rubrique 4 bis : Agent Contrôleur IA & Studio Rapports">📖 Rubrique 4 bis (IA)</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-guide-jump-audio" title="Aller directement aux Procédures I & J : Dictée vocale FR/Darija et réglage micro PC">🎤 Guide Audio &amp; Dictée</button>
+                </div>
+                <div class="ac-actions-bar" style="margin-top:0;margin-bottom:8px;">
+                    <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="Comment activer la dictée vocale FR/Darija sur PC portable, kit écouteurs ou importer un audio WhatsApp ?" style="font-size:0.75rem;padding:5px 10px;">🎤 Dictée FR/Darija &amp; Audio PC</button>
+                    <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="Comment partager une alerte puis l'archiver directement dans la BDD V2 ?" style="font-size:0.75rem;padding:5px 10px;">📤 Partager &amp; Archiver BDD V2</button>
+                    <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="À quoi servent les boutons Reformuler, Qualifier risque, Recommandation SMART, Doublons multi-années et Suivi 2ème contrôle ?" style="font-size:0.75rem;padding:5px 10px;">⚡ Boutons IA &amp; Reformuler</button>
+                    <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="Comment générer un rapport Word, PDF ou PowerPoint modifiable avec comparatif N vs N-1 dans le Studio Rapports ?" style="font-size:0.75rem;padding:5px 10px;">📄 Rapports Word / PDF / PPTX</button>
+                    <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="Comment activer la clé API Google Gemini dans Gestion des accès pour le mode IA Hybride ?" style="font-size:0.75rem;padding:5px 10px;">🔑 Activer Gemini IA Hybride</button>
+                </div>
+                <div id="ac-guide-answer-box" style="display:none;background:#FFFFFF;border:1.5px solid #93C5FD;border-radius:10px;padding:12px 14px;font-size:0.84rem;color:#0F172A;line-height:1.55;white-space:pre-line;"></div>
+            </div>
+        </section>
 
         <!-- BARRE DE RECHERCHE & FILTRE PROFIL -->
         <section class="control-strip" aria-label="Recherche et filtre par profil">
@@ -1960,6 +1995,128 @@
             renderProfileBar();
             renderQuickNav();
             renderGuideSections();
+
+            // Initialisation du panneau Agent Contrôleur IA (AC) — Coach Q&R du Guide Officiel
+            (function initGuideAgentPanel() {
+                const IA = window.AgentControleurIA;
+                const toggleBtn = document.getElementById('ac-guide-toggle');
+                const bodyEl = document.getElementById('ac-guide-body');
+                const badgeEl = document.getElementById('ac-guide-engine-badge');
+                const qInput = document.getElementById('ac-guide-question');
+                const askBtn = document.getElementById('ac-guide-ask-btn');
+                const ansBox = document.getElementById('ac-guide-answer-box');
+                const jumpAc = document.getElementById('ac-guide-jump-ac');
+                const jumpAudio = document.getElementById('ac-guide-jump-audio');
+
+                if (toggleBtn && bodyEl) {
+                    toggleBtn.addEventListener('click', () => {
+                        const hidden = bodyEl.style.display === 'none';
+                        bodyEl.style.display = hidden ? '' : 'none';
+                        toggleBtn.textContent = hidden ? 'Réduire ▲' : 'Déplier ▼';
+                    });
+                }
+
+                const syncBadge = (cfg) => {
+                    if (!badgeEl) return;
+                    const ready = cfg && cfg.mode === 'HYBRID_CLOUD' && String(cfg.apiKey || '').trim().length >= 10;
+                    badgeEl.textContent = ready
+                        ? `🧠 IA Générative (${cfg.provider} · ${cfg.model || 'Gemini'})`
+                        : 'Moteur Expert Barid';
+                };
+                if (IA && typeof IA.getHybridConfig === 'function') {
+                    syncBadge(IA.getHybridConfig());
+                    if (typeof IA.loadHybridConfigFromCloud === 'function') {
+                        IA.loadHybridConfigFromCloud().then(syncBadge).catch(() => {});
+                    }
+                }
+
+                if (jumpAc) {
+                    jumpAc.addEventListener('click', () => {
+                        const target = document.getElementById('rub-ac');
+                        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                }
+                if (jumpAudio) {
+                    jumpAudio.addEventListener('click', () => {
+                        const target = document.getElementById('rub-procedures') || document.getElementById('rub-faq');
+                        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    });
+                }
+
+                function localGuideShortcutAnswer(q) {
+                    const low = String(q || '').toLowerCase();
+                    if (/dict|audio|micro|darija|vocal|whatsapp|realtek|kit/.test(low)) {
+                        return [
+                            '🎤 Dictée vocale FR / Darija & Import audio (Feuille 1) :',
+                            '1. Mode par défaut recommandé : « Audio IA Darija + FR (Recommandé) » — fonctionne sur PC portable, kit écouteurs ou smartphone sans ralentir la page.',
+                            '2. Sélectionnez votre micro dans la liste déroulante, vérifiez la barre verte (VU-mètre) puis cliquez sur « 🎤 Dicter ». Si la barre reste à 0 %, ouvrez Windows → Paramètres → Son → Propriétés du microphone → Niveaux (mettre à 30-50 % et vérifier qu\'il n\'est pas muet).',
+                            '3. Sans micro sur PC : enregistrez un vocal sur votre téléphone (WhatsApp / Dictaphone) puis cliquez sur « 📎 Audio vocal » pour transcrire automatiquement votre note en Darija ou en Français.',
+                            '👉 Détails pas-à-pas : cliquez sur « 🎤 Guide Audio & Dictée » (Procédures I & J ci-dessous).'
+                        ].join('\n');
+                    }
+                    if (/partager|archiv|bdd/.test(low)) {
+                        return [
+                            '📤 Workflow direct Partager → Archiver BDD V2 (Feuille 1) :',
+                            '1. Rédigez ou générez votre fiche d\'alerte avec Agent Contrôleur IA, vérifiez les champs puis cliquez sur « 1. Partager ».',
+                            '2. Cliquez ensuite directement sur « 2. Archiver → BDD ✓ » (sans besoin de passer par « Afficher les alertes »).',
+                            '3. La Feuille 2 (BDD des alertes) classe automatiquement les alertes du plus récent au plus ancien (nouvelle date toujours en haut).'
+                        ].join('\n');
+                    }
+                    if (/gemini|clé|api|hybride|gestion des acc/.test(low)) {
+                        return [
+                            '🔑 Activation du Mode IA Hybride (Google Gemini / OpenAI / Groq) :',
+                            '1. Ouvrez Feuille 4 « Gestion des accès » (compte Administrateur) → Onglet 5 « 🧠 Agent Contrôleur IA (AC) ».',
+                            '2. Choisissez « Mode Hybride : IA Générative Cloud », fournisseur « Google Gemini » et collez votre clé API (commençant par AQ. ou AIza...).',
+                            '3. Cliquez sur « Tester la connexion » puis « Enregistrer & Synchroniser Firestore » (cochez le partage collaborateurs pour en faire bénéficier toute l\'équipe).'
+                        ].join('\n');
+                    }
+                    return '';
+                }
+
+                async function askGuideCoach(questionText) {
+                    if (!ansBox) return;
+                    const q = String(questionText || (qInput ? qInput.value : '') || '').trim();
+                    if (!q) {
+                        ansBox.style.display = 'block';
+                        ansBox.textContent = 'Saisissez une question ci-dessus ou cliquez sur l\'un des thèmes rapides (Dictée FR/Darija, Partager & Archiver, Boutons IA, Rapports Word/PDF/PPTX, Gemini).';
+                        return;
+                    }
+                    if (qInput && qInput.value.trim() !== q) qInput.value = q;
+                    ansBox.style.display = 'block';
+                    ansBox.textContent = '🧠 Agent Contrôleur IA (AC) prépare votre réponse...';
+
+                    const shortcut = localGuideShortcutAnswer(q);
+                    if (IA && typeof IA.repondreCoachQuestionAsync === 'function') {
+                        try {
+                            const cfg = IA.getHybridConfig ? IA.getHybridConfig() : null;
+                            const cloudReady = cfg && cfg.mode === 'HYBRID_CLOUD' && String(cfg.apiKey || '').trim().length >= 10;
+                            if (cloudReady) {
+                                const aiAns = await IA.repondreCoachQuestionAsync(q, {
+                                    objet: 'Guide d\'utilisation officiel GA V2 (Feuille 1 Fiches & Dictée FR/Darija/Audio, Feuille 2 BDD triée anti-chronologique, Feuille 3 Analyse 3 niveaux & Studio Rapports Word/PDF/PPTX N vs N-1, Feuille 4 Gestion des accès & Gemini Hybride)'
+                                });
+                                ansBox.textContent = aiAns;
+                                return;
+                            }
+                            ansBox.textContent = shortcut || IA.repondreCoachQuestion(q);
+                            return;
+                        } catch (e) {
+                            ansBox.textContent = shortcut || IA.repondreCoachQuestion(q);
+                            return;
+                        }
+                    }
+                    ansBox.textContent = shortcut || 'Consultez la barre de recherche ci-dessous ou la Rubrique 4 bis pour le détail complet d\'Agent Contrôleur IA.';
+                }
+
+                if (askBtn) askBtn.addEventListener('click', () => askGuideCoach());
+                if (qInput) {
+                    qInput.addEventListener('keydown', (ev) => {
+                        if (ev.key === 'Enter') { ev.preventDefault(); askGuideCoach(); }
+                    });
+                }
+                document.querySelectorAll('.ac-guide-quick').forEach((btn) => {
+                    btn.addEventListener('click', () => askGuideCoach(btn.getAttribute('data-q') || btn.textContent));
+                });
+            })();
         })();
     </script>
 </body>

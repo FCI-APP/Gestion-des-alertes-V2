@@ -3468,48 +3468,222 @@
         return repondreCoachQuestion(q);
     }
 
+    /**
+     * Formate un texte contenant des éléments numérotés (1. / 2. / 1) / (1) / 1° / •)
+     * afin d'afficher chaque numéro sur une ligne distincte pour une lisibilité optimale,
+     * sans altérer les dates (12.05.2026) ni les nombres décimaux (12.5%).
+     */
+    function formaterTexteNumerote(text) {
+        const raw = String(text || '');
+        if (!raw.trim()) return raw;
+        let out = raw.replace(/\r\n?/g, '\n');
+
+        // Détecter la présence d'une vraie énumération numérotée :
+        // au moins 2 numéros (ex: "1." et "2.", "1)" et "2)", "(1)" et "(2)", "1°" et "2°")
+        // OU un marqueur "1." / "1)" / "(1)" introduit après ":"
+        const hasDotList = /(?:^|[\s:;.\!\?\n])1\.\s+[^\n]*?(?:[\s;.\!\?])2\.\s+/.test(out)
+            || /:\s*1\.\s+/.test(out);
+        const hasParenList = /(?:^|[\s:;.\!\?\n])1\)\s+[^\n]*?(?:[\s;.\!\?])2\)\s+/.test(out)
+            || /:\s*1\)\s+/.test(out);
+        const hasWrapParenList = /(?:^|[\s:;.\!\?\n])\(1\)\s+[^\n]*?(?:[\s;.\!\?])\(2\)\s+/.test(out)
+            || /:\s*\(1\)\s+/.test(out);
+        const hasDegList = /(?:^|[\s:;.\!\?\n])1[°º]\s+[^\n]*?(?:[\s;.\!\?])2[°º]\s+/.test(out)
+            || /:\s*1[°º]\s+/.test(out);
+        const hasDashNumList = /(?:^|[\s:;.\!\?\n])1\s*[-–]\s+[^\n]*?(?:[\s;.\!\?])2\s*[-–]\s+/.test(out);
+
+        if (hasDotList) {
+            out = out.replace(/([^\n])[ \t]+(\d{1,2}\.\s+(?=[A-Za-zÀ-ÖØ-öø-ÿ«"'\(]))/g, '$1\n$2');
+        }
+        if (hasParenList) {
+            out = out.replace(/([^\n])[ \t]+(\d{1,2}\)\s+(?=[A-Za-zÀ-ÖØ-öø-ÿ«"'\(]))/g, '$1\n$2');
+        }
+        if (hasWrapParenList) {
+            out = out.replace(/([^\n])[ \t]+(\(\d{1,2}\)\s+(?=[A-Za-zÀ-ÖØ-öø-ÿ«"']))/g, '$1\n$2');
+        }
+        if (hasDegList) {
+            out = out.replace(/([^\n])[ \t]+(\d{1,2}[°º]\s+(?=[A-Za-zÀ-ÖØ-öø-ÿ«"']))/g, '$1\n$2');
+        }
+        if (hasDashNumList) {
+            out = out.replace(/([^\n])[ \t]+(\d{1,2}\s*[-–]\s+(?=[A-Za-zÀ-ÖØ-öø-ÿ«"']))/g, '$1\n$2');
+        }
+        // Puces inline "• Point 1 • Point 2" → une puce par ligne
+        if ((out.match(/•\s+/g) || []).length >= 2) {
+            out = out.replace(/([^\n])[ \t]+(•\s+)/g, '$1\n$2');
+        }
+
+        // Nettoyer les espaces en début/fin de ligne sans créer de lignes vides superflues
+        return out
+            .split('\n')
+            .map((line) => line.replace(/[ \t]+$/g, '').replace(/^[ \t]+/g, ''))
+            .join('\n')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+    }
+
     function creerDicteeVocale(callbacks) {
         const cb = callbacks || {};
         const SpeechRecognition = globalScope.SpeechRecognition || globalScope.webkitSpeechRecognition;
         if (!SpeechRecognition) {
             return {
                 supported: false,
+                isRunning: () => false,
                 start: () => { if (cb.onError) cb.onError('La dictée vocale nécessite Google Chrome ou Microsoft Edge (Web Speech API).'); },
                 stop: () => {}
             };
         }
-        const recognition = new SpeechRecognition();
-        recognition.lang = cb.lang || 'fr-FR';
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        let isRunning = false;
-        recognition.onstart = () => { isRunning = true; if (cb.onStart) cb.onStart(); };
-        recognition.onresult = (event) => {
-            let finalChunk = '';
-            let interimChunk = '';
-            for (let i = event.resultIndex; i < event.results.length; i++) {
-                const t = event.results[i][0].transcript;
-                if (event.results[i].isFinal) finalChunk += t;
-                else interimChunk += t;
+
+        let recognition = null;
+        let shouldContinue = false;
+        let isEngineActive = false;
+        let restartTimer = null;
+        let tickTimer = null;
+        let startTs = 0;
+        let consecutiveNetworkErrors = 0;
+
+        function clearTimers() {
+            if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
+            if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+        }
+
+        function formatVoiceText(rawTxt) {
+            let txt = String(rawTxt || '').trim();
+            if (!txt) return '';
+            // Commandes vocales naturelles pour structurer la dictée en tirets (compatible accents français)
+            txt = txt
+                .replace(/(^|[\s,;.:!?])(?:nouveau tiret|tiret suivant|à la ligne|a la ligne|retour à la ligne|retour a la ligne|nouvelle ligne)(?=$|[\s,;.:!?])/gi, '\n- ')
+                .replace(/(^|[\s])point-virgule(?=$|[\s])/gi, ' ; ')
+                .replace(/[ \t]+\n/g, '\n')
+                .replace(/\n[ \t]*-[ \t]+-[ \t]*/g, '\n- ')
+                .replace(/\n[ \t]*-[ \t]+/g, '\n- ')
+                .trim();
+            return txt;
+        }
+
+        function spawnAndStartRecognition() {
+            if (!shouldContinue) return;
+            try {
+                recognition = new SpeechRecognition();
+                recognition.lang = cb.lang || 'fr-FR';
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.maxAlternatives = 1;
+
+                recognition.onstart = () => {
+                    isEngineActive = true;
+                    consecutiveNetworkErrors = 0;
+                    if (cb.onStatus) cb.onStatus('listening');
+                };
+
+                recognition.onresult = (event) => {
+                    consecutiveNetworkErrors = 0;
+                    let finalChunk = '';
+                    let interimChunk = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const t = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) finalChunk += t;
+                        else interimChunk += t;
+                    }
+                    if (cb.onResult) {
+                        cb.onResult({
+                            finalText: formatVoiceText(finalChunk),
+                            interimText: interimChunk.trim()
+                        });
+                    }
+                };
+
+                recognition.onerror = (event) => {
+                    const errCode = event && event.error ? String(event.error) : '';
+                    // Erreurs bloquantes réelles (permission / matériel) → arrêt propre
+                    if (errCode === 'not-allowed' || errCode === 'service-not-allowed' || errCode === 'audio-capture') {
+                        shouldContinue = false;
+                        isEngineActive = false;
+                        clearTimers();
+                        const fatalMap = {
+                            'not-allowed': 'Accès au microphone refusé. Cliquez sur l\'icône cadenas / micro dans la barre d\'adresse pour autoriser le microphone.',
+                            'service-not-allowed': 'Le service de reconnaissance vocale est bloqué par les paramètres du navigateur.',
+                            'audio-capture': 'Aucun microphone détecté sur ce poste. Vérifiez votre micro puis réessayez.'
+                        };
+                        if (cb.onError) cb.onError(fatalMap[errCode] || `Erreur dictée vocale (${errCode}).`);
+                        return;
+                    }
+
+                    // Pauses de silence ('no-speech') ou coupures navigateur ('aborted') → NE PAS arrêter la dictée !
+                    if (errCode === 'no-speech' || errCode === 'aborted') {
+                        if (cb.onStatus) cb.onStatus('waiting_speech');
+                        return;
+                    }
+
+                    // Erreur réseau passagère : tolérer jusqu'à 3 relances automatiques avant d'avertir
+                    if (errCode === 'network') {
+                        consecutiveNetworkErrors += 1;
+                        if (consecutiveNetworkErrors <= 3 && shouldContinue) {
+                            if (cb.onStatus) cb.onStatus('reconnecting');
+                            return;
+                        }
+                        shouldContinue = false;
+                        isEngineActive = false;
+                        clearTimers();
+                        if (cb.onError) cb.onError('Connexion interrompue avec le service vocal du navigateur. Vérifiez votre connexion Internet puis relancez la dictée.');
+                        return;
+                    }
+                };
+
+                recognition.onend = () => {
+                    isEngineActive = false;
+                    // Tant que l'utilisateur n'a PAS cliqué sur « Arrêter », relancer automatiquement et sans coupure !
+                    if (shouldContinue) {
+                        if (restartTimer) clearTimeout(restartTimer);
+                        restartTimer = setTimeout(() => {
+                            if (shouldContinue) spawnAndStartRecognition();
+                        }, 180);
+                    } else {
+                        clearTimers();
+                        if (cb.onEnd) cb.onEnd();
+                    }
+                };
+
+                recognition.start();
+            } catch (e) {
+                if (shouldContinue) {
+                    if (restartTimer) clearTimeout(restartTimer);
+                    restartTimer = setTimeout(() => {
+                        if (shouldContinue) spawnAndStartRecognition();
+                    }, 350);
+                } else {
+                    clearTimers();
+                    if (cb.onError) cb.onError(e && e.message ? e.message : 'Impossible de démarrer la dictée vocale.');
+                }
             }
-            if (cb.onResult) cb.onResult({ finalText: finalChunk.trim(), interimText: interimChunk.trim() });
-        };
-        recognition.onerror = (event) => {
-            isRunning = false;
-            const map = {
-                'not-allowed': 'Accès au microphone refusé. Autorisez le microphone dans les paramètres du navigateur.',
-                'no-speech': 'Aucune voix détectée. Parlez près du microphone puis réessayez.',
-                'audio-capture': 'Aucun microphone détecté sur ce poste.',
-                network: 'Erreur réseau du service de reconnaissance vocale.'
-            };
-            if (cb.onError) cb.onError(map[event.error] || `Erreur dictée vocale (${event.error}).`);
-        };
-        recognition.onend = () => { isRunning = false; if (cb.onEnd) cb.onEnd(); };
+        }
+
         return {
             supported: true,
-            isRunning: () => isRunning,
-            start: () => { if (!isRunning) { try { recognition.start(); } catch (e) { if (cb.onError) cb.onError(e.message); } } },
-            stop: () => { if (isRunning) { try { recognition.stop(); } catch (e) {} } }
+            isRunning: () => shouldContinue || isEngineActive,
+            start: () => {
+                if (shouldContinue) return;
+                shouldContinue = true;
+                consecutiveNetworkErrors = 0;
+                startTs = Date.now();
+                if (cb.onStart) cb.onStart();
+                if (tickTimer) clearInterval(tickTimer);
+                tickTimer = setInterval(() => {
+                    if (shouldContinue && cb.onTick) {
+                        cb.onTick(Math.floor((Date.now() - startTs) / 1000));
+                    }
+                }, 1000);
+                spawnAndStartRecognition();
+            },
+            stop: () => {
+                const wasActive = shouldContinue || isEngineActive;
+                shouldContinue = false;
+                clearTimers();
+                if (recognition) {
+                    try { recognition.stop(); } catch (e) {}
+                }
+                if (!isEngineActive && wasActive && cb.onEnd) {
+                    cb.onEnd();
+                }
+            }
         };
     }
 
@@ -3560,10 +3734,11 @@
         repondreCoachQuestion,
         repondreCoachQuestionAsync,
         creerDicteeVocale,
+        formaterTexteNumerote,
         utils: {
             normalizeText, tokenize, formatDateFR, formatMontantDH, formatMontantCompactDH,
             todayISO, extractDateISO, extractMontants, extractRegionAndCentre,
-            parseBrouillonBullets, detectDomains, computeKpis, computeDelta
+            parseBrouillonBullets, detectDomains, computeKpis, computeDelta, formaterTexteNumerote
         }
     };
 

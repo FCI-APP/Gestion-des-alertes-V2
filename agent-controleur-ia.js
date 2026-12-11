@@ -36,7 +36,7 @@
         nom: 'Agent Contrôleur (AC)',
         nomComplet: 'Agent Contrôleur IA (AC)',
         sousTitre: 'Copilote Universel IA · Contrôle · Audit · Inspection',
-        avatarPath: 'Agent_Controleur_AC_Barid_Al_Maghrib.jpg?v=3',
+        avatarPath: 'Agent_Controleur_AC_Sidebar.png?v=3',
         entite: 'Barid Al-Maghrib — Direction Contrôle Générale — Division Contrôle Permanent',
         porteur: 'AIT BABA ISMAIL — Contrôleur Permanent, Région Marrakech',
         version: '2.1.0'

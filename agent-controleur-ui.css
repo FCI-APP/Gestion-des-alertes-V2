@@ -44,7 +44,7 @@
 .ac-panel-header {
     background: linear-gradient(135deg, var(--ac-navy-deep) 0%, var(--ac-navy) 70%, #244B82 100%);
     color: #FFFFFF;
-    padding: 12px 16px;
+    padding: 8px 16px 4px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -61,23 +61,23 @@
 
 .ac-avatar,
 .ac-avatar-sm {
-    border-radius: 50%;
-    object-fit: cover;
-    object-position: center 12%;
-    border: 2px solid var(--ac-gold);
-    background: #FFFFFF;
+    border-radius: 0;
+    object-fit: contain;
+    object-position: bottom center;
+    border: none;
+    background: transparent;
     flex-shrink: 0;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.36));
 }
 
 .ac-avatar {
-    width: 52px;
-    height: 52px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    width: 54px;
+    height: 104px;
 }
 
 .ac-avatar-sm {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 86px;
 }
 
 /* ==================== CARTE AGENT IA EN BARRE LATÉRALE (AU-DESSUS DU COMPTE) ==================== */
@@ -493,13 +493,15 @@
 }
 
 .ac-chat-header-avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    object-fit: cover;
-    object-position: center 12%;
-    border: 2px solid var(--ac-gold);
-    background: #FFFFFF;
+    width: 24px;
+    height: 46px;
+    border-radius: 0;
+    object-fit: contain;
+    object-position: bottom center;
+    border: none;
+    background: transparent;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.30));
 }
 
 .ac-chat-header-controls {
@@ -536,14 +538,14 @@
 }
 
 .ac-chat-avatar {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    object-fit: cover;
-    object-position: center 12%;
+    width: 22px;
+    height: 44px;
+    border-radius: 0;
+    object-fit: contain;
+    object-position: bottom center;
     flex-shrink: 0;
-    border: 1.5px solid var(--ac-gold);
-    background: #FFFFFF;
+    border: none;
+    background: transparent;
 }
 
 .ac-chat-user-badge {

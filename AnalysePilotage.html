@@ -994,6 +994,41 @@
             </button>
         </section>
 
+        <!-- 2 BIS. AGENT CONTRÔLEUR IA (AC) — SYNTHÈSE DÉCISIONNELLE MULTI-NIVEAUX (TÂCHE 7) & STUDIO COMITÉ (TÂCHE 9) -->
+        <section class="ac-panel" id="ac-an-panel" aria-label="Agent Contrôleur IA — Synthèse Multi-Niveaux et Studio Comité de Direction" style="margin-bottom:16px;">
+            <div class="ac-panel-header">
+                <div class="ac-panel-brand">
+                    <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="ac-avatar">
+                    <div>
+                        <div class="ac-panel-title">Agent Contrôleur IA (AC) — Synthèse Multi-Niveaux &amp; Studio Présentations Comité</div>
+                        <div class="ac-panel-subtitle">Synchronisé avec votre vue active (Centre · Région · National) · Comparatif N vs N-1 · Récurrences multi-années · Exports Word / PDF / PowerPoint modifiable.</div>
+                    </div>
+                </div>
+                <div class="ac-header-right">
+                    <span class="ac-engine-pill" id="ac-an-engine-badge">Moteur Expert Barid</span>
+                    <button type="button" class="ac-btn-toggle" id="ac-an-toggle">Réduire ▲</button>
+                </div>
+            </div>
+            <div class="ac-panel-body" id="ac-an-body">
+                <div class="ac-actions-bar" style="margin-top:0;margin-bottom:10px;">
+                    <button type="button" class="ac-btn ac-btn-primary" id="ac-an-refresh-synth">📊 Actualiser Synthèse (Vue active)</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-an-enrich-ai" title="Générer une Note Comité de Direction complète via Gemini / ChatGPT / Groq sur le périmètre et comparatif N vs N-1 actuels">🧠 Rédiger Note Comité par IA Générative</button>
+                    <button type="button" class="ac-btn ac-btn-gold" id="ac-an-open-studio" title="Ouvrir le Centre de Rapports &amp; Présentations pré-configuré avec votre niveau d'analyse et période (7 modèles, Agenda Date début/fin, Word / PDF / PPTX)">📄 Studio Rapports (Word · PDF · PPT)</button>
+                    <button type="button" class="ac-btn ac-btn-ppt" id="ac-an-open-ppt" title="Ouvrir le Studio directement en mode Présentation Comité PowerPoint (.pptx) comparatif N vs N-1">🎯 Présentation Comité PPTX</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-an-export-synth-toggle" title="Télécharger directement cette synthèse en fichier Word (.doc) ou PDF (.pdf)">📥 Télécharger la synthèse (Word / PDF) ▾</button>
+                </div>
+                <div id="ac-an-export-synth-menu" style="display:none;margin-bottom:10px;padding:9px 12px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:8px;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <strong style="font-size:0.8rem;color:#1B365D;">Télécharger la synthèse au format :</strong>
+                    <button type="button" class="ac-btn ac-btn-word" id="ac-an-export-word" style="padding:6px 13px;font-size:0.79rem;">📥 Télécharger en Word (.doc)</button>
+                    <button type="button" class="ac-btn ac-btn-pdf" id="ac-an-export-pdf" style="padding:6px 13px;font-size:0.79rem;">📥 Télécharger en PDF (.pdf)</button>
+                    <span id="ac-an-export-status" style="font-size:0.76rem;font-weight:700;color:#065F46;"></span>
+                </div>
+                <div id="ac-an-synth-content" style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:10px;padding:12px 14px;font-size:0.84rem;color:#0F172A;">
+                    <div style="color:#64748B;">Calcul de la synthèse décisionnelle multi-niveaux et du comparatif N vs N-1...</div>
+                </div>
+            </div>
+        </section>
+
         <!-- 3. BANDEAU ANALYTIQUE : 4 INDICATEURS DE PILOTAGE -->
         <section class="analytics-kpi-strip" aria-label="Indicateurs analytiques de pilotage">
             <div class="akpi-card akpi-green">
@@ -1146,41 +1181,6 @@
             <div class="summary-footer-line">
                 <span id="summary-period-line">Période analysée : Toutes les dates · Source en direct : BDD des alertes</span>
                 <span>Visibilité : Contrôleur créateur + Région concernée + Siège (Admin + Directeur + 5 Chefs de service).</span>
-            </div>
-        </section>
-
-        <!-- 5 TER. AGENT CONTRÔLEUR IA (AC) — SYNTHÈSE DÉCISIONNELLE MULTI-NIVEAUX (TÂCHE 7) & STUDIO COMITÉ (TÂCHE 9) -->
-        <section class="ac-copilot-panel" id="ac-an-panel" data-block="SUMMARY" aria-label="Agent Contrôleur IA — Synthèse Multi-Niveaux et Studio Comité de Direction" style="margin-bottom:16px;">
-            <div class="ac-panel-header">
-                <div class="ac-panel-brand">
-                    <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="ac-avatar-sm">
-                    <div>
-                        <div class="ac-panel-title">Agent Contrôleur IA (AC) — Synthèse Multi-Niveaux &amp; Studio Présentations Comité</div>
-                        <div class="ac-panel-subtitle">Synchronisé avec votre vue active (Centre · Région · National) · Comparatif N vs N-1 · Récurrences multi-années · Exports Word / PDF / PowerPoint modifiable.</div>
-                    </div>
-                </div>
-                <div class="ac-header-right">
-                    <span class="ac-engine-pill" id="ac-an-engine-badge">Moteur Expert Barid</span>
-                    <button type="button" class="ac-btn-toggle" id="ac-an-toggle">Réduire ▲</button>
-                </div>
-            </div>
-            <div class="ac-panel-body" id="ac-an-body">
-                <div class="ac-actions-bar" style="margin-top:0;margin-bottom:10px;">
-                    <button type="button" class="ac-btn ac-btn-primary" id="ac-an-refresh-synth">📊 Actualiser Synthèse (Vue active)</button>
-                    <button type="button" class="ac-btn ac-btn-outline" id="ac-an-enrich-ai" title="Générer une Note Comité de Direction complète via Gemini / ChatGPT / Groq sur le périmètre et comparatif N vs N-1 actuels">🧠 Rédiger Note Comité par IA Générative</button>
-                    <button type="button" class="ac-btn ac-btn-gold" id="ac-an-open-studio" title="Ouvrir le Centre de Rapports &amp; Présentations pré-configuré avec votre niveau d'analyse et période (7 modèles, Agenda Date début/fin, Word / PDF / PPTX)">📄 Studio Rapports (Word · PDF · PPT)</button>
-                    <button type="button" class="ac-btn ac-btn-ppt" id="ac-an-open-ppt" title="Ouvrir le Studio directement en mode Présentation Comité PowerPoint (.pptx) comparatif N vs N-1">🎯 Présentation Comité PPTX</button>
-                    <button type="button" class="ac-btn ac-btn-outline" id="ac-an-export-synth-toggle" title="Télécharger directement cette synthèse en fichier Word (.doc) ou PDF (.pdf)">📥 Télécharger la synthèse (Word / PDF) ▾</button>
-                </div>
-                <div id="ac-an-export-synth-menu" style="display:none;margin-bottom:10px;padding:9px 12px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:8px;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <strong style="font-size:0.8rem;color:#1B365D;">Télécharger la synthèse au format :</strong>
-                    <button type="button" class="ac-btn ac-btn-word" id="ac-an-export-word" style="padding:6px 13px;font-size:0.79rem;">📥 Télécharger en Word (.doc)</button>
-                    <button type="button" class="ac-btn ac-btn-pdf" id="ac-an-export-pdf" style="padding:6px 13px;font-size:0.79rem;">📥 Télécharger en PDF (.pdf)</button>
-                    <span id="ac-an-export-status" style="font-size:0.76rem;font-weight:700;color:#065F46;"></span>
-                </div>
-                <div id="ac-an-synth-content" style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:10px;padding:12px 14px;font-size:0.84rem;color:#0F172A;">
-                    <div style="color:#64748B;">Calcul de la synthèse décisionnelle multi-niveaux et du comparatif N vs N-1...</div>
-                </div>
             </div>
         </section>
 

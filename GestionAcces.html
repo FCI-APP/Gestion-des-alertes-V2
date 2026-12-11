@@ -725,6 +725,39 @@
             </div>
         </header>
 
+        <!-- 1 BIS. AGENT CONTRÔLEUR IA (AC) — COPILOTE ADMINISTRATION, SÉCURITÉ & MOTEUR IA HYBRIDE -->
+        <section class="ac-panel" id="ac-admin-top-panel" aria-label="Agent Contrôleur IA (AC) — Copilote Administration et Sécurité" style="margin-bottom:16px;">
+            <div class="ac-panel-header">
+                <div class="ac-panel-brand">
+                    <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="ac-avatar">
+                    <div>
+                        <div class="ac-panel-title">Agent Contrôleur IA (AC) — Copilote Administration, Sécurité &amp; Moteur IA</div>
+                        <div class="ac-panel-subtitle">Diagnostic instantané des 40 licences &amp; sécurité · Accès direct au Moteur IA Hybride (Gemini / ChatGPT / Groq) · Coach Q&amp;R Administrateur.</div>
+                    </div>
+                </div>
+                <div class="ac-header-right">
+                    <span class="ac-engine-pill" id="ac-ga-top-engine-badge">Moteur Expert Barid</span>
+                    <button type="button" class="ac-btn-toggle" id="ac-ga-top-toggle">Réduire ▲</button>
+                </div>
+            </div>
+            <div class="ac-panel-body" id="ac-ga-top-body">
+                <div class="ac-actions-bar" style="margin-top:0;margin-bottom:10px;">
+                    <button type="button" class="ac-btn ac-btn-primary" id="ac-ga-diag-btn" title="Analyser l'état actuel des 40 comptes, licences, mots de passe, Firebase et Moteur IA">🛡️ Diagnostic Sécurité &amp; Licences IA</button>
+                    <button type="button" class="ac-btn ac-btn-gold" id="ac-ga-goto-ia-tab" title="Ouvrir directement l'onglet 5 : Configuration Moteur IA Hybride (Gemini / ChatGPT / Groq)">⚙️ Configurer Moteur IA (Gemini / OpenAI)</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-ga-goto-backup-tab" title="Ouvrir l'onglet 2 : Sauvegarde et Restauration BDD V2">💾 Sauvegardes BDD V2</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-ga-goto-pwd-tab" title="Ouvrir l'onglet 4 : Gestion des mots de passe (41 comptes)">🔑 Mots de passe (41)</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-ga-coach-toggle" title="Poser une question à Agent Contrôleur IA sur l'administration GA V2">💬 Coach Q&amp;R Admin IA</button>
+                </div>
+                <div id="ac-ga-coach-box" style="display:none;margin-bottom:10px;padding:10px 12px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:9px;">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <input type="text" id="ac-ga-coach-input" class="ac-input" style="flex:1;min-width:220px;" placeholder="Ex. : Comment partager ma clé Gemini AQ. avec les contrôleurs ? Comment sauvegarder la BDD V2 ?">
+                        <button type="button" class="ac-btn ac-btn-primary" id="ac-ga-coach-ask">🧠 Demander à AC</button>
+                    </div>
+                </div>
+                <div id="ac-ga-top-output" style="display:none;background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:10px;padding:12px 14px;font-size:0.83rem;color:#0F172A;line-height:1.55;white-space:pre-line;"></div>
+            </div>
+        </section>
+
         <!-- 2. PANNEAU DE DÉVERROUILLAGE ADMINISTRATEUR FIREBASE (gestion-des-alertes-8f5ef) -->
         <section class="auth-panel" id="adminAuthPanel" aria-label="Déverrouillage session Administrateur Firebase GA">
             <div class="auth-panel-head">
@@ -1205,12 +1238,13 @@
                 });
                 const btnTest = $('ac-admin-test');
                 if (btnTest) btnTest.style.display = isCloud ? '' : 'none';
-                if (pillEl) {
-                    const ready = isCloud && keyEl.value.trim().length >= 10;
-                    pillEl.textContent = ready
-                        ? `🧠 IA Générative (${provEl.value} · ${modelEl.value.trim() || defaultModelFor(provEl.value)})`
-                        : 'Moteur Expert Barid (Intégré · 0 clé API)';
-                }
+                const ready = isCloud && keyEl.value.trim().length >= 10;
+                const badgeText = ready
+                    ? `🧠 IA Générative (${provEl.value} · ${modelEl.value.trim() || defaultModelFor(provEl.value)})`
+                    : 'Moteur Expert Barid (Intégré · 0 clé API)';
+                if (pillEl) pillEl.textContent = badgeText;
+                const topPillEl = $('ac-ga-top-engine-badge');
+                if (topPillEl) topPillEl.textContent = badgeText;
             }
 
             function showMsg(type, text) {
@@ -1284,6 +1318,96 @@
                 const res = await IA.saveHybridConfigToCloud(expertCfg);
                 showMsg('ok', `Mode Expert Barid intégré réactivé (0 clé API, 100 % autonome). ${res.savedCloud ? 'Synchronisé sur Firestore.' : ''}`);
             });
+
+            // Panneau Agent Contrôleur IA en haut de la Feuille 4 (actions rapides, diagnostic sécurité & Coach Q&R)
+            const topToggleBtn = $('ac-ga-top-toggle');
+            const topBodyEl = $('ac-ga-top-body');
+            const topOutEl = $('ac-ga-top-output');
+            if (topToggleBtn && topBodyEl) {
+                topToggleBtn.addEventListener('click', () => {
+                    const hidden = topBodyEl.style.display === 'none';
+                    topBodyEl.style.display = hidden ? '' : 'none';
+                    topToggleBtn.textContent = hidden ? 'Réduire ▲' : 'Déplier ▼';
+                });
+            }
+            const bindTabJump = (btnId, tabBtnId, scrollId) => {
+                const b = $(btnId);
+                if (!b) return;
+                b.addEventListener('click', () => {
+                    const t = $(tabBtnId);
+                    if (t) t.click();
+                    const target = scrollId ? $(scrollId) : null;
+                    if (target && typeof target.scrollIntoView === 'function') {
+                        setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+                    }
+                });
+            };
+            bindTabJump('ac-ga-goto-ia-tab', 'btnTabAgentIA', 'acHybridAdminPanel');
+            bindTabJump('ac-ga-goto-backup-tab', 'btnTabBackups', 'tabBackups');
+            bindTabJump('ac-ga-goto-pwd-tab', 'btnTabPasswords', 'tabPasswords');
+
+            const diagBtn = $('ac-ga-diag-btn');
+            if (diagBtn && topOutEl) {
+                diagBtn.addEventListener('click', () => {
+                    const total = ($('kpiTotal') && $('kpiTotal').textContent.trim()) || '40';
+                    const actifs = ($('kpiActifs') && $('kpiActifs').textContent.trim()) || '0';
+                    const desactives = ($('kpiDesactives') && $('kpiDesactives').textContent.trim()) || '0';
+                    const unlocked = $('adminUnlockedActions') && $('adminUnlockedActions').style.display !== 'none';
+                    const cfg = IA.getHybridConfig();
+                    const cloudReady = cfg && cfg.mode === 'HYBRID_CLOUD' && String(cfg.apiKey || '').trim().length >= 10;
+                    const lines = [
+                        '🛡️ DIAGNOSTIC INSTANTANÉ AGENT CONTRÔLEUR IA (AC) — FEUILLE 4 ADMINISTRATION GA V2',
+                        `• Comptes collaborateurs gérés : ${total} (Actifs : ${actifs} · Désactivés : ${desactives}) + 1 Administrateur.`,
+                        `• Session Firebase Admin (gestion-des-alertes-8f5ef) : ${unlocked ? '✅ Déverrouillée et authentifiée' : '🔒 Verrouillée — saisissez votre mot de passe Admin ci-dessous pour activer les actions Firestore'}.`,
+                        `• Moteur IA Contrôleur (AC) : ${cloudReady ? `✅ Mode Hybride actif (${cfg.provider} · ${cfg.model}${cfg.shareWithCollaborators ? ' · Partagé aux collaborateurs' : ' · Admin uniquement'})` : '⚙️ Moteur Expert Barid intégré (100 % autonome, 0 clé API)'}.`,
+                        '• Recommandations de gouvernance :',
+                        '  1. Effectuer une sauvegarde JSON/Excel périodique de la BDD V2 (Onglet 2) avant toute opération de maintenance.',
+                        '  2. Vérifier que les comptes inactifs ou mutés sont désactivés immédiatement (Onglet 1).',
+                        cloudReady
+                            ? '  3. Clé Cloud active : tester périodiquement la connexion dans l\'Onglet 5 pour garantir la continuité de la dictée Audio IA Darija/FR.'
+                            : '  3. Pour activer la réflexion IA générative et la dictée Darija/FR avancée, cliquez sur « ⚙️ Configurer Moteur IA (Gemini / OpenAI) ».'
+                    ];
+                    topOutEl.style.display = 'block';
+                    topOutEl.textContent = lines.join('\n');
+                });
+            }
+
+            const coachToggle = $('ac-ga-coach-toggle');
+            const coachBox = $('ac-ga-coach-box');
+            const coachInput = $('ac-ga-coach-input');
+            const coachAsk = $('ac-ga-coach-ask');
+            if (coachToggle && coachBox) {
+                coachToggle.addEventListener('click', () => {
+                    const show = coachBox.style.display === 'none';
+                    coachBox.style.display = show ? 'block' : 'none';
+                    if (show && coachInput) coachInput.focus();
+                });
+            }
+            const runAdminCoach = async () => {
+                if (!coachInput || !topOutEl) return;
+                const q = coachInput.value.trim();
+                if (!q) {
+                    topOutEl.style.display = 'block';
+                    topOutEl.textContent = 'Posez une question (ex. : clé Gemini AQ., partage collaborateurs, règles Firestore V2, sauvegarde BDD, mots de passe).';
+                    return;
+                }
+                topOutEl.style.display = 'block';
+                topOutEl.textContent = '🧠 Agent Contrôleur IA (AC) analyse votre question d\'administration...';
+                try {
+                    const ans = await IA.repondreCoachQuestionAsync(q, {
+                        objet: 'Administration GA V2 — Feuille 4 Gestion des accès (40 comptes, Firestore V2, Archives GitHub V2, Moteur IA Hybride Gemini)'
+                    });
+                    topOutEl.textContent = ans;
+                } catch (e) {
+                    topOutEl.textContent = IA.repondreCoachQuestion(q);
+                }
+            };
+            if (coachAsk) coachAsk.addEventListener('click', runAdminCoach);
+            if (coachInput) {
+                coachInput.addEventListener('keydown', (ev) => {
+                    if (ev.key === 'Enter') { ev.preventDefault(); runAdminCoach(); }
+                });
+            }
 
             // Synchronisation initiale depuis localStorage puis Firestore
             syncUI(IA.getHybridConfig());

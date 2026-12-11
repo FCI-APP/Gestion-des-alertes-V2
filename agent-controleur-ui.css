@@ -82,39 +82,39 @@
 /* ==================== CARTE AGENT IA EN BARRE LATÉRALE (AU-DESSUS DU COMPTE) ==================== */
 .sidebar-agent-card {
     margin: 10px 12px 0;
-    padding: 8px 10px;
+    padding: 6px 10px 0 6px;
     background: linear-gradient(135deg, #061A4A 0%, #0D3B8E 100%);
     border: 1.5px solid #082567;
-    border-radius: 9px;
+    border-radius: 10px;
     display: flex;
     align-items: center;
-    gap: 9px;
-    box-shadow: 0 3px 10px rgba(8, 37, 103, 0.18);
+    gap: 8px;
+    box-shadow: 0 3px 10px rgba(8, 37, 103, 0.20);
     color: #FFFFFF;
+    overflow: hidden;
 }
 .sidebar-agent-photo {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    object-fit: cover;
-    object-position: top center;
-    border: 2px solid #FFD60A;
-    background: #FFFFFF;
+    width: 68px;
+    height: 84px;
+    object-fit: contain;
+    object-position: bottom center;
+    align-self: flex-end;
     flex-shrink: 0;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
 }
 .sidebar-agent-meta {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 3px;
     text-align: left;
+    padding-bottom: 6px;
 }
 .sidebar-agent-name {
-    font-size: 0.78rem;
+    font-size: 0.80rem;
     font-weight: 800;
     color: #FFD60A;
-    line-height: 1.2;
+    line-height: 1.22;
 }
 .sidebar-agent-role {
     font-size: 0.67rem;

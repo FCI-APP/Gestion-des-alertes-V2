@@ -14,7 +14,7 @@
     <script src="ga-auth.js"></script>
     <script src="ga-db-manager.js"></script>
     <!-- Noyau Universel Agent Contrôleur IA (AC) — Plug & Play -->
-    <link rel="stylesheet" href="agent-controleur-ui.css">
+    <link rel="stylesheet" href="agent-controleur-ui.css?v=3">
     <script src="agent-controleur-ia.js"></script>
     <script src="agent-controleur-livrables.js"></script>
     <style>
@@ -906,7 +906,7 @@
 
         <div class="sidebar-bottom">
             <div class="sidebar-agent-card" title="Agent Contrôleur IA (AC) — Copilote officiel Barid Al-Maghrib · GA V2">
-                <img src="Agent_Controleur_AC_Sidebar.png?v=2" alt="Agent Contrôleur IA (AC)" class="sidebar-agent-photo">
+                <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="sidebar-agent-photo">
                 <div class="sidebar-agent-meta">
                     <div class="sidebar-agent-name">Agent Contrôleur IA (AC)</div>
                     <div class="sidebar-agent-role">Copilote Barid Al-Maghrib</div>
@@ -1104,7 +1104,7 @@
         <section class="ac-panel" id="ac-copilot-panel" aria-label="Agent Contrôleur IA (AC) — Copilote de rédaction et contrôle qualité">
             <div class="ac-panel-header">
                 <div class="ac-panel-brand">
-                    <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="Avatar officiel Agent Contrôleur IA (AC) — Barid Al-Maghrib" class="ac-avatar">
+                    <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg?v=3" alt="Avatar officiel Agent Contrôleur IA (AC) — Barid Al-Maghrib" class="ac-avatar">
                     <div>
                         <div class="ac-panel-title">Agent Contrôleur IA (AC) — Copilote Multi-Processus de A à Z</div>
                         <div class="ac-panel-subtitle">Saisie manuelle libre OU brouillon en tirets / dictée vocale · 9 processus métier · 3 niveaux rédactionnels · Avis chef de centre toujours réservé &amp; facultatif.</div>
@@ -1241,7 +1241,7 @@
                     <div id="ac-chat-workspace" class="ac-chat-workspace" style="display:none;">
                         <div class="ac-chat-header">
                             <div class="ac-chat-header-id">
-                                <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="AC" class="ac-chat-header-avatar">
+                                <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg?v=3" alt="AC" class="ac-chat-header-avatar">
                                 <div>
                                     <div style="font-size:0.84rem;font-weight:800;">Dialogue direct avec Agent Contrôleur IA (AC)</div>
                                     <div style="font-size:0.71rem;opacity:0.86;">Proposez vos améliorations en langage naturel puis cliquez sur « Valider » — AC ajuste la fiche en temps réel</div>
@@ -4668,7 +4668,7 @@
                 wrap.className = `ac-chat-msg ${isUser ? 'is-user' : 'is-agent'}`;
                 const avatarHtml = isUser
                     ? '<div class="ac-chat-user-badge" title="Vous">VOUS</div>'
-                    : '<img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="AC" class="ac-chat-avatar">';
+                    : '<img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg?v=3" alt="AC" class="ac-chat-avatar">';
                 const quickHtml = (!isUser && Array.isArray(quickReplies) && quickReplies.length)
                     ? `<div class="ac-chat-quick-replies">${quickReplies.map((q) => `<button type="button" class="ac-chat-quick-btn" data-quick-msg="${esc(q)}">+ ${esc(q)}</button>`).join('')}</div>`
                     : '';

@@ -1142,13 +1142,13 @@
 
                 <div class="ac-brouillon-wrap">
                     <div class="ac-brouillon-label">
-                        <span>Brouillon rapide en tirets — sans limite de lignes (ou dictée vocale en français)</span>
+                        <span>Brouillon rapide en tirets — sans limite de lignes (clavier, dictée FR / Darija ou import audio vocal)</span>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
                             <span style="font-size:0.73rem;color:#64748B;font-weight:600;">Avis chef de centre : jamais rempli par l'IA (facultatif)</span>
                             <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-clear-brouillon" style="padding:4px 10px;font-size:0.75rem;">Effacer</button>
                         </div>
                     </div>
-                    <textarea id="ac-brouillon-input" class="ac-textarea" rows="4" placeholder="Saisissez vos tirets (Finance, Transport, Traitement/Amana, Sécurité, Guichet, Valeurs, SI, Gouvernance) ou sélectionnez un exemple ci-dessus..."></textarea>
+                    <textarea id="ac-brouillon-input" class="ac-textarea" rows="4" placeholder="Saisissez vos tirets (FR ou Darija), dictez au micro ou importez une note vocale WhatsApp / téléphone..."></textarea>
                     <div id="ac-mic-status" class="ac-hint" style="margin-top:4px;min-height:16px;"></div>
 
                     <div class="ac-actions-bar">
@@ -1158,9 +1158,20 @@
                         <button type="button" class="ac-btn ac-btn-gold" id="ac-btn-reformuler-toggle" title="Reformuler et améliorer Alerte, Recommandation, Risque ou Tout jusqu'à votre satisfaction">
                             🔄 Reformuler ▾
                         </button>
-                        <button type="button" class="ac-btn ac-btn-mic" id="ac-btn-mic" title="Dicter vos constats au microphone en français">
-                            🎤 Dictée vocale
+                        <div style="display:inline-flex;align-items:stretch;gap:4px;flex-wrap:wrap;" title="Choisissez la langue de dictée : Français direct, Darija/Arabe Maroc direct, ou Micro IA Darija + Français (Gemini)">
+                            <select id="ac-mic-lang" class="ac-input" aria-label="Langue et mode de dictée vocale" style="width:auto;max-width:215px;padding:6px 8px;font-size:0.77rem;font-weight:700;border-color:#082567;background:#FFFDF2;">
+                                <option value="fr-FR" selected>FR (Dictée directe)</option>
+                                <option value="ar-MA">Darija / Arabe (ar-MA)</option>
+                                <option value="GEMINI_MIC">Audio IA Darija + FR (Gemini)</option>
+                            </select>
+                            <button type="button" class="ac-btn ac-btn-mic" id="ac-btn-mic" title="Dicter vos constats au microphone sans limite de durée (FR, Darija ar-MA ou Audio IA Gemini)">
+                                🎤 Dictée vocale
+                            </button>
+                        </div>
+                        <button type="button" class="ac-btn ac-btn-outline" id="ac-btn-import-audio" title="Importer une note vocale enregistrée sur téléphone / WhatsApp (.ogg, .m4a, .mp3, .wav) — fonctionne même sur un PC sans microphone (Darija, Arabe et Français via Gemini)">
+                            📎 Importer un audio vocal
                         </button>
+                        <input type="file" id="ac-audio-file-input" accept="audio/*,.ogg,.opus,.m4a,.mp3,.wav,.webm,.aac,.amr" style="display:none;" />
                         <button type="button" class="ac-btn ac-btn-outline" id="ac-btn-improve-manual" title="Vous avez saisi la fiche manuellement ? AC reformule et enrichit vos textes selon le niveau et style choisis (sans toucher à l'avis du chef de centre)">
                             ✨ Améliorer ma saisie manuelle
                         </button>
@@ -5040,21 +5051,84 @@
                 });
             }
 
-            // TÂCHE 8A : Dictée vocale continue sans limite de durée (Web Speech API fr-FR avec relance automatique)
+            // TÂCHE 8A : Dictée vocale continue multi-langues (FR / Darija ar-MA / Micro IA Gemini) + Import audio vocal
             const btnMic = $('ac-btn-mic');
+            const micLangSel = $('ac-mic-lang');
             const micStatus = $('ac-mic-status');
+            const btnImportAudio = $('ac-btn-import-audio');
+            const audioFileInput = $('ac-audio-file-input');
+
+            const formatMicDuration = (sec) => {
+                const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                const s = String(sec % 60).padStart(2, '0');
+                return `${m}:${s}`;
+            };
+
+            async function traiterAudioAvecGemini(blobOrFile, sourceLabel) {
+                if (!IA || typeof IA.transcrireAudioViaGemini !== 'function') {
+                    if (micStatus) micStatus.textContent = '⚠ Module de transcription audio IA indisponible.';
+                    return;
+                }
+                if (btnImportAudio) btnImportAudio.disabled = true;
+                if (btnMic) btnMic.disabled = true;
+                if (micStatus) micStatus.textContent = `⏳ Analyse audio par Gemini (Darija / Arabe / Français) en cours (${sourceLabel})...`;
+                try {
+                    const res = await IA.transcrireAudioViaGemini(blobOrFile, {
+                        langHint: 'Darija marocaine, Arabe et/ou Français'
+                    });
+                    const tirets = String(res.brouillonTirets || '').trim();
+                    if (tirets && brouillonEl) {
+                        const existing = brouillonEl.value.trim();
+                        brouillonEl.value = existing ? `${existing}\n${tirets}` : tirets;
+                        brouillonEl.scrollTop = brouillonEl.scrollHeight;
+                    }
+                    if (micStatus) {
+                        micStatus.textContent = `✓ Audio transcrit (${res.langueDetectee} · ${res.model}) et ajouté en tirets français dans le brouillon. Cliquez sur « ⚡ Générer la Fiche de A à Z ».`;
+                    }
+                    if (feedbackEl) {
+                        feedbackEl.innerHTML = `
+                            <div class="ac-alert-card ac-lvl-ok">
+                                <strong>🎙 Audio vocal transcrit par Gemini (${esc(res.langueDetectee)})</strong>
+                                <div style="margin-top:4px;font-size:0.79rem;color:#334155;">
+                                    Source : ${esc(sourceLabel)} · Modèle : <strong>${esc(res.model)}</strong> · Les tirets structurés en français ont été insérés dans votre brouillon.
+                                </div>
+                                ${res.transcriptionOriginale && res.transcriptionOriginale !== tirets ? `<div style="margin-top:6px;background:rgba(255,255,255,0.8);padding:6px 8px;border-radius:6px;font-size:0.77rem;"><strong>Transcription brute détectée :</strong> ${esc(res.transcriptionOriginale)}</div>` : ''}
+                                <div style="margin-top:8px;">
+                                    <button type="button" class="ac-btn ac-btn-primary" id="ac-btn-gen-after-audio" style="padding:5px 12px;font-size:0.77rem;">⚡ Générer la Fiche de A à Z maintenant</button>
+                                </div>
+                            </div>`;
+                        const quickGenBtn = $('ac-btn-gen-after-audio');
+                        if (quickGenBtn && btnGenAll) {
+                            quickGenBtn.addEventListener('click', () => btnGenAll.click());
+                        }
+                    }
+                } catch (err) {
+                    const msg = (err && err.message) ? err.message : 'Erreur lors de la transcription audio Gemini.';
+                    if (micStatus) micStatus.textContent = `⚠ ${msg}`;
+                    if (feedbackEl) {
+                        feedbackEl.innerHTML = `<div class="ac-alert-card ac-lvl-warning"><strong>Transcription audio IA :</strong> ${esc(msg)}</div>`;
+                    }
+                } finally {
+                    if (btnImportAudio) btnImportAudio.disabled = false;
+                    if (btnMic) btnMic.disabled = false;
+                }
+            }
+
             if (btnMic && brouillonEl) {
-                const formatMicDuration = (sec) => {
-                    const m = String(Math.floor(sec / 60)).padStart(2, '0');
-                    const s = String(sec % 60).padStart(2, '0');
-                    return `${m}:${s}`;
-                };
+                const getSelectedMicMode = () => (micLangSel ? micLangSel.value : 'fr-FR');
+
                 const dictee = IA.creerDicteeVocale({
                     lang: 'fr-FR',
                     onStart: () => {
+                        const curLang = dictee.getLang ? dictee.getLang() : 'fr-FR';
+                        const isAr = curLang === 'ar-MA';
                         btnMic.classList.add('ac-mic-active');
                         btnMic.textContent = '⏹ Arrêter la dictée (00:00)';
-                        if (micStatus) micStatus.textContent = '🎙 Écoute continue active (sans limite de durée) — Parlez librement, faites des pauses si besoin, dites « à la ligne » pour un nouveau tiret, puis cliquez sur Arrêter.';
+                        if (micStatus) {
+                            micStatus.textContent = isAr
+                                ? '🎙 Écoute continue Darija / Arabe (ar-MA) active — Parlez à votre rythme, puis cliquez sur Arrêter (Gemini traduira tout en français lors de la génération).'
+                                : '🎙 Écoute continue Français (fr-FR) active (sans limite de durée) — Parlez librement, dites « à la ligne » pour un nouveau tiret, puis cliquez sur Arrêter.';
+                        }
                     },
                     onTick: (elapsedSec) => {
                         if (dictee.isRunning()) {
@@ -5095,13 +5169,94 @@
                         }
                     }
                 });
+
+                const audioRecorderIA = typeof IA.creerEnregistreurAudioIA === 'function'
+                    ? IA.creerEnregistreurAudioIA({
+                        onStart: () => {
+                            btnMic.classList.add('ac-mic-active');
+                            btnMic.textContent = '⏹ Arrêter & Transcrire (00:00)';
+                            if (micStatus) {
+                                micStatus.textContent = '🎙 Enregistrement Audio IA (Darija + Français mélangés) actif — Parlez naturellement sans limite de durée, puis cliquez sur « Arrêter & Transcrire ».';
+                            }
+                        },
+                        onTick: (elapsedSec) => {
+                            if (audioRecorderIA.isRunning()) {
+                                btnMic.textContent = `⏹ Arrêter & Transcrire (${formatMicDuration(elapsedSec)})`;
+                            }
+                        },
+                        onError: (msg) => {
+                            btnMic.classList.remove('ac-mic-active');
+                            btnMic.textContent = '🎤 Dictée vocale';
+                            if (micStatus) micStatus.textContent = `⚠ ${msg}`;
+                        },
+                        onStop: async (audioBlob, durSec) => {
+                            btnMic.classList.remove('ac-mic-active');
+                            btnMic.textContent = '🎤 Dictée vocale';
+                            if (!audioBlob || audioBlob.size < 400) {
+                                if (micStatus) micStatus.textContent = '⚠ Enregistrement trop court. Réessayez en parlant quelques secondes.';
+                                return;
+                            }
+                            await traiterAudioAvecGemini(audioBlob, `Micro direct · ${formatMicDuration(durSec)}`);
+                        }
+                    })
+                    : null;
+
+                if (micLangSel) {
+                    micLangSel.addEventListener('change', () => {
+                        const mode = getSelectedMicMode();
+                        if (dictee.isRunning()) dictee.stop();
+                        if (audioRecorderIA && audioRecorderIA.isRunning()) audioRecorderIA.stop();
+                        if (mode !== 'GEMINI_MIC' && dictee.setLang) dictee.setLang(mode);
+                        if (micStatus) {
+                            if (mode === 'GEMINI_MIC') {
+                                micStatus.textContent = '🧠 Mode Audio IA Darija + FR prêt : cliquez sur « 🎤 Dictée vocale », parlez en Darija/Français mélangés, puis cliquez sur Arrêter pour obtenir des tirets en français via Gemini.';
+                            } else if (mode === 'ar-MA') {
+                                micStatus.textContent = '🇲🇦 Mode Darija / Arabe (ar-MA) prêt : cliquez sur « 🎤 Dictée vocale » pour dicter en continu.';
+                            } else {
+                                micStatus.textContent = '🇫🇷 Mode Français (fr-FR) prêt : cliquez sur « 🎤 Dictée vocale » pour dicter en continu.';
+                            }
+                        }
+                    });
+                }
+
                 btnMic.addEventListener('click', () => {
-                    if (!dictee.supported) {
-                        if (micStatus) micStatus.textContent = '⚠ La dictée vocale nécessite Google Chrome ou Microsoft Edge.';
+                    const mode = getSelectedMicMode();
+                    // Arrêter l'enregistreur actif quel que soit le mode
+                    if (dictee.isRunning()) { dictee.stop(); return; }
+                    if (audioRecorderIA && audioRecorderIA.isRunning()) { audioRecorderIA.stop(); return; }
+
+                    if (mode === 'GEMINI_MIC') {
+                        if (!IA.isCloudModeReady() || String(IA.getHybridConfig().provider || '').toUpperCase() !== 'GEMINI') {
+                            if (micStatus) micStatus.textContent = '⚠ Le mode « Audio IA Darija + FR (Gemini) » nécessite votre clé Gemini activée dans Feuille 4 → Onglet 5. Sinon sélectionnez « Darija / Arabe (ar-MA) » ou « FR ».';
+                            return;
+                        }
+                        if (!audioRecorderIA || !audioRecorderIA.supported) {
+                            if (micStatus) micStatus.textContent = '⚠ Enregistrement micro non supporté ici. Utilisez « 📎 Importer un audio vocal ».';
+                            return;
+                        }
+                        audioRecorderIA.start();
                         return;
                     }
-                    if (dictee.isRunning()) dictee.stop();
-                    else dictee.start();
+
+                    if (!dictee.supported) {
+                        if (micStatus) micStatus.textContent = '⚠ La dictée directe nécessite Chrome ou Edge. Utilisez « 📎 Importer un audio vocal » (notes vocales téléphone).';
+                        return;
+                    }
+                    dictee.start(mode);
+                });
+            }
+
+            // Import d'un fichier audio vocal (note vocale WhatsApp / téléphone / Dictaphone — utile même sans micro sur le PC)
+            if (btnImportAudio && audioFileInput) {
+                btnImportAudio.addEventListener('click', () => {
+                    audioFileInput.value = '';
+                    audioFileInput.click();
+                });
+                audioFileInput.addEventListener('change', async () => {
+                    const file = audioFileInput.files && audioFileInput.files[0];
+                    if (!file) return;
+                    const sizeKb = file.size ? `${(file.size / 1024).toFixed(0)} Ko` : '';
+                    await traiterAudioAvecGemini(file, `${file.name}${sizeKb ? ` · ${sizeKb}` : ''}`);
                 });
             }
 

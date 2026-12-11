@@ -2881,6 +2881,7 @@
             const systemPrompt = [
                 'Tu es Agent Contrôleur IA (AC), expert senior en Contrôle Permanent, Audit Interne et Gestion des Risques à Barid Al-Maghrib (Direction Contrôle Générale).',
                 'Tu réfléchis et rédiges avec le niveau d\'intelligence, de structure et de fluidité de Gemini / Antigravity / ChatGPT.',
+                'IMPORTANT LANGUES : le brouillon peut être saisi ou dicté en français, en darija marocaine (écriture arabe ou latine), en arabe ou en mélange darija/français ; tu dois tout comprendre fidèlement et rédiger intégralement la fiche officielle en français professionnel institutionnel Barid Al-Maghrib.',
                 levelDirective,
                 `Style & format demandés : ${baseExpert._meta.styleLabel}.`,
                 directivesText ? `PROPOSITIONS VALIDÉES PAR LE CONTRÔLEUR À INTÉGRER NATURELLEMENT (NE JAMAIS FAIRE DE COPIER-COLLER BRUT — tisse-les harmonieusement dans la structure des bons champs) : ${directivesText}.` : '',
@@ -3522,11 +3523,14 @@
 
     function creerDicteeVocale(callbacks) {
         const cb = callbacks || {};
+        let activeLang = cb.lang || 'fr-FR';
         const SpeechRecognition = globalScope.SpeechRecognition || globalScope.webkitSpeechRecognition;
         if (!SpeechRecognition) {
             return {
                 supported: false,
                 isRunning: () => false,
+                setLang: (l) => { if (l) activeLang = l; },
+                getLang: () => activeLang,
                 start: () => { if (cb.onError) cb.onError('La dictée vocale nécessite Google Chrome ou Microsoft Edge (Web Speech API).'); },
                 stop: () => {}
             };
@@ -3548,9 +3552,9 @@
         function formatVoiceText(rawTxt) {
             let txt = String(rawTxt || '').trim();
             if (!txt) return '';
-            // Commandes vocales naturelles pour structurer la dictée en tirets (compatible accents français)
+            // Commandes vocales naturelles (français & arabe/darija) pour structurer la dictée en tirets
             txt = txt
-                .replace(/(^|[\s,;.:!?])(?:nouveau tiret|tiret suivant|à la ligne|a la ligne|retour à la ligne|retour a la ligne|nouvelle ligne)(?=$|[\s,;.:!?])/gi, '\n- ')
+                .replace(/(^|[\s,;.:!?])(?:nouveau tiret|tiret suivant|à la ligne|a la ligne|retour à la ligne|retour a la ligne|nouvelle ligne|سطر جديد|الرجوع للسطر|نقطة جديدة)(?=$|[\s,;.:!?])/gi, '\n- ')
                 .replace(/(^|[\s])point-virgule(?=$|[\s])/gi, ' ; ')
                 .replace(/[ \t]+\n/g, '\n')
                 .replace(/\n[ \t]*-[ \t]+-[ \t]*/g, '\n- ')
@@ -3563,7 +3567,7 @@
             if (!shouldContinue) return;
             try {
                 recognition = new SpeechRecognition();
-                recognition.lang = cb.lang || 'fr-FR';
+                recognition.lang = activeLang || 'fr-FR';
                 recognition.continuous = true;
                 recognition.interimResults = true;
                 recognition.maxAlternatives = 1;
@@ -3601,7 +3605,7 @@
                         const fatalMap = {
                             'not-allowed': 'Accès au microphone refusé. Cliquez sur l\'icône cadenas / micro dans la barre d\'adresse pour autoriser le microphone.',
                             'service-not-allowed': 'Le service de reconnaissance vocale est bloqué par les paramètres du navigateur.',
-                            'audio-capture': 'Aucun microphone détecté sur ce poste. Vérifiez votre micro puis réessayez.'
+                            'audio-capture': 'Aucun microphone détecté sur ce poste. Utilisez « 📎 Importer un audio vocal » pour transcrire une note vocale de votre téléphone.'
                         };
                         if (cb.onError) cb.onError(fatalMap[errCode] || `Erreur dictée vocale (${errCode}).`);
                         return;
@@ -3659,7 +3663,17 @@
         return {
             supported: true,
             isRunning: () => shouldContinue || isEngineActive,
-            start: () => {
+            setLang: (newLang) => {
+                if (!newLang) return;
+                activeLang = newLang;
+                // Si la dictée est en cours, redémarrer proprement avec la nouvelle langue
+                if (shouldContinue && recognition) {
+                    try { recognition.stop(); } catch (e) {}
+                }
+            },
+            getLang: () => activeLang,
+            start: (langOverride) => {
+                if (langOverride) activeLang = langOverride;
                 if (shouldContinue) return;
                 shouldContinue = true;
                 consecutiveNetworkErrors = 0;
@@ -3682,6 +3696,290 @@
                 }
                 if (!isEngineActive && wasActive && cb.onEnd) {
                     cb.onEnd();
+                }
+            }
+        };
+    }
+
+    function detectAudioMimeType(fileOrBlob) {
+        const rawType = String((fileOrBlob && fileOrBlob.type) || '').split(';')[0].trim().toLowerCase();
+        const name = String((fileOrBlob && fileOrBlob.name) || '').toLowerCase();
+        if (rawType && /^audio\/(ogg|mp4|mpeg|mp3|wav|webm|aac|flac|x-m4a|3gpp|amr)$/i.test(rawType)) {
+            if (rawType === 'audio/mp3') return 'audio/mpeg';
+            if (rawType === 'audio/x-m4a') return 'audio/mp4';
+            return rawType;
+        }
+        if (/\.ogg$|\.opus$/.test(name)) return 'audio/ogg';
+        if (/\.m4a$|\.mp4$/.test(name)) return 'audio/mp4';
+        if (/\.mp3$/.test(name)) return 'audio/mpeg';
+        if (/\.wav$/.test(name)) return 'audio/wav';
+        if (/\.webm$/.test(name)) return 'audio/webm';
+        if (/\.aac$/.test(name)) return 'audio/aac';
+        if (/\.flac$/.test(name)) return 'audio/flac';
+        if (/\.amr$|\.3gp$/.test(name)) return 'audio/aac';
+        return rawType && rawType.startsWith('audio/') ? rawType : 'audio/webm';
+    }
+
+    function blobToBase64(blob) {
+        return new Promise((resolve, reject) => {
+            if (typeof FileReader === 'undefined') {
+                reject(new Error('FileReader indisponible dans ce navigateur.'));
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                const res = String(reader.result || '');
+                const idx = res.indexOf(',');
+                resolve(idx >= 0 ? res.slice(idx + 1) : res);
+            };
+            reader.onerror = () => reject(new Error('Impossible de lire le fichier audio sélectionné.'));
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    /**
+     * Transcrit un fichier audio (note vocale WhatsApp / téléphone ou enregistrement micro direct)
+     * via Google Gemini Multimodal : comprend nativement la Darija marocaine, l'Arabe,
+     * le Français et le mélange Darija + Français, et retourne un brouillon en tirets en français professionnel.
+     */
+    async function transcrireAudioViaGemini(blobOrFile, options) {
+        const opts = options || {};
+        if (!blobOrFile) throw new Error('Aucun fichier audio fourni.');
+        const maxBytes = 18 * 1024 * 1024;
+        if (blobOrFile.size && blobOrFile.size > maxBytes) {
+            throw new Error(`Fichier audio trop volumineux (${(blobOrFile.size / (1024 * 1024)).toFixed(1)} Mo). Limite : 18 Mo.`);
+        }
+
+        const cfg = Object.assign({}, runtimeState.hybridConfig, opts.overrideConfig || {});
+        const apiKey = String(cfg.apiKey || '').trim();
+        const provider = String(cfg.provider || 'GEMINI').toUpperCase();
+        if (!apiKey || provider !== 'GEMINI') {
+            throw new Error(
+                'La transcription audio IA (Darija / Arabe / Français et import de notes vocales) nécessite Google Gemini activé dans Feuille 4 → Onglet 5 « Agent Contrôleur IA ».'
+            );
+        }
+
+        const mimeType = detectAudioMimeType(blobOrFile);
+        const base64Audio = await blobToBase64(blobOrFile);
+        if (!base64Audio) throw new Error('Contenu audio vide.');
+
+        const systemPrompt = [
+            'Tu es Agent Contrôleur IA (AC) de Barid Al-Maghrib (Division Contrôle Permanent).',
+            'Écoute attentivement cet enregistrement vocal d\'un contrôleur permanent.',
+            'L\'enregistrement peut être parlé en DARIJA MAROCAINE, en ARABE, en FRANÇAIS, ou en MÉLANGE DARIJA + FRANÇAIS (code-switching marocain courant).',
+            'Tu dois :',
+            '1) Comprendre 100 % des faits, chiffres, montants (DH/MAD), dates, noms de centres/régions, processus (Caisse/Finance, Transport/Acheminement, Traitement/Amana, Guichet, Sécurité, Valeurs, SI), anomalies, risques et recommandations évoqués.',
+            '2) Ne rien inventer qui ne soit pas dit dans l\'audio.',
+            '3) Produire UNIQUEMENT un objet JSON valide avec ces 3 clés :',
+            '   - "langueDetectee" : ex. "Darija marocaine + Français", "Français", "Arabe / Darija".',
+            '   - "transcriptionOriginale" : transcription fidèle de ce qui a été dit.',
+            '   - "brouillonTirets" : liste structurée en tirets ("- ...") rédigée en FRANÇAIS CLAIR ET PROFESSIONNEL, directement prête à être collée dans le brouillon GA V2 pour générer la fiche d\'alerte complète.'
+        ].join(' ');
+
+        const userInstruction = opts.langHint
+            ? `Transcris et structure cet audio en tirets professionnels en français (indication langue : ${opts.langHint}).`
+            : 'Transcris fidèlement cet audio (Darija marocaine, Arabe et/ou Français) et produis les tirets en français prêts pour la fiche d\'alerte GA V2.';
+
+        const requestedModel = (cfg.model || 'gemini-3.5-flash-lite').trim().replace(/^models\//, '');
+        const triedModels = new Set();
+        const errorLog = [];
+
+        const tryAudioModel = async (modelName) => {
+            const cleanModel = String(modelName || '').replace(/^models\//, '').trim();
+            if (!cleanModel || triedModels.has(cleanModel)) return null;
+            triedModels.add(cleanModel);
+
+            const isGen3Or4 = /^gemini-(?:3|4)/i.test(cleanModel);
+            const genConfig = { responseMimeType: 'application/json' };
+            if (!isGen3Or4) genConfig.temperature = 0.2;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cleanModel)}:generateContent`;
+            let res;
+            try {
+                res = await fetchWithTimeout(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-goog-api-key': apiKey
+                    },
+                    body: JSON.stringify({
+                        systemInstruction: { parts: [{ text: systemPrompt }] },
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: userInstruction },
+                                { inlineData: { mimeType, data: base64Audio } }
+                            ]
+                        }],
+                        generationConfig: genConfig
+                    })
+                }, 65000, `Gemini Audio (${cleanModel})`);
+            } catch (netErr) {
+                errorLog.push(`${cleanModel}: ${netErr && netErr.message ? netErr.message : 'Erreur réseau'}`);
+                return null;
+            }
+
+            if (res.status === 401 || res.status === 403) {
+                let detail = '';
+                try { const eb = await res.json(); detail = eb && eb.error && eb.error.message ? ` — ${eb.error.message}` : ''; } catch (e) {}
+                throw new Error(`Clé API Gemini refusée (HTTP ${res.status}${detail})`);
+            }
+            if (!res.ok) {
+                let detail = '';
+                try { const eb = await res.json(); detail = eb && eb.error && eb.error.message ? ` (${eb.error.message})` : ''; } catch (e) {}
+                errorLog.push(`${cleanModel}: HTTP ${res.status}${detail}`);
+                return null;
+            }
+            const data = await res.json();
+            const parts = (data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+            const textParts = parts.filter((p) => p && typeof p.text === 'string' && !p.thought).map((p) => p.text);
+            const content = (textParts.length ? textParts : parts.map((p) => (p && p.text) || '')).join('').trim();
+            if (!content) {
+                errorLog.push(`${cleanModel}: réponse vide`);
+                return null;
+            }
+            return { model: cleanModel, text: content };
+        };
+
+        let result = await tryAudioModel(requestedModel);
+        if (!result) {
+            const fallbackList = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
+            try {
+                const listRes = await fetchWithTimeout('https://generativelanguage.googleapis.com/v1beta/models', {
+                    method: 'GET',
+                    headers: { 'x-goog-api-key': apiKey }
+                }, 8000, 'liste des modèles Gemini');
+                if (listRes.ok) {
+                    const listData = await listRes.json();
+                    const liveModels = ((listData && listData.models) || [])
+                        .filter((m) => m && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+                        .map((m) => String(m.name || '').replace(/^models\//, ''))
+                        .filter((n) => /^gemini-/i.test(n) && !/(embedding|tts|image|live|transcribe|robotics|computer-use)/i.test(n));
+                    liveModels.slice(0, 3).forEach((m) => { if (!fallbackList.includes(m)) fallbackList.unshift(m); });
+                }
+            } catch (e) {}
+
+            for (let i = 0; i < fallbackList.length && !result; i++) {
+                result = await tryAudioModel(fallbackList[i]);
+            }
+        }
+
+        if (!result) {
+            throw new Error(errorLog.length ? errorLog.slice(0, 2).join(' | ') : 'Échec de la transcription audio Gemini.');
+        }
+
+        const parsed = parseJsonRobust(result.text);
+        if (parsed && (parsed.brouillonTirets || parsed.transcriptionOriginale)) {
+            const tirets = String(parsed.brouillonTirets || parsed.transcriptionOriginale || '').trim();
+            return {
+                model: result.model,
+                mimeType,
+                langueDetectee: String(parsed.langueDetectee || 'Darija / Français').trim(),
+                transcriptionOriginale: String(parsed.transcriptionOriginale || tirets).trim(),
+                brouillonTirets: tirets
+            };
+        }
+        return {
+            model: result.model,
+            mimeType,
+            langueDetectee: 'Audio transcrit',
+            transcriptionOriginale: result.text,
+            brouillonTirets: result.text
+        };
+    }
+
+    /**
+     * Enregistreur microphone natif (MediaRecorder) sans limite de durée pour envoyer l'audio
+     * directement à Gemini Multimodal (idéal pour la Darija marocaine mélangée au français).
+     */
+    function creerEnregistreurAudioIA(callbacks) {
+        const cb = callbacks || {};
+        const nav = globalScope.navigator;
+        const MediaRec = globalScope.MediaRecorder;
+        const supported = Boolean(nav && nav.mediaDevices && typeof nav.mediaDevices.getUserMedia === 'function' && MediaRec);
+        if (!supported) {
+            return {
+                supported: false,
+                isRunning: () => false,
+                start: () => { if (cb.onError) cb.onError('Enregistrement micro direct non supporté sur ce navigateur. Utilisez « 📎 Importer un audio vocal ».'); },
+                stop: () => {}
+            };
+        }
+
+        let mediaStream = null;
+        let recorder = null;
+        let chunks = [];
+        let running = false;
+        let tickTimer = null;
+        let startTs = 0;
+
+        function cleanupStream() {
+            if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+            if (mediaStream) {
+                try { mediaStream.getTracks().forEach((tr) => tr.stop()); } catch (e) {}
+                mediaStream = null;
+            }
+        }
+
+        return {
+            supported: true,
+            isRunning: () => running,
+            start: async () => {
+                if (running) return;
+                try {
+                    mediaStream = await nav.mediaDevices.getUserMedia({ audio: true });
+                    const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+                    let chosenType = '';
+                    if (typeof MediaRec.isTypeSupported === 'function') {
+                        chosenType = preferredTypes.find((t) => MediaRec.isTypeSupported(t)) || '';
+                    }
+                    recorder = chosenType ? new MediaRec(mediaStream, { mimeType: chosenType }) : new MediaRec(mediaStream);
+                    chunks = [];
+                    running = true;
+                    startTs = Date.now();
+
+                    recorder.ondataavailable = (ev) => {
+                        if (ev && ev.data && ev.data.size > 0) chunks.push(ev.data);
+                    };
+                    recorder.onerror = () => {
+                        running = false;
+                        cleanupStream();
+                        if (cb.onError) cb.onError('Erreur pendant l\'enregistrement audio.');
+                    };
+                    recorder.onstop = () => {
+                        running = false;
+                        const finalMime = (recorder && recorder.mimeType) || chosenType || 'audio/webm';
+                        const audioBlob = new Blob(chunks, { type: finalMime });
+                        const durSec = Math.max(1, Math.round((Date.now() - startTs) / 1000));
+                        cleanupStream();
+                        if (cb.onStop) cb.onStop(audioBlob, durSec);
+                    };
+
+                    recorder.start(1000);
+                    if (cb.onStart) cb.onStart();
+                    tickTimer = setInterval(() => {
+                        if (running && cb.onTick) cb.onTick(Math.floor((Date.now() - startTs) / 1000));
+                    }, 1000);
+                } catch (err) {
+                    running = false;
+                    cleanupStream();
+                    const isDenied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+                    const isNoMic = err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError');
+                    const msg = isDenied
+                        ? 'Accès au microphone refusé. Autorisez le micro dans la barre d\'adresse du navigateur.'
+                        : isNoMic
+                            ? 'Aucun microphone détecté sur ce PC. Utilisez « 📎 Importer un audio vocal » pour transcrire une note vocale de votre téléphone.'
+                            : (err && err.message ? err.message : 'Impossible d\'accéder au microphone.');
+                    if (cb.onError) cb.onError(msg);
+                }
+            },
+            stop: () => {
+                if (!running || !recorder) return;
+                try {
+                    if (recorder.state !== 'inactive') recorder.stop();
+                } catch (e) {
+                    running = false;
+                    cleanupStream();
                 }
             }
         };
@@ -3734,6 +4032,8 @@
         repondreCoachQuestion,
         repondreCoachQuestionAsync,
         creerDicteeVocale,
+        creerEnregistreurAudioIA,
+        transcrireAudioViaGemini,
         formaterTexteNumerote,
         utils: {
             normalizeText, tokenize, formatDateFR, formatMontantDH, formatMontantCompactDH,

@@ -82,7 +82,7 @@
 /* ==================== CARTE AGENT IA EN BARRE LATÉRALE (AU-DESSUS DU COMPTE) ==================== */
 .sidebar-agent-card {
     margin: 10px 12px 0;
-    padding: 6px 10px 0 6px;
+    padding: 6px 10px 4px 6px;
     background: linear-gradient(135deg, #061A4A 0%, #0D3B8E 100%);
     border: 1.5px solid #082567;
     border-radius: 10px;
@@ -94,8 +94,8 @@
     overflow: hidden;
 }
 .sidebar-agent-photo {
-    width: 68px;
-    height: 84px;
+    width: 64px;
+    height: 118px;
     object-fit: contain;
     object-position: bottom center;
     align-self: flex-end;

@@ -433,8 +433,8 @@
         .col-centre { min-width: 175px; font-weight: 700; }
         .col-ctrl { min-width: 125px; white-space: nowrap; font-weight: 700; }
         .col-etat { min-width: 128px; white-space: nowrap; }
-        .col-objet { min-width: 195px; font-weight: 700; }
-        .col-text { min-width: 225px; white-space: pre-wrap; }
+        .col-objet { min-width: 195px; font-weight: 700; white-space: pre-wrap; line-height: 1.42; }
+        .col-text { min-width: 225px; white-space: pre-wrap; line-height: 1.42; }
         .col-niv-risque { min-width: 115px; white-space: nowrap; }
         .col-avis { min-width: 195px; white-space: pre-wrap; }
 
@@ -1258,11 +1258,36 @@
                     }
                     return true;
                 }).sort((a, b) => {
-                    // Classement chronologique : du plus ancien (en haut) au plus récent (en bas)
-                    const cmpDate = String(a.dateAlerte || '').localeCompare(String(b.dateAlerte || ''));
-                    if (cmpDate !== 0) return cmpDate;
-                    return String(a.dateCreation || '').localeCompare(String(b.dateCreation || ''));
+                    // Classement anti-chronologique : date la plus récente TOUJOURS en haut
+                    const diffDate = parseAlertDateMs(b.dateAlerte) - parseAlertDateMs(a.dateAlerte);
+                    if (diffDate !== 0) return diffDate;
+                    const diffCreate = parseIsoTimestampMs(b.dateCreation || b.dateMaj) - parseIsoTimestampMs(a.dateCreation || a.dateMaj);
+                    if (diffCreate !== 0) return diffCreate;
+                    return String(b.id || '').localeCompare(String(a.id || ''));
                 });
+            }
+
+            function parseAlertDateMs(raw) {
+                const s = String(raw || '').trim();
+                if (!s) return 0;
+                const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+                const fr = s.match(/^(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);
+                if (fr) return Date.UTC(Number(fr[3]), Number(fr[2]) - 1, Number(fr[1]));
+                const t = Date.parse(s);
+                return Number.isNaN(t) ? 0 : t;
+            }
+
+            function parseIsoTimestampMs(raw) {
+                const t = Date.parse(String(raw || ''));
+                return Number.isNaN(t) ? 0 : t;
+            }
+
+            function formatNumberedLinesBDD(text) {
+                if (window.AgentControleurIA && typeof window.AgentControleurIA.formaterTexteNumerote === 'function') {
+                    return window.AgentControleurIA.formaterTexteNumerote(text);
+                }
+                return String(text || '');
             }
 
             function formatDateTimeFR(iso) {
@@ -1386,11 +1411,11 @@
                             <td class="col-centre">${escapeHtml(a.centreConcerne)}</td>
                             <td class="col-ctrl">${escapeHtml(a.controleur || a.creePar)}</td>
                             <td class="col-etat"><span class="color-pill ${etatMeta.cls}">● ${escapeHtml(etatMeta.label)}</span></td>
-                            <td class="col-objet">${escapeHtml(a.objet)}</td>
-                            <td class="col-text">${escapeHtml(a.description)}</td>
+                            <td class="col-objet">${escapeHtml(formatNumberedLinesBDD(a.objet))}</td>
+                            <td class="col-text">${escapeHtml(formatNumberedLinesBDD(a.description))}</td>
                             <td class="col-niv-risque"><span class="color-pill ${risqueMeta.cls}">▲ ${escapeHtml(risqueMeta.label)}</span></td>
-                            <td class="col-text">${escapeHtml(a.risqueIdentifie)}</td>
-                            <td class="col-text">${escapeHtml(a.recommandation)}</td>
+                            <td class="col-text">${escapeHtml(formatNumberedLinesBDD(a.risqueIdentifie))}</td>
+                            <td class="col-text">${escapeHtml(formatNumberedLinesBDD(a.recommandation))}</td>
                             <td class="col-avis">${avisCell}</td>
                             <td class="col-hist">${renderAlertHistoryCell(a)}</td>
                         </tr>`;

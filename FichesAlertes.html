@@ -349,6 +349,17 @@
             box-shadow: inset 0 0 0 2px #FFD60A, 0 3px 9px rgba(8, 37, 103, 0.22);
         }
 
+        .btn.btn-archiver-ready {
+            background: linear-gradient(135deg, #15803D 0%, #166534 100%);
+            color: #FFFFFF;
+            border-color: #14532D;
+            box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25), 0 4px 12px rgba(20, 83, 45, 0.28);
+        }
+        .btn.btn-archiver-ready:hover:not(:disabled) {
+            background: linear-gradient(135deg, #16A34A 0%, #15803D 100%);
+            color: #FFFFFF;
+        }
+
         .modif-filters-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
         .modif-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
         .modif-field label { font-size: 0.73rem; font-weight: 800; color: var(--blue-ink); text-transform: uppercase; letter-spacing: 0.02em; }
@@ -669,6 +680,8 @@
         }
 
         .sheet-table textarea { resize: vertical; min-height: 90px; line-height: 1.55; font-weight: 500; }
+        .sheet-table textarea#ga-objet { min-height: 46px; font-weight: 700; line-height: 1.48; }
+        .summary-multiline-val { display: inline-block; vertical-align: top; margin-top: 2px; line-height: 1.52; }
         .sheet-table input:focus, .sheet-table select:focus, .sheet-table textarea:focus { outline: none; border-color: var(--blue-ink); box-shadow: 0 0 0 3px rgba(21, 84, 196, 0.18); background: #FFFFF7; }
         .colored-select { font-weight: 800 !important; border-width: 2px !important; }
         ::placeholder { color: rgba(36, 75, 143, 0.58); }
@@ -1006,12 +1019,12 @@
                         Remplissez la <strong>Fiche des alertes</strong> ci-dessous, cliquez d'abord sur <strong>Partager</strong>, puis sur <strong>Archiver</strong> pour transférer l'alerte vers la BDD et vider la fiche.
                     </div>
                     <div class="space-actions">
-                        <button type="button" id="btn-archiver" class="btn btn-sm">Archiver</button>
-                        <button type="button" id="btn-transmettre" class="btn btn-sm" title="Partager cette alerte (Contrôleur : Siège + votre région | Siège : comptes du Siège uniquement)">
+                        <button type="button" id="btn-transmettre" class="btn btn-sm" title="Étape 1 : Partager cette alerte (Contrôleur : Siège + votre région | Siège : comptes du Siège uniquement)">
                             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                             <span id="btn-transmettre-label">Partager</span>
                         </button>
-                        <button type="button" id="btn-alertes-recues" class="btn btn-sm" title="Afficher les alertes partagées et publiées reçues">
+                        <button type="button" id="btn-archiver" class="btn btn-sm" title="Étape 2 : Archiver directement l'alerte partagée dans la BDD Cloud V2">Archiver</button>
+                        <button type="button" id="btn-alertes-recues" class="btn btn-sm" title="Afficher la situation des alertes partagées et publiées reçues">
                             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                             <span>Afficher les alertes</span>
                             <span class="notif-badge is-zero" id="received-unread-badge">0</span>
@@ -1352,9 +1365,9 @@
                         </tr>
 
                         <tr id="row-objet">
-                            <th><label for="ga-objet">Objet de l'alerte <span class="req">*</span></label></th>
+                            <th class="align-top"><label for="ga-objet">Objet de l'alerte <span class="req">*</span></label></th>
                             <td>
-                                <input type="text" id="ga-objet" maxlength="180" placeholder="Saisissez l'objet synthétique de l'alerte..." required>
+                                <textarea id="ga-objet" rows="2" maxlength="320" placeholder="Saisissez l'objet synthétique de l'alerte (les éléments numérotés s'affichent automatiquement sur des lignes distinctes)..." required></textarea>
                                 <span class="field-error">Veuillez saisir l'objet de l'alerte.</span>
                             </td>
                         </tr>
@@ -1627,6 +1640,54 @@
             let pendingSharedDraft = null;
             let receivedTab = 'UNREAD';
             let publishTab = 'PENDING';
+            const PENDING_DRAFT_KEY = 'ga_v2_pending_shared_draft_v1';
+
+            function savePendingSharedDraft(draft) {
+                pendingSharedDraft = draft || null;
+                try {
+                    if (pendingSharedDraft) {
+                        sessionStorage.setItem(PENDING_DRAFT_KEY, JSON.stringify(pendingSharedDraft));
+                    } else {
+                        sessionStorage.removeItem(PENDING_DRAFT_KEY);
+                    }
+                } catch (e) {}
+            }
+
+            function readPersistedPendingDraft() {
+                if (pendingSharedDraft) return pendingSharedDraft;
+                try {
+                    const raw = sessionStorage.getItem(PENDING_DRAFT_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.id) return parsed;
+                    }
+                } catch (e) {}
+                return null;
+            }
+
+            function formatNumberedLines(text) {
+                if (window.AgentControleurIA && typeof window.AgentControleurIA.formaterTexteNumerote === 'function') {
+                    return window.AgentControleurIA.formaterTexteNumerote(text);
+                }
+                return String(text || '');
+            }
+
+            function escapeHtmlMultiline(text) {
+                return escapeHtml(formatNumberedLines(text)).replace(/\n/g, '<br>');
+            }
+
+            function autoResizeTextarea(node) {
+                if (!node || node.tagName !== 'TEXTAREA') return;
+                node.style.height = 'auto';
+                const minH = node.id === 'ga-objet' ? 46 : 90;
+                const maxH = node.id === 'ga-objet' ? 160 : 360;
+                node.style.height = Math.min(maxH, Math.max(minH, node.scrollHeight + 4)) + 'px';
+            }
+
+            function resizeAllTextFields() {
+                if (!el) return;
+                [el.objet, el.description, el.risque, el.recommandation].forEach(autoResizeTextarea);
+            }
 
             // =========================================================================
             // 2. UTILITAIRES & NORMALISATION
@@ -2050,6 +2111,11 @@
                 if (el.btnTransmettre) {
                     el.btnTransmettre.classList.toggle('is-sent-badge', isTransmiseFlag);
                 }
+                const canArchiveDirectly = Boolean(!selectedAlertId && !loadedReceivedShare && (isTransmiseFlag || isDiffuseeFlag));
+                if (el.btnArchiver) {
+                    el.btnArchiver.classList.toggle('btn-archiver-ready', canArchiveDirectly);
+                    el.btnArchiver.textContent = canArchiveDirectly ? 'Archiver → BDD ✓' : 'Archiver';
+                }
                 if (el.btnDiffusionLabel) {
                     el.btnDiffusionLabel.textContent = 'Publier';
                 }
@@ -2107,12 +2173,21 @@
                     el.centerSummaryLead.innerHTML =
                         `Le centre ${centreLabel}${regionLabel}, contrôlé${dateLabel}${ctrlLabel}${passageText} : ${situationPhrase}`;
 
+                    const fmtSummaryVal = (txt, maxLen) => {
+                        const formatted = formatNumberedLines(txt);
+                        const clipped = formatted.length > maxLen ? (formatted.slice(0, maxLen - 1) + '…') : formatted;
+                        const html = escapeHtml(clipped).replace(/\n/g, '<br>');
+                        return formatted.includes('\n')
+                            ? `<div class="summary-multiline-val" style="display:block;margin-left:10px;">${html}</div>`
+                            : html;
+                    };
+
                     const items = [];
-                    if (objetVal) items.push(`<li><strong>Objet :</strong> ${escapeHtml(objetVal)}</li>`);
-                    if (alerteVal) items.push(`<li><strong>Alerte constatée :</strong> ${escapeHtml(truncate(alerteVal, 260))}</li>`);
-                    if (risqueTxt) items.push(`<li><strong>Risque identifié :</strong> ${escapeHtml(truncate(risqueTxt, 220))}</li>`);
-                    if (recomVal) items.push(`<li><strong>Recommandation :</strong> ${escapeHtml(truncate(recomVal, 220))}</li>`);
-                    if (avisVal) items.push(`<li><strong>Avis du responsable de l'entité contrôlée :</strong> ${escapeHtml(truncate(avisVal, 220))}</li>`);
+                    if (objetVal) items.push(`<li><strong>Objet :</strong> ${fmtSummaryVal(objetVal, 340)}</li>`);
+                    if (alerteVal) items.push(`<li><strong>Alerte constatée :</strong> ${fmtSummaryVal(alerteVal, 650)}</li>`);
+                    if (risqueTxt) items.push(`<li><strong>Risque identifié :</strong> ${fmtSummaryVal(risqueTxt, 550)}</li>`);
+                    if (recomVal) items.push(`<li><strong>Recommandation :</strong> ${fmtSummaryVal(recomVal, 600)}</li>`);
+                    if (avisVal) items.push(`<li><strong>Avis du responsable de l'entité contrôlée :</strong> ${fmtSummaryVal(avisVal, 450)}</li>`);
                     el.centerSummaryList.innerHTML = items.join('');
                 }
 
@@ -2226,11 +2301,11 @@
                     centreConcerne: el.centre.value.trim(),
                     controleur: el.controleur.value.trim(),
                     etatAlerte: normalizeEtat(el.etat.value),
-                    objet: el.objet.value.trim(),
-                    description: el.description.value.trim(),
+                    objet: formatNumberedLines(el.objet.value.trim()),
+                    description: formatNumberedLines(el.description.value.trim()),
                     niveauRisque: normalizeRisque(el.niveauRisque.value),
-                    risqueIdentifie: el.risque.value.trim(),
-                    recommandation: el.recommandation.value.trim(),
+                    risqueIdentifie: formatNumberedLines(el.risque.value.trim()),
+                    recommandation: formatNumberedLines(el.recommandation.value.trim()),
                     avisResponsable: el.avisResponsable.value.trim()
                 };
             }
@@ -2289,12 +2364,12 @@
             function loadNewAlertForm() {
                 selectedAlertId = null;
                 loadedReceivedShare = null;
-                pendingSharedDraft = null;
+                savePendingSharedDraft(null);
                 loadedSnapshot = null;
                 clearValidationErrors();
 
                 el.saisieModeBadge.textContent = 'Nouvelle saisie';
-                el.saisieSummaryText.innerHTML = 'Remplissez la <strong>Fiche des alertes</strong> ci-dessous, cliquez d\'abord sur <strong>Partager</strong>, puis sur <strong>Archiver</strong> pour transférer l\'alerte vers la BDD et vider la fiche.';
+                el.saisieSummaryText.innerHTML = 'Remplissez la <strong>Fiche des alertes</strong> ci-dessous, cliquez d\'abord sur <strong>Partager</strong>, puis directement sur <strong>Archiver</strong> pour transférer l\'alerte vers la BDD et vider la fiche.';
 
                 el.date.value = dateOffsetISO(0);
                 el.regionConcernee.value = '';
@@ -2308,8 +2383,9 @@
                 el.risque.value = '';
                 el.recommandation.value = '';
                 el.avisResponsable.value = '';
+                resizeAllTextFields();
 
-                el.editLockHint.textContent = 'Mode saisie : cliquez d\'abord sur « Partager », puis sur « Archiver » pour enregistrer en BDD et vider la fiche.';
+                el.editLockHint.textContent = 'Mode saisie : cliquez sur « Partager », puis directement sur « Archiver » pour enregistrer en BDD et vider la fiche.';
                 syncManageButtonsLockState(null);
 
                 updateColorVisualsAndCenterSummary();
@@ -2342,7 +2418,7 @@
                 if (!alerte) { loadNewAlertForm(); return; }
                 selectedAlertId = alerte.id;
                 loadedReceivedShare = null;
-                pendingSharedDraft = null;
+                savePendingSharedDraft(null);
                 clearValidationErrors();
 
                 const canManage = canManageAlert(alerte, currentUser);
@@ -2360,11 +2436,12 @@
                 el.etat.value = normalizeEtat(alerte.etatAlerte);
                 el.niveauRisque.value = normalizeRisque(alerte.niveauRisque);
 
-                el.objet.value = alerte.objet;
-                el.description.value = alerte.description;
-                el.risque.value = alerte.risqueIdentifie;
-                el.recommandation.value = alerte.recommandation;
+                el.objet.value = formatNumberedLines(alerte.objet);
+                el.description.value = formatNumberedLines(alerte.description);
+                el.risque.value = formatNumberedLines(alerte.risqueIdentifie);
+                el.recommandation.value = formatNumberedLines(alerte.recommandation);
                 el.avisResponsable.value = alerte.avisResponsable || '';
+                resizeAllTextFields();
 
                 loadedSnapshot = getSnapshotFromValues(collectFormValues());
 
@@ -2377,45 +2454,107 @@
                 updateNavigationButtons();
             }
 
+            function findMatchingOwnLocalShare(formVals) {
+                if (!window.GADatabase || typeof window.GADatabase.readLocalSharedAlerts !== 'function') return null;
+                const allShares = window.GADatabase.readLocalSharedAlerts() || [];
+                const myUser = String(currentUser.username || '').toLowerCase();
+                const normObj = String(formVals.objet || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                const normCentre = String(formVals.centreConcerne || '').trim().toLowerCase();
+                const normDate = String(formVals.dateAlerte || '').trim();
+                const draftRef = readPersistedPendingDraft();
+
+                if (draftRef && draftRef.id) {
+                    const byId = allShares.find(s => (s.alertId === draftRef.id || s.id === draftRef.id));
+                    if (byId) return byId;
+                }
+                return allShares.find(s => {
+                    const em = String(s.emetteur || s.creePar || '').toLowerCase();
+                    if (em !== myUser) return false;
+                    const sObj = String(s.objet || '').replace(/\s+/g, ' ').trim().toLowerCase();
+                    const sCentre = String(s.centreConcerne || '').trim().toLowerCase();
+                    const sDate = String(s.dateAlerte || '').trim();
+                    const sameContent = sCentre === normCentre && sDate === normDate && sObj === normObj;
+                    const alreadyInBdd = s.alertId && alerts.some(a => a.id === s.alertId);
+                    return sameContent && !alreadyInBdd;
+                }) || null;
+            }
+
             async function archiverNouvelleAlerte() {
                 if (selectedAlertId) {
                     showToast('Cette fiche est déjà en BDD. Utilisez « Modifier » ou « Suivi » dans l\'Espace de modification, ou « Vider » en haut pour saisir une nouvelle alerte.');
                     return;
                 }
+                // Si une alerte reçue est chargée et appartient à l'utilisateur courant (non encore archivée), autoriser l'archivage direct
                 if (loadedReceivedShare) {
-                    showToast('Cette fiche est une alerte reçue en consultation. Cliquez sur « Vider » pour saisir une nouvelle alerte.');
-                    return;
+                    const isOwn = String(loadedReceivedShare.emetteur || '').toLowerCase() === String(currentUser.username || '').toLowerCase();
+                    if (!isOwn) {
+                        showToast('Cette fiche est une alerte reçue en consultation. Cliquez sur « Vider » pour saisir une nouvelle alerte.');
+                        return;
+                    }
+                    savePendingSharedDraft({
+                        id: loadedReceivedShare.alertId || loadedReceivedShare.id || ('al-' + Date.now()),
+                        reference: loadedReceivedShare.reference || '',
+                        estTransmise: true,
+                        estDiffuseeNationale: Boolean(loadedReceivedShare.estDiffuseeNationale),
+                        dateCreation: loadedReceivedShare.dateEnvoi || new Date().toISOString()
+                    });
+                    loadedReceivedShare = null;
                 }
-                // Règle métier obligatoire : Partager d'abord, puis Archiver
-                const isAlreadyShared = Boolean(pendingSharedDraft && (pendingSharedDraft.estTransmise || pendingSharedDraft.estDiffuseeNationale));
-                if (!isAlreadyShared) {
-                    el.saisieSummaryText.innerHTML = '<strong style="color:#B91C1C;">Archivage bloqué :</strong> vous devez d\'abord partager l\'alerte en cliquant sur <strong>Partager</strong>, puis cliquez ensuite sur <strong>Archiver</strong>.';
-                    showToast('Archivage bloqué : veuillez d\'abord partager l\'alerte en cliquant sur « Partager », puis cliquez sur « Archiver ».');
-                    try { el.btnTransmettre.focus({ preventScroll: true }); } catch (e) {}
-                    return;
-                }
+
                 const check = validateForm();
                 if (!check.ok) {
                     showToast(`Champs obligatoires manquants : ${check.missing.join(', ')}.`);
                     return;
                 }
+
+                const v = collectFormValues();
+                loadStore();
+
+                // Reconstituer automatiquement le brouillon partagé depuis la mémoire, la session ou le journal local des partages
+                // afin que le clic direct « Partager » → « Archiver » fonctionne TOUJOURS sans passer par « Afficher les alertes »
+                let draft = readPersistedPendingDraft();
+                const matchedShare = findMatchingOwnLocalShare(v);
+                if (matchedShare) {
+                    if (!draft || draft.id !== (matchedShare.alertId || matchedShare.id)) {
+                        draft = {
+                            id: matchedShare.alertId || matchedShare.id || ('al-' + Date.now()),
+                            reference: matchedShare.reference || (draft && draft.reference) || '',
+                            estTransmise: true,
+                            estDiffuseeNationale: Boolean(matchedShare.estDiffuseeNationale || matchedShare.typePartage === 'DIFFUSION_NATIONALE'),
+                            historiqueActions: (draft && Array.isArray(draft.historiqueActions)) ? draft.historiqueActions : [],
+                            dateCreation: matchedShare.dateEnvoi || (draft && draft.dateCreation) || new Date().toISOString()
+                        };
+                    } else {
+                        draft.estTransmise = true;
+                        if (matchedShare.typePartage === 'DIFFUSION_NATIONALE') draft.estDiffuseeNationale = true;
+                    }
+                    savePendingSharedDraft(draft);
+                }
+
+                // Règle métier obligatoire : Partager d'abord, puis Archiver directement
+                const isAlreadyShared = Boolean(draft && (draft.estTransmise || draft.estDiffuseeNationale));
+                if (!isAlreadyShared) {
+                    el.saisieSummaryText.innerHTML = '<strong style="color:#B91C1C;">Archivage en attente de partage :</strong> cliquez d\'abord sur <strong>Partager</strong>, puis cliquez directement sur <strong>Archiver</strong>.';
+                    showToast('Veuillez d\'abord cliquer sur « Partager », puis cliquez directement sur « Archiver ».');
+                    try { el.btnTransmettre.focus({ preventScroll: true }); } catch (e) {}
+                    return;
+                }
+
                 el.btnArchiver.disabled = true;
                 try {
-                    const v = collectFormValues();
-                    loadStore();
                     const nowIso = new Date().toISOString();
-                    let hist = Array.isArray(pendingSharedDraft.historiqueActions) ? pendingSharedDraft.historiqueActions.slice() : [];
-                    if (pendingSharedDraft.estTransmise && !hist.some(h => h.action === 'Partagée')) {
-                        hist = appendAlertHistoryEntry(hist, 'Partagée', currentUser.username, pendingSharedDraft.dateCreation || nowIso);
+                    let hist = Array.isArray(draft.historiqueActions) ? draft.historiqueActions.slice() : [];
+                    if (draft.estTransmise && !hist.some(h => h.action === 'Partagée')) {
+                        hist = appendAlertHistoryEntry(hist, 'Partagée', currentUser.username, draft.dateCreation || nowIso);
                     }
-                    if (pendingSharedDraft.estDiffuseeNationale && !hist.some(h => h.action === 'Publiée au réseau')) {
+                    if (draft.estDiffuseeNationale && !hist.some(h => h.action === 'Publiée au réseau')) {
                         hist = appendAlertHistoryEntry(hist, 'Publiée au réseau', currentUser.username, nowIso);
                     }
                     hist = appendAlertHistoryEntry(hist, 'Archivée', currentUser.username, nowIso);
 
                     const newAlert = {
-                        id: pendingSharedDraft.id,
-                        reference: pendingSharedDraft.reference || generateNextReference(),
+                        id: draft.id,
+                        reference: draft.reference || generateNextReference(),
                         ...v,
                         creePar: currentUser.username,
                         firebaseUid: currentUser.uid || '',
@@ -2423,13 +2562,13 @@
                         espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
                         estModifiee: false,
                         estSuivi: false,
-                        estTransmise: Boolean(pendingSharedDraft.estTransmise),
-                        estDiffuseeNationale: Boolean(pendingSharedDraft.estDiffuseeNationale),
+                        estTransmise: Boolean(draft.estTransmise),
+                        estDiffuseeNationale: Boolean(draft.estDiffuseeNationale),
                         historiqueActions: hist,
                         derniereAction: 'Archivée',
                         derniereActionPar: currentUser.username,
                         derniereActionDate: nowIso,
-                        dateCreation: pendingSharedDraft.dateCreation || nowIso,
+                        dateCreation: draft.dateCreation || nowIso,
                         dateMaj: nowIso
                     };
                     if (!alerts.some(a => a.id === newAlert.id)) {
@@ -2440,7 +2579,7 @@
                         try {
                             await window.GADatabase.upsertAlert(newAlert);
                         } catch (err) {
-                            pendingSharedDraft = null;
+                            savePendingSharedDraft(null);
                             showToast(`Archivé localement (synchro Cloud en attente : ${err.message || 'Firestore'}).`);
                             renderAll(null);
                             return;
@@ -2459,8 +2598,10 @@
                         });
                     }
                     // Transfère vers la BDD et vide immédiatement la Fiche des alertes
-                    pendingSharedDraft = null;
+                    savePendingSharedDraft(null);
                     renderAll(null);
+                    renderReceivedAlertsBadge();
+                    renderPublishQueueBadge();
                     showToast(`Alerte archivée dans la BDD Cloud (${formatDateFR(v.dateAlerte)} — ${v.centreConcerne}). La fiche a été vidée.`);
                 } finally {
                     el.btnArchiver.disabled = false;
@@ -2731,8 +2872,8 @@
             <td style="background:#FFFDF2; color:#082567; border:1px solid #082567; padding:8px 10px; font-weight:bold;">${escapeHtml(etatMeta.label)}</td>
         </tr>
         <tr>
-            <th style="width:28%; background:#FFE45E; color:#082567; border:1px solid #082567; padding:8px 10px; text-align:left;">Objet de l'alerte</th>
-            <td style="background:#FFFDF2; color:#082567; border:1px solid #082567; padding:8px 10px; font-weight:bold;">${escapeHtml(v.objet || '—')}</td>
+            <th style="width:28%; background:#FFE45E; color:#082567; border:1px solid #082567; padding:8px 10px; text-align:left; vertical-align:top;">Objet de l'alerte</th>
+            <td style="background:#FFFDF2; color:#082567; border:1px solid #082567; padding:8px 10px; font-weight:bold; white-space:pre-wrap;">${escapeHtml(v.objet || '—')}</td>
         </tr>
         <tr>
             <th style="width:28%; background:#FFE45E; color:#082567; border:1px solid #082567; padding:8px 10px; text-align:left; vertical-align:top;">Alerte</th>
@@ -3152,6 +3293,35 @@
                 ctrl.addEventListener('input', updateColorVisualsAndCenterSummary);
             });
 
+            // Formatage automatique des textes numérotés (1. / 2. / 1) / (1) / 1° / •) sur des lignes distinctes
+            [el.objet, el.description, el.risque, el.recommandation].forEach(field => {
+                if (!field) return;
+                field.addEventListener('input', () => autoResizeTextarea(field));
+                field.addEventListener('blur', () => {
+                    const formatted = formatNumberedLines(field.value);
+                    if (formatted !== field.value) {
+                        field.value = formatted;
+                        updateColorVisualsAndCenterSummary();
+                    }
+                    autoResizeTextarea(field);
+                });
+            });
+
+            // Lorsque l'Agent Contrôleur IA génère une nouvelle fiche de A à Z, libérer un éventuel ancien ID chargé en BDD
+            window.addEventListener('ga-ac-new-fiche', () => {
+                if (selectedAlertId || loadedReceivedShare) {
+                    selectedAlertId = null;
+                    loadedReceivedShare = null;
+                    savePendingSharedDraft(null);
+                    loadedSnapshot = null;
+                    el.saisieModeBadge.textContent = 'Nouvelle saisie (Agent IA)';
+                    el.saisieSummaryText.innerHTML = 'Fiche générée par <strong>Agent Contrôleur IA</strong> : cliquez sur <strong>Partager</strong>, puis directement sur <strong>Archiver</strong> pour l\'enregistrer dans la BDD.';
+                    el.editLockHint.textContent = 'Nouvelle fiche prête : cliquez sur « Partager », puis directement sur « Archiver » pour enregistrer en BDD.';
+                    syncManageButtonsLockState(null);
+                    updateNavigationButtons();
+                }
+            });
+
             // =========================================================================
             // 8. PARTAGE CIBLÉ (TRANSMETTRE), ALERTES REÇUES [N] & DIFFUSION NATIONALE
             // =========================================================================
@@ -3200,7 +3370,7 @@
                 }
 
                 // 2. Sinon (nouvelle saisie) : valider le formulaire et préparer un brouillon partagé
-                //    sans archiver en BDD — l'utilisateur cliquera ensuite sur « Archiver » (étape 2/2).
+                //    sans archiver en BDD — l'utilisateur cliquera directement sur « Archiver » juste après.
                 const check = validateForm();
                 if (!check.ok) {
                     showToast(`Champs obligatoires manquants : ${check.missing.join(', ')}.`);
@@ -3209,9 +3379,10 @@
                 const v = collectFormValues();
                 loadStore();
                 const nowIso = new Date().toISOString();
-                pendingSharedDraft = {
-                    id: (pendingSharedDraft && pendingSharedDraft.id) ? pendingSharedDraft.id : ('al-' + Date.now()),
-                    reference: (pendingSharedDraft && pendingSharedDraft.reference) ? pendingSharedDraft.reference : generateNextReference(),
+                const prev = readPersistedPendingDraft();
+                const draftObj = {
+                    id: (prev && prev.id) ? prev.id : ('al-' + Date.now()),
+                    reference: (prev && prev.reference) ? prev.reference : generateNextReference(),
                     ...v,
                     creePar: currentUser.username,
                     firebaseUid: currentUser.uid || '',
@@ -3219,12 +3390,14 @@
                     espaceSaisie: isSiegeUser(currentUser) ? 'SIEGE' : 'REGIONAL',
                     estModifiee: false,
                     estSuivi: false,
-                    estTransmise: Boolean(pendingSharedDraft && pendingSharedDraft.estTransmise),
-                    estDiffuseeNationale: Boolean(pendingSharedDraft && pendingSharedDraft.estDiffuseeNationale),
-                    dateCreation: (pendingSharedDraft && pendingSharedDraft.dateCreation) ? pendingSharedDraft.dateCreation : nowIso,
+                    estTransmise: Boolean(prev && prev.estTransmise),
+                    estDiffuseeNationale: Boolean(prev && prev.estDiffuseeNationale),
+                    historiqueActions: (prev && Array.isArray(prev.historiqueActions)) ? prev.historiqueActions : [],
+                    dateCreation: (prev && prev.dateCreation) ? prev.dateCreation : nowIso,
                     dateMaj: nowIso
                 };
-                return pendingSharedDraft;
+                savePendingSharedDraft(draftObj);
+                return draftObj;
             }
 
             async function transmettreAlerteAction() {
@@ -3238,11 +3411,15 @@
                 el.btnTransmettre.disabled = true;
                 try {
                     const res = await window.GADatabase.publishSharedAlert(record, 'PARTAGEE');
+                    const shareIso = new Date().toISOString();
                     if (res.alreadySent) {
                         if (isPendingDraft) {
                             pendingSharedDraft.estTransmise = true;
+                            savePendingSharedDraft(pendingSharedDraft);
+                            el.saisieModeBadge.textContent = 'Partagée — prête à archiver';
+                            el.saisieSummaryText.innerHTML = '<strong>Alerte déjà partagée !</strong> Cliquez directement sur <strong>Archiver → BDD ✓</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
                             updateColorVisualsAndCenterSummary();
-                            showToast('Cette alerte a déjà été partagée. Cliquez maintenant sur « Archiver » pour l\'enregistrer dans la BDD.');
+                            showToast('Cette alerte est déjà partagée. Cliquez directement sur « Archiver » pour l\'enregistrer dans la BDD.');
                             try { el.btnArchiver.focus({ preventScroll: true }); } catch (e) {}
                         } else {
                             showToast('Cette alerte a déjà été partagée.');
@@ -3250,14 +3427,14 @@
                         }
                         return;
                     }
-                    const shareIso = new Date().toISOString();
                     if (isPendingDraft) {
                         pendingSharedDraft.estTransmise = true;
                         pendingSharedDraft.historiqueActions = appendAlertHistoryEntry(pendingSharedDraft.historiqueActions, 'Partagée', currentUser.username, shareIso);
                         pendingSharedDraft.dateMaj = shareIso;
+                        savePendingSharedDraft(pendingSharedDraft);
                         el.saisieModeBadge.textContent = 'Partagée — prête à archiver';
-                        el.saisieSummaryText.innerHTML = '<strong>Alerte partagée avec succès !</strong> Cliquez maintenant sur <strong>Archiver</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
-                        el.editLockHint.textContent = 'Étape 1/2 effectuée (Partagée) — cliquez maintenant sur « Archiver » pour enregistrer en BDD et vider la fiche.';
+                        el.saisieSummaryText.innerHTML = '<strong>Alerte partagée avec succès !</strong> Cliquez directement sur <strong>Archiver → BDD ✓</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
+                        el.editLockHint.textContent = 'Étape 1/2 effectuée (Partagée) — cliquez directement sur « Archiver » pour enregistrer en BDD et vider la fiche.';
                     } else {
                         // Marquer l'alerte déjà en BDD avec le statut anti-doublon estTransmise
                         loadStore();
@@ -3292,13 +3469,19 @@
                         ? 'Alerte partagée avec les comptes du Siège uniquement.'
                         : `Alerte partagée avec le Siège et votre région (${normaliserRegion(currentUser.region)}).`;
                     const msg = isPendingDraft
-                        ? `${baseMsg} Cliquez maintenant sur « Archiver » pour l'enregistrer dans la BDD.`
+                        ? `${baseMsg} Cliquez directement sur « Archiver » pour l'enregistrer dans la BDD.`
                         : baseMsg;
                     showToast(res.cloudSynced ? msg : `${msg} (synchro Cloud : publiez les règles firestore.rules)`);
                     if (isPendingDraft) {
                         try { el.btnArchiver.focus({ preventScroll: true }); } catch (e) {}
                     }
                 } catch (err) {
+                    // Si le partage local a tout de même été enregistré, permettre l'archivage direct
+                    if (isPendingDraft && findMatchingOwnLocalShare(collectFormValues())) {
+                        pendingSharedDraft.estTransmise = true;
+                        savePendingSharedDraft(pendingSharedDraft);
+                        updateColorVisualsAndCenterSummary();
+                    }
                     showToast(err && err.message ? err.message : 'Erreur lors du partage.');
                 } finally {
                     el.btnTransmettre.disabled = false;
@@ -3667,7 +3850,7 @@
 
                     if (isOwnUnarchivedShare) {
                         loadedReceivedShare = null;
-                        pendingSharedDraft = {
+                        savePendingSharedDraft({
                             id: share.alertId || share.id,
                             reference: share.reference || '',
                             dateAlerte: share.dateAlerte || '',
@@ -3676,22 +3859,22 @@
                             controleur: share.controleur || share.creePar || currentUser.username,
                             creePar: share.creePar || currentUser.username,
                             etatAlerte: normalizeEtat(share.etatAlerte),
-                            objet: share.objet || '',
-                            description: share.description || '',
+                            objet: formatNumberedLines(share.objet || ''),
+                            description: formatNumberedLines(share.description || ''),
                             niveauRisque: normalizeRisque(share.niveauRisque),
-                            risqueIdentifie: share.risqueIdentifie || '',
-                            recommandation: share.recommandation || '',
+                            risqueIdentifie: formatNumberedLines(share.risqueIdentifie || ''),
+                            recommandation: formatNumberedLines(share.recommandation || ''),
                             avisResponsable: share.avisResponsable || '',
                             estTransmise: Boolean(share.estTransmise || share.typePartage === 'PARTAGEE'),
                             estDiffuseeNationale: Boolean(share.estDiffuseeNationale || isNat),
                             dateCreation: share.dateEnvoi || new Date().toISOString(),
                             dateMaj: share.dateEnvoi || new Date().toISOString()
-                        };
+                        });
                         el.saisieModeBadge.textContent = isNat ? 'Publiée — prête à archiver' : 'Partagée — prête à archiver';
-                        el.saisieSummaryText.innerHTML = '<strong>Alerte partagée (non encore archivée) :</strong> cliquez sur <strong>Archiver</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
+                        el.saisieSummaryText.innerHTML = '<strong>Alerte partagée (non encore archivée) :</strong> cliquez directement sur <strong>Archiver → BDD ✓</strong> pour l\'enregistrer dans la BDD et vider la fiche.';
                     } else {
                         loadedReceivedShare = share;
-                        pendingSharedDraft = null;
+                        savePendingSharedDraft(null);
                         el.saisieModeBadge.textContent = isNat ? 'Alerte publiée reçue' : 'Alerte partagée reçue';
                         el.saisieSummaryText.innerHTML = isNat
                             ? `<strong>Alerte publiée au réseau</strong> envoyée par <strong>${escapeHtml(share.emetteur || 'Siège')}</strong> le <strong>${escapeHtml(formatDateTimeFR(share.dateEnvoi))}</strong> (Centre : <strong>${escapeHtml(share.centreConcerne || '—')}</strong>).`
@@ -3704,11 +3887,12 @@
                     populateFormControleurs(share.controleur || share.creePar);
                     el.etat.value = normalizeEtat(share.etatAlerte);
                     el.niveauRisque.value = normalizeRisque(share.niveauRisque);
-                    el.objet.value = share.objet || '';
-                    el.description.value = share.description || '';
-                    el.risque.value = share.risqueIdentifie || '';
-                    el.recommandation.value = share.recommandation || '';
+                    el.objet.value = formatNumberedLines(share.objet || '');
+                    el.description.value = formatNumberedLines(share.description || '');
+                    el.risque.value = formatNumberedLines(share.risqueIdentifie || '');
+                    el.recommandation.value = formatNumberedLines(share.recommandation || '');
                     el.avisResponsable.value = share.avisResponsable || '';
+                    resizeAllTextFields();
                     loadedSnapshot = getSnapshotFromValues(collectFormValues());
                     el.editLockHint.textContent = isOwnUnarchivedShare
                         ? 'Alerte partagée en attente d\'archivage — cliquez sur « Archiver » pour l\'enregistrer en BDD.'
@@ -4221,10 +4405,14 @@
                 if (patch.regionConcernee) setFieldValue(fieldIds.regionConcernee, patch.regionConcernee);
                 if (patch.centreConcerne) setFieldValue(fieldIds.centreConcerne, patch.centreConcerne);
                 if (patch.controleur) setFieldValue(fieldIds.controleur, patch.controleur);
+                const numberedFields = new Set(['objet', 'description', 'risqueIdentifie', 'recommandation']);
                 Object.keys(patch).forEach((k) => {
                     if (k === 'regionConcernee' || k === 'centreConcerne' || k === 'controleur' || k === 'avisResponsable' || k === '_meta') return;
                     if (fieldIds[k] && patch[k] !== undefined && patch[k] !== '') {
-                        setFieldValue(fieldIds[k], patch[k]);
+                        const valToSet = (numberedFields.has(k) && typeof IA.formaterTexteNumerote === 'function')
+                            ? IA.formaterTexteNumerote(patch[k])
+                            : patch[k];
+                        setFieldValue(fieldIds[k], valToSet);
                     }
                 });
             }
@@ -4741,6 +4929,7 @@
                         });
                         const regNode = $(fieldIds.regionConcernee);
                         if (regNode && regNode.disabled && regNode.value) generated.regionConcernee = regNode.value;
+                        try { window.dispatchEvent(new CustomEvent('ga-ac-new-fiche')); } catch (e) {}
                         applyPatchToForm(generated);
                         renderGenerationFeedback(generated, 'Fiche générée de A à Z par Agent Contrôleur IA');
                     } finally {
@@ -4851,23 +5040,47 @@
                 });
             }
 
-            // TÂCHE 8A : Dictée vocale Web Speech API (fr-FR)
+            // TÂCHE 8A : Dictée vocale continue sans limite de durée (Web Speech API fr-FR avec relance automatique)
             const btnMic = $('ac-btn-mic');
             const micStatus = $('ac-mic-status');
             if (btnMic && brouillonEl) {
+                const formatMicDuration = (sec) => {
+                    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+                    const s = String(sec % 60).padStart(2, '0');
+                    return `${m}:${s}`;
+                };
                 const dictee = IA.creerDicteeVocale({
                     lang: 'fr-FR',
                     onStart: () => {
                         btnMic.classList.add('ac-mic-active');
-                        btnMic.textContent = '⏹ Arrêter la dictée';
-                        if (micStatus) micStatus.textContent = '🎙 Écoute active en français... Parlez clairement puis cliquez sur Arrêter.';
+                        btnMic.textContent = '⏹ Arrêter la dictée (00:00)';
+                        if (micStatus) micStatus.textContent = '🎙 Écoute continue active (sans limite de durée) — Parlez librement, faites des pauses si besoin, dites « à la ligne » pour un nouveau tiret, puis cliquez sur Arrêter.';
+                    },
+                    onTick: (elapsedSec) => {
+                        if (dictee.isRunning()) {
+                            btnMic.textContent = `⏹ Arrêter la dictée (${formatMicDuration(elapsedSec)})`;
+                        }
+                    },
+                    onStatus: (st) => {
+                        if (!micStatus || !dictee.isRunning()) return;
+                        if (st === 'waiting_speech') {
+                            micStatus.textContent = '🎙 Pause détectée — Micro toujours actif (reprenez quand vous voulez, ou cliquez sur Arrêter).';
+                        } else if (st === 'reconnecting') {
+                            micStatus.textContent = '🎙 Reconnexion automatique de la dictée continue en cours...';
+                        }
                     },
                     onResult: ({ finalText, interimText }) => {
                         if (finalText) {
-                            const prefix = brouillonEl.value.trim() ? '\n- ' : '- ';
+                            const startsWithDash = finalText.startsWith('- ');
+                            const prefix = brouillonEl.value.trim() ? (startsWithDash ? '\n' : '\n- ') : (startsWithDash ? '' : '- ');
                             brouillonEl.value += prefix + finalText;
+                            brouillonEl.scrollTop = brouillonEl.scrollHeight;
                         }
-                        if (micStatus) micStatus.textContent = interimText ? `🎙 Transcription en cours : « ${interimText} »` : '🎙 Écoute active en français...';
+                        if (micStatus && dictee.isRunning()) {
+                            micStatus.textContent = interimText
+                                ? `🎙 Transcription en direct : « ${interimText} »`
+                                : '🎙 Écoute continue active — Continuez à dicter ou cliquez sur « Arrêter la dictée ».';
+                        }
                     },
                     onError: (msg) => {
                         btnMic.classList.remove('ac-mic-active');
@@ -4877,8 +5090,8 @@
                     onEnd: () => {
                         btnMic.classList.remove('ac-mic-active');
                         btnMic.textContent = '🎤 Dictée vocale';
-                        if (micStatus && micStatus.textContent.startsWith('🎙')) {
-                            micStatus.textContent = '✓ Dictée terminée. Cliquez sur « ⚡ Générer la Fiche de A à Z ».';
+                        if (micStatus && !micStatus.textContent.startsWith('⚠')) {
+                            micStatus.textContent = '✓ Dictée terminée et conservée dans le brouillon. Cliquez sur « ⚡ Générer la Fiche de A à Z » ou relancez le micro pour compléter.';
                         }
                     }
                 });
@@ -4941,8 +5154,8 @@
                 });
             }
 
-            // GARDE QUALITÉ NON DESTRUCTIVE AVANT PARTAGER / ARCHIVER
-            ['btn-transmettre', 'btn-archiver'].forEach((btnId) => {
+            // GARDE QUALITÉ NON DESTRUCTIVE AVANT PARTAGER (sans bloquer ensuite le clic direct sur Archiver)
+            ['btn-transmettre'].forEach((btnId) => {
                 const actionBtn = $(btnId);
                 if (!actionBtn) return;
                 actionBtn.addEventListener('click', (evt) => {

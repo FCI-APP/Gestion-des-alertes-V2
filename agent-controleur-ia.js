@@ -3542,11 +3542,29 @@
         let restartTimer = null;
         let tickTimer = null;
         let startTs = 0;
-        let consecutiveNetworkErrors = 0;
+        let lastSpawnTs = 0;
+        let gotResultInCurrentRun = false;
+        let rapidEmptyEnds = 0;
+        let consecutiveErrors = 0;
 
         function clearTimers() {
             if (restartTimer) { clearTimeout(restartTimer); restartTimer = null; }
             if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+        }
+
+        function abortWithFallback(reasonMsg, isNetworkOrBlocked) {
+            shouldContinue = false;
+            isEngineActive = false;
+            clearTimers();
+            if (recognition) {
+                try { recognition.onend = null; recognition.onerror = null; recognition.stop(); } catch (e) {}
+                recognition = null;
+            }
+            if (isNetworkOrBlocked && typeof cb.onFallbackNeeded === 'function') {
+                cb.onFallbackNeeded(reasonMsg);
+            } else if (cb.onError) {
+                cb.onError(reasonMsg);
+            }
         }
 
         function formatVoiceText(rawTxt) {
@@ -3566,6 +3584,8 @@
         function spawnAndStartRecognition() {
             if (!shouldContinue) return;
             try {
+                gotResultInCurrentRun = false;
+                lastSpawnTs = Date.now();
                 recognition = new SpeechRecognition();
                 recognition.lang = activeLang || 'fr-FR';
                 recognition.continuous = true;
@@ -3574,12 +3594,13 @@
 
                 recognition.onstart = () => {
                     isEngineActive = true;
-                    consecutiveNetworkErrors = 0;
                     if (cb.onStatus) cb.onStatus('listening');
                 };
 
                 recognition.onresult = (event) => {
-                    consecutiveNetworkErrors = 0;
+                    gotResultInCurrentRun = true;
+                    rapidEmptyEnds = 0;
+                    consecutiveErrors = 0;
                     let finalChunk = '';
                     let interimChunk = '';
                     for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -3597,66 +3618,75 @@
 
                 recognition.onerror = (event) => {
                     const errCode = event && event.error ? String(event.error) : '';
-                    // Erreurs bloquantes réelles (permission / matériel) → arrêt propre
+                    // 1. Erreurs bloquantes réelles (permission / matériel) → arrêt immédiat sans boucle
                     if (errCode === 'not-allowed' || errCode === 'service-not-allowed' || errCode === 'audio-capture') {
-                        shouldContinue = false;
-                        isEngineActive = false;
-                        clearTimers();
                         const fatalMap = {
-                            'not-allowed': 'Accès au microphone refusé. Cliquez sur l\'icône cadenas / micro dans la barre d\'adresse pour autoriser le microphone.',
-                            'service-not-allowed': 'Le service de reconnaissance vocale est bloqué par les paramètres du navigateur.',
-                            'audio-capture': 'Aucun microphone détecté sur ce poste. Utilisez « 📎 Importer un audio vocal » pour transcrire une note vocale de votre téléphone.'
+                            'not-allowed': 'Accès au microphone refusé. Autorisez le micro dans la barre d\'adresse du navigateur (icône cadenas / micro).',
+                            'service-not-allowed': 'Service vocal natif bloqué par le navigateur.',
+                            'audio-capture': 'Aucun microphone actif détecté (vérifiez le micro intégré / kit Windows, ou utilisez « 📎 Importer un audio vocal »).'
                         };
-                        if (cb.onError) cb.onError(fatalMap[errCode] || `Erreur dictée vocale (${errCode}).`);
+                        abortWithFallback(fatalMap[errCode] || `Erreur dictée (${errCode}).`, errCode === 'service-not-allowed');
                         return;
                     }
 
-                    // Pauses de silence ('no-speech') ou coupures navigateur ('aborted') → NE PAS arrêter la dictée !
-                    if (errCode === 'no-speech' || errCode === 'aborted') {
+                    // 2. Erreur réseau / service bloqué par pare-feu d'entreprise → bascule immédiate sans ralentir la page
+                    if (errCode === 'network' || errCode === 'language-not-supported') {
+                        abortWithFallback(
+                            'Le service vocal natif de Chrome/Edge est bloqué ou indisponible sur ce réseau.',
+                            true
+                        );
+                        return;
+                    }
+
+                    // 3. Pause de silence normale ('no-speech') → tolérer jusqu'à 2 pauses vides consécutives, jamais de boucle rapide
+                    if (errCode === 'no-speech') {
+                        consecutiveErrors += 1;
+                        if (consecutiveErrors >= 3 && !gotResultInCurrentRun) {
+                            abortWithFallback('Aucune voix captée par le service natif du navigateur. Passage recommandé en mode Audio IA (Micro + Gemini).', true);
+                            return;
+                        }
                         if (cb.onStatus) cb.onStatus('waiting_speech');
                         return;
                     }
 
-                    // Erreur réseau passagère : tolérer jusqu'à 3 relances automatiques avant d'avertir
-                    if (errCode === 'network') {
-                        consecutiveNetworkErrors += 1;
-                        if (consecutiveNetworkErrors <= 3 && shouldContinue) {
-                            if (cb.onStatus) cb.onStatus('reconnecting');
-                            return;
-                        }
-                        shouldContinue = false;
-                        isEngineActive = false;
-                        clearTimers();
-                        if (cb.onError) cb.onError('Connexion interrompue avec le service vocal du navigateur. Vérifiez votre connexion Internet puis relancez la dictée.');
-                        return;
+                    // 4. Toute autre erreur ('aborted', etc.) → arrêt propre pour ne JAMAIS ralentir la page
+                    consecutiveErrors += 1;
+                    if (consecutiveErrors >= 2 || errCode === 'aborted') {
+                        abortWithFallback('La dictée directe navigateur a été interrompue. Utilisez le mode « Audio IA Darija + FR (Gemini) » (sans ralentissement).', true);
                     }
                 };
 
                 recognition.onend = () => {
                     isEngineActive = false;
-                    // Tant que l'utilisateur n'a PAS cliqué sur « Arrêter », relancer automatiquement et sans coupure !
-                    if (shouldContinue) {
-                        if (restartTimer) clearTimeout(restartTimer);
-                        restartTimer = setTimeout(() => {
-                            if (shouldContinue) spawnAndStartRecognition();
-                        }, 180);
-                    } else {
+                    if (!shouldContinue) {
                         clearTimers();
                         if (cb.onEnd) cb.onEnd();
+                        return;
                     }
+                    const runMs = Date.now() - lastSpawnTs;
+                    // Coupe-circuit anti-gel : si le moteur coupe en moins de 2,5 s sans avoir reconnu un seul mot → STOP immédiat !
+                    if (!gotResultInCurrentRun && runMs < 2500) {
+                        rapidEmptyEnds += 1;
+                        if (rapidEmptyEnds >= 2) {
+                            abortWithFallback(
+                                'La dictée directe du navigateur s\'interrompt sur ce poste/réseau. Bascule vers le mode « Audio IA (Micro + Gemini) ».',
+                                true
+                            );
+                            return;
+                        }
+                    } else if (gotResultInCurrentRun) {
+                        rapidEmptyEnds = 0;
+                    }
+                    // Relance douce (550 ms) uniquement si la session fonctionne normalement
+                    if (restartTimer) clearTimeout(restartTimer);
+                    restartTimer = setTimeout(() => {
+                        if (shouldContinue) spawnAndStartRecognition();
+                    }, 550);
                 };
 
                 recognition.start();
             } catch (e) {
-                if (shouldContinue) {
-                    if (restartTimer) clearTimeout(restartTimer);
-                    restartTimer = setTimeout(() => {
-                        if (shouldContinue) spawnAndStartRecognition();
-                    }, 350);
-                } else {
-                    clearTimers();
-                    if (cb.onError) cb.onError(e && e.message ? e.message : 'Impossible de démarrer la dictée vocale.');
-                }
+                abortWithFallback(e && e.message ? e.message : 'Impossible de démarrer la dictée directe.', true);
             }
         }
 
@@ -3666,7 +3696,6 @@
             setLang: (newLang) => {
                 if (!newLang) return;
                 activeLang = newLang;
-                // Si la dictée est en cours, redémarrer proprement avec la nouvelle langue
                 if (shouldContinue && recognition) {
                     try { recognition.stop(); } catch (e) {}
                 }
@@ -3676,7 +3705,9 @@
                 if (langOverride) activeLang = langOverride;
                 if (shouldContinue) return;
                 shouldContinue = true;
-                consecutiveNetworkErrors = 0;
+                rapidEmptyEnds = 0;
+                consecutiveErrors = 0;
+                gotResultInCurrentRun = false;
                 startTs = Date.now();
                 if (cb.onStart) cb.onStart();
                 if (tickTimer) clearInterval(tickTimer);
@@ -3908,13 +3939,21 @@
 
         let mediaStream = null;
         let recorder = null;
+        let audioCtx = null;
         let chunks = [];
         let running = false;
         let tickTimer = null;
+        let levelTimer = null;
         let startTs = 0;
+        let heardVoice = false;
 
         function cleanupStream() {
             if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+            if (levelTimer) { clearInterval(levelTimer); levelTimer = null; }
+            if (audioCtx) {
+                try { audioCtx.close(); } catch (e) {}
+                audioCtx = null;
+            }
             if (mediaStream) {
                 try { mediaStream.getTracks().forEach((tr) => tr.stop()); } catch (e) {}
                 mediaStream = null;
@@ -3927,7 +3966,16 @@
             start: async () => {
                 if (running) return;
                 try {
-                    mediaStream = await nav.mediaDevices.getUserMedia({ audio: true });
+                    mediaStream = await nav.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true
+                        }
+                    });
+                    const track = mediaStream.getAudioTracks && mediaStream.getAudioTracks()[0];
+                    const deviceLabel = (track && track.label) ? track.label : 'Microphone actif';
+
                     const preferredTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
                     let chosenType = '';
                     if (typeof MediaRec.isTypeSupported === 'function') {
@@ -3936,7 +3984,34 @@
                     recorder = chosenType ? new MediaRec(mediaStream, { mimeType: chosenType }) : new MediaRec(mediaStream);
                     chunks = [];
                     running = true;
+                    heardVoice = false;
                     startTs = Date.now();
+
+                    // VU-mètre léger (150 ms) pour confirmer immédiatement que le micro du PC ou le kit capte bien la voix
+                    const AudioCtx = globalScope.AudioContext || globalScope.webkitAudioContext;
+                    if (AudioCtx && typeof cb.onLevel === 'function') {
+                        try {
+                            audioCtx = new AudioCtx();
+                            const source = audioCtx.createMediaStreamSource(mediaStream);
+                            const analyser = audioCtx.createAnalyser();
+                            analyser.fftSize = 256;
+                            source.connect(analyser);
+                            const dataArr = new Uint8Array(analyser.frequencyBinCount);
+                            levelTimer = setInterval(() => {
+                                if (!running) return;
+                                analyser.getByteTimeDomainData(dataArr);
+                                let sumSq = 0;
+                                for (let i = 0; i < dataArr.length; i++) {
+                                    const v = (dataArr[i] - 128) / 128;
+                                    sumSq += v * v;
+                                }
+                                const rms = Math.sqrt(sumSq / dataArr.length);
+                                const pct = Math.min(100, Math.round(rms * 380));
+                                if (pct >= 8) heardVoice = true;
+                                cb.onLevel(pct, heardVoice);
+                            }, 150);
+                        } catch (e) {}
+                    }
 
                     recorder.ondataavailable = (ev) => {
                         if (ev && ev.data && ev.data.size > 0) chunks.push(ev.data);
@@ -3951,12 +4026,13 @@
                         const finalMime = (recorder && recorder.mimeType) || chosenType || 'audio/webm';
                         const audioBlob = new Blob(chunks, { type: finalMime });
                         const durSec = Math.max(1, Math.round((Date.now() - startTs) / 1000));
+                        const hadSound = heardVoice;
                         cleanupStream();
-                        if (cb.onStop) cb.onStop(audioBlob, durSec);
+                        if (cb.onStop) cb.onStop(audioBlob, durSec, { deviceLabel, hadSound });
                     };
 
                     recorder.start(1000);
-                    if (cb.onStart) cb.onStart();
+                    if (cb.onStart) cb.onStart({ deviceLabel });
                     tickTimer = setInterval(() => {
                         if (running && cb.onTick) cb.onTick(Math.floor((Date.now() - startTs) / 1000));
                     }, 1000);
@@ -3966,7 +4042,7 @@
                     const isDenied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
                     const isNoMic = err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError');
                     const msg = isDenied
-                        ? 'Accès au microphone refusé. Autorisez le micro dans la barre d\'adresse du navigateur.'
+                        ? 'Accès au microphone refusé. Cliquez sur l\'icône cadenas dans la barre d\'adresse pour autoriser le micro.'
                         : isNoMic
                             ? 'Aucun microphone détecté sur ce PC. Utilisez « 📎 Importer un audio vocal » pour transcrire une note vocale de votre téléphone.'
                             : (err && err.message ? err.message : 'Impossible d\'accéder au microphone.');

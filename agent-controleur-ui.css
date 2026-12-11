@@ -79,6 +79,50 @@
     height: 40px;
 }
 
+/* ==================== CARTE AGENT IA EN BARRE LATÉRALE (AU-DESSUS DU COMPTE) ==================== */
+.sidebar-agent-card {
+    margin: 10px 12px 0;
+    padding: 8px 10px;
+    background: linear-gradient(135deg, #061A4A 0%, #0D3B8E 100%);
+    border: 1.5px solid #082567;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    box-shadow: 0 3px 10px rgba(8, 37, 103, 0.18);
+    color: #FFFFFF;
+}
+.sidebar-agent-photo {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: top center;
+    border: 2px solid #FFD60A;
+    background: #FFFFFF;
+    flex-shrink: 0;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+.sidebar-agent-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+}
+.sidebar-agent-name {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #FFD60A;
+    line-height: 1.2;
+}
+.sidebar-agent-role {
+    font-size: 0.67rem;
+    font-weight: 600;
+    color: #E2E8F0;
+    line-height: 1.2;
+}
+
 .ac-panel-title {
     font-size: 1.02rem;
     font-weight: 800;

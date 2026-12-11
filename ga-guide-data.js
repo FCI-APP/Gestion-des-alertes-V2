@@ -218,8 +218,8 @@
                 {
                     num: 'Tâche 1',
                     feuille: 'Feuille 1',
-                    nom: 'Brouillon en tirets (sans limite) & Dictée vocale → 11 champs',
-                    detail: 'Saisissez autant de lignes que nécessaire (ou dictez via 🎙️ Dictée vocale), choisissez le processus parmi 9 domaines (Caisse & Finance, Transport & Acheminement, Traitement & Distribution, Guichet, Colis, Sécurité/CCTV, Conformité/RH, IT/Systèmes, Bâtiment), le niveau rédactionnel (Essentiel / Standard / Approfondi) et le style d\'expression (6 styles distincts), puis cliquez sur « Générer la fiche ».'
+                    nom: 'Brouillon en tirets (sans limite), Dictée vocale FR / Darija & Import audio → 11 champs',
+                    detail: 'Saisissez autant de lignes que nécessaire, dictez en continu (3 modes : « Audio IA Darija + FR (Recommandé) » avec VU-mètre vert en direct et sélecteur micro PC/Kit, « FR » ou « Darija / Arabe ar-MA »), ou cliquez sur « 📎 Importer un audio vocal » pour transcrire une note vocale WhatsApp / téléphone (.ogg, .m4a, .mp3, .wav — même sur un PC fixe sans micro). Choisissez le processus (9 domaines), le niveau rédactionnel (3 niveaux) et le style (6 styles), puis cliquez sur « ⚡ Générer la Fiche de A à Z ». Les textes numérotés (1., 2., 1), (1)...) s\'affichent automatiquement sur des lignes distinctes.'
                 },
                 {
                     num: 'Tâche 2',
@@ -278,12 +278,12 @@
         interfaceGuide: {
             zones: [
                 {
-                    nom: 'Barre latérale gauche (Navigation permanente)',
-                    description: 'Toujours accessible sur toutes les pages. Contient les 5 feuilles de l\'application ainsi que les 3 sous-onglets permanents sous « 3. Analyse et pilotage » (Analyse par centre, Analyse par région, Analyse nationale) et l\'encadré du compte connecté + bouton Déconnexion.'
+                    nom: 'Barre latérale gauche (Navigation permanente & Carte Agent IA)',
+                    description: 'Toujours accessible sur toutes les pages. Contient les 5 feuilles de l\'application, les 3 sous-onglets permanents sous « 3. Analyse et pilotage », la carte officielle « Photo + Agent Contrôleur IA (AC) » juste au-dessus de l\'encadré du compte connecté + bouton Déconnexion et la mention © 2027 - 2028.'
                 },
                 {
                     nom: 'Bandeau supérieur d\'actions',
-                    description: 'Regroupe les actions rapides de la feuille active : Actualiser, Réinitialiser / Mode démo (Feuille 1), Archives Année/Mois / Historique / Vider BDD (Feuille 2), Studio Rapports IA (Feuilles 2 & 3), ainsi que les 3 boutons de téléchargement direct « Exporter Excel », « Exporter Word » et « Exporter PDF » présents sur toutes les 5 feuilles.'
+                    description: 'Regroupe les actions rapides de la feuille active : Actualiser, Réinitialiser / Mode démo (Feuille 1), Archives Année/Mois / Historique / Vider BDD (Feuille 2), Studio Rapports IA (Feuilles 2 & 3), Vidéo GA V2 & Présentation PPT V2 (Feuille 5), ainsi que les 3 boutons de téléchargement direct « Exporter Excel », « Exporter Word » et « Exporter PDF » présents sur toutes les 5 feuilles.'
                 },
                 {
                     nom: 'Les 5 compteurs KPI cliquables',
@@ -291,7 +291,7 @@
                 },
                 {
                     nom: 'Espaces de travail & Modales dédiées',
-                    description: 'Sur la Feuille 1 : Espace de saisie à gauche (Archiver, Partager, Afficher les alertes, Publier Siège) et Espace de modification à droite (filtres croisés, Charger, Modifier, Suivi, Supprimer).'
+                    description: 'Sur la Feuille 1 : Espace de saisie à gauche dans l\'ordre naturel (1. Partager → 2. Archiver → BDD ✓, Afficher les alertes, Publier Siège) et Espace de modification à droite (filtres croisés, Charger, Modifier, Suivi, Supprimer).'
                 }
             ],
             etats: [
@@ -378,17 +378,18 @@
                     { champ: 'Avis du responsable', obligatoire: 'Facultatif', exemple: 'Procès-verbal établi sur place ; vérification des opérations de la veille engagée.', explication: 'Réponse, observations ou plan d\'action du responsable du centre (alimente le KPI Taux de réponse entité).' }
                 ],
                 boutons: [
-                    { nom: 'Agent Contrôleur IA (AC) — Générer / Reformuler / Dialoguer', profils: ['ALL'], role: 'Panneau IA complet intégré : brouillon en tirets sans limite + dictée vocale (9 processus, 8 exemples, 3 niveaux rédactionnels, 6 styles) → « Générer la fiche », menu « 🔄 Reformuler ▾ » (Alerte, Recommandation, Risque, Reformuler tout, 💬 Proposer votre amélioration avec bouton ✓ Valider), Qualification risque, Recommandation SMART, Contrôle qualité IA, Doublons & Récurrences multi-années, Aide suivi 2e contrôle, Coach Q&R et Studio Rapports.' },
+                    { nom: 'Agent Contrôleur IA (AC) — Générer / Reformuler / Dialoguer', profils: ['ALL'], role: 'Panneau IA complet intégré : brouillon en tirets sans limite (9 processus, 8 exemples, 3 niveaux rédactionnels, 6 styles) → « ⚡ Générer la Fiche de A à Z », menu « 🔄 Reformuler ▾ » (Alerte, Recommandation, Risque, Reformuler tout, 💬 Proposer votre amélioration avec bouton ✓ Valider), Qualification risque, Recommandation SMART, Contrôle qualité IA, Doublons & Récurrences multi-années, Aide suivi 2e contrôle, Coach Q&R et Studio Rapports.' },
+                    { nom: '🎤 Dictée vocale (FR / Darija ar-MA / Audio IA Gemini) + VU-mètre', profils: ['ALL'], role: '3 modes au choix : « Audio IA Darija + FR (Recommandé) » (enregistrement local 100 % fluide sans ralentissement, fonctionne avec micro intégré PC portable ou kit, VU-mètre vert + sélecteur d\'entrée audio, transcrit par Gemini en tirets français), « FR (Dictée directe) » et « Darija / Arabe (ar-MA) ».' },
+                    { nom: '📎 Importer un audio vocal (WhatsApp / Téléphone)', profils: ['ALL'], role: 'Idéal sur un PC fixe sans microphone : importez une note vocale enregistrée sur téléphone ou WhatsApp (.ogg, .opus, .m4a, .mp3, .wav, .webm, .aac, .amr jusqu\'à 18 Mo) — Gemini comprend la Darija, l\'Arabe et le Français et insère directement les tirets propres en français dans votre brouillon.' },
+                    { nom: 'Formatage automatique des textes numérotés', profils: ['ALL'], role: 'Dans Objet, Alerte, Risque et Recommandation, tout texte numéroté (1., 2., 1), (1), 1°, •) est automatiquement affiché sur des lignes distinctes (formulaire, synthèse bleue, BDD et exports Word/PDF) sans altérer les dates ni les décimales.' },
                     { nom: 'Exporter Excel / Exporter Word / Exporter PDF', profils: ['ALL'], role: 'Télécharge directement la fiche des alertes (les 11 champs + résumé centre) au format Excel (.xls/.xlsx), Word (.doc) ou PDF (.pdf natif hors-ligne, sans fenêtre d\'impression).' },
-                    { nom: 'Partager', profils: ['ALL'], role: 'Étape 1 obligatoire : envoie immédiatement l\'alerte dans « Afficher les alertes » (Contrôleur → Siège + sa région ; Siège → comptes Siège) sans vider la fiche.' },
-                    { nom: 'Archiver', profils: ['ALL'], role: 'Étape 2 obligatoire (après Partager) : enregistre définitivement l\'alerte dans la BDD Cloud Firestore V2 (ga_v2_alertes), déclenche l\'auto-archivage Année/Mois V2 si actif et vide la fiche.' },
-                    { nom: 'Afficher les alertes [N]', profils: ['ALL'], role: 'Ouvre les alertes partagées/diffusées reçues (onglets Non lues / Historique). Sous chaque alerte figure le bouton « Consulter la fiche » (tous comptes) + « Publier » (Siège uniquement) + bouton « Vider » en haut.' },
+                    { nom: '1. Partager → 2. Archiver → BDD ✓ (Direct)', profils: ['ALL'], role: 'Étape 1 : cliquez sur « Partager » (envoie immédiatement l\'alerte au Siège et à votre région sans vider la fiche ; le bouton « Archiver » passe aussitôt en vert « Archiver → BDD ✓ »). Étape 2 : cliquez directement sur « Archiver → BDD ✓ » (sans avoir besoin d\'ouvrir « Afficher les alertes ») pour enregistrer dans la BDD Cloud V2 (ga_v2_alertes) et vider la fiche.' },
+                    { nom: 'Afficher les alertes [N]', profils: ['ALL'], role: 'Ouvre la situation des alertes partagées/publiées reçues (onglets Non lues / Historique). Sous chaque alerte figure le bouton « Consulter la fiche » (tous comptes) + « Publier » (Siège uniquement) + bouton « Vider » en haut.' },
                     { nom: 'Publier [N]', profils: ['ADMIN', 'DIRECTEUR', 'CHEF_SERVICE'], role: 'Réservé strictement au Siège. Alimenté par toutes les alertes partagées ; publier une alerte la diffuse aux autres régions (hors créateur et région d\'origine déjà destinataires) et décrémente automatiquement le compteur. Dispose de son propre bouton « Vider ».' },
-                    { nom: 'Mode démo', profils: ['ALL'], role: 'Pré-remplit la fiche avec 1 des 6 scénarios réalistes Barid Al-Maghrib adaptés à votre profil pour tester ou démontrer l\'outil sans polluer la BDD.' },
-                    { nom: 'Réinitialiser', profils: ['ALL'], role: 'Remet à zéro tous les compteurs et boutons de la feuille (Afficher les alertes, Publier, Partager, filtres et formulaire).' },
+                    { nom: 'Mode démo / Réinitialiser', profils: ['ALL'], role: 'Mode démo pré-remplit la fiche avec 1 des 6 scénarios Barid Al-Maghrib. Réinitialiser remet à zéro les compteurs et boutons personnels de la feuille sans toucher à la BDD.' },
                     { nom: 'Charger / Modifier / Suivi / Supprimer', profils: ['ALL'], role: 'Dans l\'Espace de modification : charge une alerte archivée. Les actions Modifier, Suivi (2e contrôle) et Supprimer sont autorisées uniquement au Siège, au créateur, au contrôleur et à la région de l\'alerte (verrouillées en lecture seule pour les autres).' }
                 ],
-                astuce: 'Vous pouvez saisir manuellement OU rédiger via Agent Contrôleur IA (AC) — puis dialoguer avec « 💬 Proposer votre amélioration » jusqu\'à satisfaction. L\'Avis du chef de centre reste toujours facultatif et réservé au chef de centre. Respectez enfin l\'ordre : 1) Partager → 2) Archiver.'
+                astuce: 'Saisie manuelle, dictée vocale (FR / Darija) ou import de note vocale téléphone : tout est libre ! Dès que vous cliquez sur « Partager », cliquez directement sur le bouton vert « Archiver → BDD ✓ » sans passer par « Afficher les alertes ».'
             },
             {
                 id: 'feuille-2',
@@ -396,19 +397,19 @@
                 titre: 'BDD des alertes, Synthèse IA & Archives V2 (BDDAlertes.html)',
                 lien: 'BDDAlertes.html',
                 profils: ['ALL'],
-                resume: 'Tableau consolidé temps réel de toutes les alertes GA V2 accessibles avec filtres croisés, panneau Synthèse Décisionnelle Agent Contrôleur IA, Centre de Rapports, traçabilité complète et archivage Année/Mois V2.',
+                resume: 'Tableau consolidé temps réel trié par date la plus récente toujours en haut, affichage multi-lignes des textes numérotés, filtres croisés, panneau Synthèse Décisionnelle Agent Contrôleur IA, Centre de Rapports, traçabilité complète et archivage Année/Mois V2.',
                 captures: [
                     {
                         src: 'guide-assets/05_bdd_alertes.png',
                         titre: 'Feuille 2 — BDD des alertes peuplée avec les exemples démo multi-régions',
-                        legende: 'Repères 1 à 6 : état stockage haute capacité, Archives Année/Mois, Historique nominatif, Vider BDD, filtres croisés et tableau 12 colonnes.',
+                        legende: 'Repères 1 à 6 : état stockage haute capacité, Archives Année/Mois, Historique nominatif, Vider BDD, filtres croisés et tableau 12 colonnes (date la plus récente en haut).',
                         annotations: [
                             { num: 1, label: 'Statut stockage haute capacité', detail: 'Affiche le moteur local (IndexedDB GA_V2_HighCapacity_DB), le quota Mo, Cloud Firestore ga_v2_* et le dépôt GitHub V2.' },
                             { num: 2, label: 'Archives Année/Mois', detail: 'Ouvre le gestionnaire d\'archivage haute capacité classé dans archives/AAAA/MM/.' },
                             { num: 3, label: 'Historique', detail: 'Affiche le journal complet des actions (y compris suppressions et exports de rapports) avec nom d\'utilisateur.' },
                             { num: 4, label: 'Vider BDD', detail: 'Admin : snapshot automatique avant vidage global ; Collaborateur : masquage personnel sécurisé.' },
                             { num: 5, label: 'Filtres croisés', detail: 'Filtre en direct par Date, Région, Centre, Contrôleur, État, Niveau de risque et Recherche.' },
-                            { num: 6, label: 'Tableau consolidé 12 colonnes', detail: 'Affiche chaque alerte archivée avec ses badges Suivi / Modifié et l\'Historique des actions.' }
+                            { num: 6, label: 'Tableau consolidé 12 colonnes (Tri récent en haut)', detail: 'Classe automatiquement les alertes de la date la plus récente (en haut) à la plus ancienne, avec affichage multi-lignes des éléments numérotés, badges Suivi / Modifié et Historique.' }
                         ]
                     },
                     {
@@ -425,6 +426,7 @@
                     }
                 ],
                 boutons: [
+                    { nom: 'Tri automatique par date récente en haut', profils: ['ALL'], role: 'Chaque nouvelle alerte archivée s\'affiche immédiatement tout en haut du tableau (classement anti-chronologique par date d\'alerte puis heure de création) avec mise en ligne claire des textes numérotés.' },
                     { nom: 'Panneau Agent Contrôleur IA — Synthèse & Rapports', profils: ['ALL'], role: 'Synchronisé avec vos filtres et onglets KPI : affiche KPIs, comparatif N vs N-1, récurrences multi-années, enrichissement IA Générative, téléchargement direct « 📥 Télécharger la synthèse (Word / PDF) ▾ » et ouverture du Centre de Rapports (Word / PDF / PPTX).' },
                     { nom: 'Exporter Excel / Exporter Word / Exporter PDF', profils: ['ALL'], role: 'Télécharge directement le registre filtré des alertes au format Excel (.xlsx/.xls), Word (.doc) ou PDF (.pdf natif multi-pages, sans fenêtre d\'impression).' },
                     { nom: 'Archives Année/Mois', profils: ['ALL'], role: 'Ouvre le gestionnaire haute capacité V2 : état IndexedDB + quota, classement local par archives/AAAA/MM/, export Backup JSON (tous comptes), et pour le Siège : configuration dépôt/token GitHub V2, archivage complet BDD, listing et restauration par Année/Mois.' },
@@ -432,7 +434,7 @@
                     { nom: 'Vider BDD', profils: ['ALL'], role: 'Pour l\'Administrateur : crée un snapshot Cloud automatique avant vidage global. Pour tout autre compte : masquage strictement personnel sans affecter la BDD des autres utilisateurs.' },
                     { nom: 'Filtres croisés & Vider filtres', profils: ['ALL'], role: 'Filtre en direct par Date début/fin, Région, Centre, Contrôleur, État, Niveau de risque et Recherche texte libre.' }
                 ],
-                astuce: 'Le panneau Agent Contrôleur IA de la Feuille 2 recalcule automatiquement la synthèse décisionnelle dès que vous changez un filtre ou un onglet KPI : cliquez sur « 📥 Télécharger la synthèse (Word / PDF) ▾ » pour obtenir immédiatement une note prête à transmettre.'
+                astuce: 'Les nouvelles alertes apparaissent toujours tout en haut du tableau BDD. Le panneau Agent Contrôleur IA recalcule automatiquement la synthèse dès que vous filtrez : cliquez sur « 📥 Télécharger la synthèse (Word / PDF) ▾ » pour obtenir immédiatement une note prête à transmettre.'
             },
             {
                 id: 'feuille-3',
@@ -524,13 +526,13 @@
         // =====================================================================
         procedures: [
             {
-                titre: 'Procédure A — Créer, partager et archiver une nouvelle alerte (Manuel ou Agent IA)',
+                titre: 'Procédure A — Créer, partager et archiver directement une nouvelle alerte (Manuel ou Agent IA)',
                 profils: ['ALL'],
                 etapes: [
                     'Ouvrez « 1. Fiches des alertes » (FichesAlertes.html) et vérifiez que le badge affiche « Nouvelle saisie ».',
-                    'Au choix : remplissez manuellement les 11 champs OU saisissez vos notes en tirets (ou dictez au micro) dans Agent Contrôleur IA (AC) puis cliquez sur « Générer la fiche ».',
-                    'Relisez et ajustez librement les champs (ou utilisez « 🔄 Reformuler ▾ » / « 💬 Proposer votre amélioration »). Laissez l\'« Avis du responsable » vide s\'il n\'a pas encore été transmis par le chef de centre.',
-                    'Cliquez sur « Partager » (l\'alerte est transmise au Siège et à votre région, la fiche reste remplie) puis sur « Archiver » (l\'alerte est enregistrée dans la BDD Firestore V2 et la fiche se vide).'
+                    'Au choix : remplissez manuellement les 11 champs OU utilisez Agent Contrôleur IA (brouillon en tirets, dictée vocale FR / Darija ou import d\'un audio vocal) puis cliquez sur « ⚡ Générer la Fiche de A à Z ».',
+                    'Relisez et ajustez librement les champs (les éléments numérotés 1., 2., 1)... s\'alignent automatiquement sur des lignes distinctes ; utilisez « 🔄 Reformuler ▾ » ou « 💬 Proposer votre amélioration » si besoin). Laissez l\'« Avis du responsable » vide s\'il n\'a pas encore été transmis par le chef de centre.',
+                    'Cliquez sur « Partager » (l\'alerte est transmise au Siège et à votre région, et le bouton Archiver passe aussitôt en vert « Archiver → BDD ✓ »), puis cliquez directement sur « Archiver → BDD ✓ » (sans passer par « Afficher les alertes ») pour enregistrer dans la BDD Firestore V2 et vider la fiche.'
                 ]
             },
             {
@@ -602,6 +604,28 @@
                     'Sélectionnez « Mode Hybride Cloud » → Fournisseur « Google Gemini » → Modèle « gemini-3.5-flash-lite » → collez votre clé API Google AI Studio (commençant par AQ. ou AIza).',
                     'Cliquez sur « Tester la connexion IA Cloud » pour vérifier le succès, cochez « Activer l\'option IA Cloud pour les 40 collaborateurs actifs » si souhaité, puis cliquez sur « Enregistrer & Synchroniser Firestore ».'
                 ]
+            },
+            {
+                titre: 'Procédure I — Activer et configurer la Dictée vocale (FR / Darija) sur PC portable, PC fixe, Kit ou Téléphone',
+                profils: ['ALL'],
+                etapes: [
+                    '1) Sur PC portable Windows 10/11 (micro intégré ou kit) : vérifiez d\'abord qu\'aucune touche « micro barré » (F4, F7 ou F8) n\'est allumée en orange sur le clavier. Faites ensuite un clic droit sur l\'icône Haut-parleur 🔊 (en bas à droite) → « Ouvrir les paramètres de son » → section « Entrée » → « Propriétés du périphérique » → décochez « Désactiver », mettez le Volume à 100 %, puis cliquez à droite sur « Propriétés des périphériques supplémentaires » → onglet « Niveaux » → vérifiez que le haut-parleur n\'est pas barré en rouge et montez « Ampli microphone » à +10 dB / +20 dB. Revenez et cliquez sur « Démarrer le test » : la valeur doit dépasser 0 % (ex. 25 à 60 %).',
+                    '2) Si vous branchez un kit filaire (prise jack Realtek) : dans « Realtek Audio Console » (barre de recherche Windows → taper « Realtek »), choisissez « Casque avec micro (Headset) » et non « Écouteurs simples ». Si le kit reste à 0 %, débranchez-le pour utiliser le micro intégré du PC portable ou branchez un casque USB / Bluetooth.',
+                    '3) Confidentialité Windows & Chrome/Edge : dans la recherche Windows, ouvrez « Paramètres de confidentialité du microphone » et vérifiez que l\'accès est sur « Activé » (y compris pour les applications de bureau). Dans Chrome/Edge, cliquez sur l\'icône cadenas/réglages à gauche de l\'URL et vérifiez « Microphone : Autoriser ».',
+                    '4) Sur PC fixe : branchez un casque USB, une webcam avec micro ou un kit Bluetooth — ou, si le PC fixe n\'a aucun microphone, suivez la Procédure J ci-dessous (« 📎 Importer un audio vocal » depuis votre téléphone).',
+                    '5) Sur Téléphone / Tablette : ouvrez GA V2 directement dans Google Chrome (Android ou iPhone), autorisez le micro, dictez en Français ou en Darija, puis archivez — votre alerte se synchronise instantanément sur votre PC via Firestore Cloud V2.',
+                    '6) Utilisation dans GA V2 (Feuille 1) : laissez le sélecteur sur « Audio IA Darija + FR (Recommandé) », cliquez sur « 🎤 Dictée vocale » (vérifiez la barre verte « ✓ Voix détectée ! »), parlez librement sans limite de durée, puis cliquez sur « ⏹ Arrêter & Transcrire » : Gemini insère vos tirets propres en français en 2 à 4 secondes.'
+                ]
+            },
+            {
+                titre: 'Procédure J — Importer et transcrire un audio vocal (WhatsApp / Téléphone) sur PC sans microphone',
+                profils: ['ALL'],
+                etapes: [
+                    'Enregistrez votre constat librement sur votre téléphone (note vocale WhatsApp ou application Dictaphone) en Français, en Darija marocaine, en Arabe ou en mélange Darija + Français.',
+                    'Transférez le fichier audio sur votre PC (WhatsApp Web, câble USB ou e-mail) — formats acceptés : .ogg, .opus, .m4a, .mp3, .wav, .webm, .aac, .amr (jusqu\'à 18 Mo, soit environ 20 à 30 minutes d\'audio).',
+                    'Sur la Feuille 1 de GA V2, cliquez sur le bouton « 📎 Importer un audio vocal » à côté de « 🎤 Dictée vocale » et sélectionnez votre fichier audio.',
+                    'Gemini détecte automatiquement la langue, affiche la transcription de contrôle et insère les tirets structurés en français dans le brouillon : cliquez ensuite sur « ⚡ Générer la Fiche de A à Z maintenant ».'
+                ]
             }
         ],
 
@@ -610,9 +634,29 @@
         // =====================================================================
         faq: [
             {
+                q: 'La dictée vocale accepte-t-elle la Darija marocaine mélangée au français ?',
+                profils: ['ALL'],
+                r: 'Oui ! Le mode « Audio IA Darija + FR (Recommandé) » ainsi que le bouton « 📎 Importer un audio vocal » utilisent Gemini Multimodal, qui comprend nativement la Darija marocaine, l\'Arabe, le Français et le mélange Darija + Français métier dans la même phrase, puis rédige directement des tirets propres en français professionnel. Le sélecteur propose aussi les modes navigateur « FR » et « Darija / Arabe (ar-MA) ».'
+            },
+            {
+                q: 'Comment utiliser la dictée vocale sur un PC fixe sans microphone ou sur un PC portable avec/sans kit ?',
+                profils: ['ALL'],
+                r: 'Sur PC portable, le micro intégré fonctionne directement sans acheter de micro externe (pensez à vérifier que Windows affiche > 0 % dans Paramètres de son → Entrée → Tester votre microphone — voir Procédure I). Sur PC fixe sans microphone, enregistrez une note vocale sur votre téléphone (WhatsApp / Dictaphone) puis cliquez sur « 📎 Importer un audio vocal » (Procédure J), ou ouvrez GA V2 directement sur Chrome sur votre téléphone.'
+            },
+            {
+                q: 'Pourquoi les textes numérotés (1., 2., 1), (1)...) s\'affichent-ils sur des lignes distinctes ?',
+                profils: ['ALL'],
+                r: 'GA V2 formate automatiquement les listes numérotées dans Objet, Alerte, Risque et Recommandation pour afficher chaque numéro sur sa propre ligne (dans la fiche, le panneau bleu, la BDD et les exports Word/PDF), tout en préservant intactes les dates (11/12/2026) et les valeurs décimales (12.5%).'
+            },
+            {
+                q: 'Dans quel ordre sont classées les dates dans la Feuille 2 (BDD des alertes) ?',
+                profils: ['ALL'],
+                r: 'Les alertes sont toujours classées de la date la plus récente (tout en haut) vers la plus ancienne (en bas), puis par heure de création la plus récente en cas de même date, afin que vos nouvelles alertes soient visibles immédiatement.'
+            },
+            {
                 q: 'Combien de lignes peut contenir le brouillon dans Agent Contrôleur IA (AC) ?',
                 profils: ['ALL'],
-                r: 'Il n\'y a aucune limite de nombre de lignes : vous pouvez écrire 2 tirets rapides comme 30 lignes détaillées (ou dicter librement au micro). Plus vos faits chiffrés (montants, échantillons, dates, constats) sont précis, plus la fiche générée sera complète.'
+                r: 'Il n\'y a aucune limite de nombre de lignes : vous pouvez écrire 2 tirets rapides comme 30 lignes détaillées (ou dicter librement au micro sans limite de durée). Plus vos faits chiffrés (montants, échantillons, dates, constats) sont précis, plus la fiche générée sera complète.'
             },
             {
                 q: 'L\'Agent Contrôleur IA remplit-il ou modifie-t-il l\'« Avis du responsable / chef de centre » ?',
@@ -640,9 +684,9 @@
                 r: 'Non, jamais. GA V2 utilise ses propres collections Firestore dédiées (ga_v2_alertes, ga_v2_alertes_partagees, ga_v2_actions_historique, ga_v2_ia_config...), sa propre base locale IndexedDB (GA_V2_HighCapacity_DB) et son propre dépôt privé d\'archives (FCI-APP/Gestion-des-alertes-V2-archives). Seuls les 41 comptes de connexion Firebase sont partagés. GA V1 reste 100 % intacte.'
             },
             {
-                q: 'Pourquoi le bouton « Archiver » me demande-t-il de cliquer sur « Partager » avant ?',
+                q: 'Puis-je cliquer directement sur « Archiver » juste après « Partager » sans ouvrir « Afficher les alertes » ?',
                 profils: ['ALL'],
-                r: 'C\'est une règle métier de GA : partager d\'abord garantit que le Siège et la région concernée sont informés en temps réel dès la détection. Le clic sur « Partager » conserve la fiche remplie, puis « Archiver » l\'enregistre définitivement dans la BDD V2 et vide la fiche.'
+                r: 'Oui ! Dès que vous cliquez sur « Partager », la fiche reste remplie et le bouton « Archiver » passe aussitôt en vert « Archiver → BDD ✓ ». Cliquez directement dessus pour enregistrer l\'alerte dans la BDD Cloud V2 et vider la fiche. Le bouton « Afficher les alertes » reste disponible à côté pour suivre la situation des alertes reçues.'
             },
             {
                 q: 'Qui peut modifier, faire un suivi ou supprimer une alerte existante ?',
@@ -652,7 +696,7 @@
             {
                 q: 'Pourquoi le bouton « Publier » n\'apparaît-il pas sur mon compte contrôleur régional ?',
                 profils: ['CONTROLEUR', 'ALL'],
-                r: 'La diffusion nationale au réseau (toutes régions) est une prérogative exclusive de l\'Espace Siège. Les contrôleurs régionaux utilisent « Partager » (qui transmet au Siège et à leur région) puis « Archiver ».'
+                r: 'La diffusion nationale au réseau (toutes régions) est une prérogative exclusive de l\'Espace Siège. Les contrôleurs régionaux utilisent « Partager » (qui transmet au Siège et à leur région) puis directement « Archiver ».'
             },
             {
                 q: 'Pourquoi le sous-onglet « Analyse nationale » est-il grisé sur un compte régional ?',
@@ -691,7 +735,22 @@
         // =====================================================================
         depannage: [
             {
-                symptome: 'Un nouveau bouton (Agent IA, Reformuler, Exporter PDF, Studio Rapports...) n\'apparaît pas après une mise à jour',
+                symptome: 'Le test microphone Windows affiche 0 % ou la barre verte du VU-mètre ne bouge pas (PC portable ou kit)',
+                cause: 'Micro coupé par une touche clavier, muet caché dans les niveaux Windows, ampli micro à 0 dB, ou kit filaire reconnu comme « Écouteurs simples » par Realtek.',
+                solution: '1) Vérifiez la touche micro barré du clavier (F4/F7/F8). 2) Clic droit sur 🔊 → Paramètres de son → Entrée → Propriétés du périphérique → Propriétés des périphériques supplémentaires → onglet Niveaux → décochez le muet rouge et montez Ampli microphone à +10/+20 dB. 3) Débranchez le kit pour tester le micro interne du PC portable (ou choisissez « Casque avec micro » dans Realtek). 4) En alternative sans micro, utilisez « 📎 Importer un audio vocal ».'
+            },
+            {
+                symptome: 'La dictée navigateur (FR ou ar-MA) ne répond pas ou s\'interrompt sur le réseau d\'entreprise',
+                cause: 'Le service vocal interne de Chrome/Edge (Web Speech API) est filtré par le pare-feu réseau.',
+                solution: 'GA V2 intègre un coupe-circuit anti-ralentissement et bascule automatiquement vers « Audio IA Darija + FR (Recommandé) » qui enregistre 100 % localement puis transcrit via Gemini. Cliquez sur « 🎤 Dictée vocale », parlez, puis cliquez sur « ⏹ Arrêter & Transcrire ».'
+            },
+            {
+                symptome: 'Mon audio importé (« 📎 Importer un audio vocal ») ou enregistré en Audio IA ne se transcrit pas',
+                cause: 'Clé Gemini non encore active dans la session ou fichier supérieur à 18 Mo.',
+                solution: 'Vérifiez que l\'Administrateur a bien enregistré et partagé la clé Gemini (AQ.) dans Feuille 4 → Onglet 5, faites Ctrl + F5, et assurez-vous que le fichier audio fait moins de 18 Mo (.ogg, .m4a, .mp3, .wav).'
+            },
+            {
+                symptome: 'Un nouveau bouton (Agent IA, Reformuler, Exporter PDF, Studio Rapports, Importer audio...) n\'apparaît pas après une mise à jour',
                 cause: 'Le navigateur affiche une ancienne version enregistrée en cache.',
                 solution: 'Appuyez sur Ctrl + F5 (ou videz le cache puis rechargez) pour charger immédiatement la dernière version publiée sur GitHub Pages.'
             },
@@ -708,7 +767,7 @@
             {
                 symptome: 'Message « Veuillez d\'abord cliquer sur Partager avant d\'Archiver »',
                 cause: 'Tentative d\'archivage direct d\'une nouvelle alerte non encore partagée.',
-                solution: 'Cliquez d\'abord sur « Partager » (la fiche reste remplie), puis cliquez immédiatement sur « Archiver ».'
+                solution: 'Cliquez d\'abord sur « Partager » (le bouton Archiver passe aussitôt en vert « Archiver → BDD ✓ »), puis cliquez directement sur « Archiver → BDD ✓ ».'
             },
             {
                 symptome: 'Les boutons Modifier, Suivi et Supprimer sont verrouillés (grisés)',

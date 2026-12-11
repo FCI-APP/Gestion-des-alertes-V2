@@ -167,6 +167,22 @@
         .sub-icon { width: 14px; height: 14px; flex-shrink: 0; }
 
         .sidebar-bottom { display: flex; flex-direction: column; }
+        .sidebar-agent-card {
+            margin: 10px 12px 0; padding: 8px 10px;
+            background: linear-gradient(135deg, #061A4A 0%, #0D3B8E 100%);
+            border: 1.5px solid #082567; border-radius: 9px;
+            display: flex; align-items: center; gap: 9px;
+            box-shadow: 0 3px 10px rgba(8, 37, 103, 0.18); color: #FFFFFF;
+        }
+        .sidebar-agent-photo {
+            width: 44px; height: 44px; border-radius: 50%;
+            object-fit: cover; object-position: top center;
+            border: 2px solid #FFD60A; background: #FFFFFF; flex-shrink: 0;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        }
+        .sidebar-agent-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left; }
+        .sidebar-agent-name { font-size: 0.78rem; font-weight: 800; color: #FFD60A; line-height: 1.2; }
+        .sidebar-agent-role { font-size: 0.67rem; font-weight: 600; color: #E2E8F0; line-height: 1.2; }
         .sidebar-user-box {
             margin: 10px 12px 12px; padding: 13px 12px; background: var(--yellow-surface);
             border: 1.5px solid var(--blue-ink); border-radius: var(--radius-sm);
@@ -701,6 +717,14 @@
         </div>
 
         <div class="sidebar-bottom">
+            <div class="sidebar-agent-card" title="Agent Contrôleur IA (AC) — Copilote officiel Barid Al-Maghrib · GA V2">
+                <img src="Agent_Controleur_AC_Barid_Al_Maghrib.jpg" alt="Agent Contrôleur IA (AC)" class="sidebar-agent-photo">
+                <div class="sidebar-agent-meta">
+                    <div class="sidebar-agent-name">Agent Contrôleur IA (AC)</div>
+                    <div class="sidebar-agent-role">Copilote Barid Al-Maghrib</div>
+                </div>
+            </div>
+
             <div class="sidebar-user-box">
                 <div class="sidebar-account-type" id="sidebar-account-type">Compte</div>
                 <div class="sidebar-user-name" id="sidebar-user-name">—</div>
@@ -720,10 +744,10 @@
                 <div>
                     <button type="button" id="btn-mobile-menu" class="btn btn-sm btn-gold mobile-menu-btn" style="margin-bottom:10px;">☰ Feuilles</button>
                     <h1>Feuille 5 : Guide d'utilisation — Gestion Des Alertes (GA) V2</h1>
-                    <p>Manuel interactif officiel de la Division Contrôle Permanent (Barid Al-Maghrib) : Agent Contrôleur IA (AC), saisie, partage, publication, BDD V2, archivage Année/Mois, pilotage 3 niveaux, Studio Rapports (Word / PDF / PPTX) et administration IA Hybride.</p>
+                    <p>Manuel interactif officiel de la Division Contrôle Permanent (Barid Al-Maghrib) : Agent Contrôleur IA (AC), dictée FR / Darija &amp; import audio, partage, archivage direct, BDD V2 triée du plus récent au plus ancien, pilotage 3 niveaux, Studio Rapports (Word / PDF / PPTX) et administration IA Hybride.</p>
                     <div class="header-badges">
                         <span class="h-pill h-pill-ok">✓ Consultation seule · Zéro modification BDD</span>
-                        <span class="h-pill h-pill-gold" id="guide-version-pill">Guide GA V2.0 — Officiel avec Agent Contrôleur IA (AC)</span>
+                        <span class="h-pill h-pill-gold" id="guide-version-pill">Guide GA V2.1 — Officiel avec Agent Contrôleur IA (AC) &amp; Dictée Darija / FR</span>
                         <span class="h-pill" id="connected-profile-pill">Profil connecté : —</span>
                     </div>
                 </div>
@@ -732,9 +756,9 @@
                         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
                         <span>Vidéo GA V2</span>
                     </a>
-                    <a class="btn btn-sm btn-gold" id="btn-download-ppt" href="https://fci-app.github.io/Gestion-des-alertes/Presentation_Gestion_Des_Alertes_GA_V1.pptx" target="_blank" rel="noopener" download="Presentation_Gestion_Des_Alertes_GA_V1.pptx" title="Télécharger la présentation PowerPoint modifiable complète (24 diapositives annotées)">
+                    <a class="btn btn-sm btn-gold" id="btn-download-ppt" href="Presentation_Gestion_Des_Alertes_GA_V2.pptx" download="Presentation_Gestion_Des_Alertes_GA_V2.pptx" title="Télécharger la présentation PowerPoint modifiable complète GA V2 (26 diapositives annotées)">
                         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-                        <span>Présentation PPT</span>
+                        <span>Présentation PPT V2</span>
                     </a>
                     <button type="button" class="btn btn-sm btn-gold" id="btn-export-excel" title="Télécharger la synthèse structurée du guide au format Excel (.xls / .xlsx)">
                         <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="17"/><line x1="16" y1="13" x2="8" y2="17"/></svg>

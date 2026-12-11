@@ -2038,8 +2038,18 @@
                 }
                 if (jumpAudio) {
                     jumpAudio.addEventListener('click', () => {
-                        const target = document.getElementById('rub-procedures') || document.getElementById('rub-faq');
-                        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        const cards = Array.from(document.querySelectorAll('#rub-5 .proc-card'));
+                        const procI = cards.find((el) => /Procédure\s+I\b/i.test(el.textContent || ''));
+                        const target = procI || document.getElementById('rub-5') || document.getElementById('rub-7');
+                        if (target) {
+                            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            if (procI) {
+                                procI.style.transition = 'box-shadow 0.35s ease, outline 0.35s ease';
+                                procI.style.outline = '3px solid #FFD60A';
+                                procI.style.boxShadow = '0 0 0 6px rgba(255, 214, 10, 0.35)';
+                                setTimeout(() => { procI.style.outline = ''; procI.style.boxShadow = ''; }, 3200);
+                            }
+                        }
                     });
                 }
 

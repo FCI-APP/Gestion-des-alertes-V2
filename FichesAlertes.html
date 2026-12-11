@@ -1150,9 +1150,10 @@
                     </div>
                     <textarea id="ac-brouillon-input" class="ac-textarea" rows="4" placeholder="Saisissez vos tirets (FR ou Darija), dictez au micro ou importez une note vocale WhatsApp / téléphone..."></textarea>
                     <div id="ac-mic-status" class="ac-hint" style="margin-top:4px;min-height:16px;"></div>
-                    <div id="ac-mic-meter-wrap" style="display:none;margin-top:4px;align-items:center;gap:8px;font-size:0.75rem;color:#082567;font-weight:700;">
+                    <div id="ac-mic-meter-wrap" style="display:none;margin-top:4px;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.75rem;color:#082567;font-weight:700;">
                         <span id="ac-mic-device-label">🎙 Micro actif</span>
-                        <div style="flex:1;max-width:220px;height:8px;background:#E2E8F0;border-radius:999px;overflow:hidden;border:1px solid #CBD5E1;">
+                        <select id="ac-mic-device-select" class="ac-input" style="display:none;width:auto;max-width:210px;padding:2px 6px;font-size:0.72rem;" title="Choisir le micro du PC portable ou votre kit/casque"></select>
+                        <div style="flex:1;min-width:110px;max-width:220px;height:8px;background:#E2E8F0;border-radius:999px;overflow:hidden;border:1px solid #CBD5E1;">
                             <div id="ac-mic-meter-fill" style="width:4%;height:100%;background:linear-gradient(90deg,#16A34A,#22C55E);transition:width 0.12s linear;"></div>
                         </div>
                         <span id="ac-mic-level-txt" style="font-size:0.72rem;color:#475569;">En écoute...</span>
@@ -5192,12 +5193,32 @@
 
                 const meterWrap = $('ac-mic-meter-wrap');
                 const meterLabel = $('ac-mic-device-label');
+                const meterDevSel = $('ac-mic-device-select');
                 const meterFill = $('ac-mic-meter-fill');
                 const meterTxt = $('ac-mic-level-txt');
                 const hideMeter = () => {
                     if (meterWrap) meterWrap.style.display = 'none';
                     if (meterFill) meterFill.style.width = '4%';
                 };
+
+                async function refreshMicDeviceList() {
+                    if (!meterDevSel || !navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') return;
+                    try {
+                        const devs = await navigator.mediaDevices.enumerateDevices();
+                        const mics = devs.filter((d) => d.kind === 'audioinput');
+                        if (mics.length > 1) {
+                            const prev = meterDevSel.value;
+                            meterDevSel.innerHTML = mics.map((m, i) => {
+                                const name = m.label || `Entrée audio ${i + 1}`;
+                                return `<option value="${esc(m.deviceId)}">${esc(name)}</option>`;
+                            }).join('');
+                            if (prev && mics.some((m) => m.deviceId === prev)) meterDevSel.value = prev;
+                            meterDevSel.style.display = '';
+                        } else {
+                            meterDevSel.style.display = 'none';
+                        }
+                    } catch (e) {}
+                }
 
                 const audioRecorderIA = typeof IA.creerEnregistreurAudioIA === 'function'
                     ? IA.creerEnregistreurAudioIA({
@@ -5209,10 +5230,11 @@
                                 const lbl = (info && info.deviceLabel) ? info.deviceLabel : 'Micro actif';
                                 meterLabel.textContent = `🎙 ${lbl.length > 34 ? lbl.slice(0, 33) + '…' : lbl}`;
                             }
-                            if (meterTxt) meterTxt.textContent = 'Parlez près du micro...';
+                            if (meterTxt) meterTxt.textContent = 'Parlez près du PC ou du kit...';
                             if (micStatus) {
                                 micStatus.textContent = '🎙 Enregistrement local actif (zéro ralentissement · Darija + Français) — Parlez librement puis cliquez sur « ⏹ Arrêter & Transcrire ».';
                             }
+                            refreshMicDeviceList();
                         },
                         onTick: (elapsedSec) => {
                             if (audioRecorderIA.isRunning()) {
@@ -5222,14 +5244,14 @@
                         onLevel: (pct, heardVoice) => {
                             if (meterFill) {
                                 meterFill.style.width = `${Math.max(4, pct)}%`;
-                                meterFill.style.background = pct >= 12
+                                meterFill.style.background = pct >= 5
                                     ? 'linear-gradient(90deg,#16A34A,#22C55E)'
                                     : '#94A3B8';
                             }
                             if (meterTxt) {
-                                meterTxt.textContent = pct >= 12
+                                meterTxt.textContent = pct >= 5
                                     ? '✓ Voix détectée !'
-                                    : (heardVoice ? 'En écoute...' : 'Aucun son capté — vérifiez le micro / kit');
+                                    : (heardVoice ? 'En écoute...' : 'Signal faible — vérifiez le micro Windows / kit');
                             }
                         },
                         onError: (msg) => {
@@ -5246,13 +5268,8 @@
                                 if (micStatus) micStatus.textContent = '⚠ Enregistrement trop court. Parlez quelques secondes puis cliquez sur Arrêter.';
                                 return;
                             }
-                            if (meta && meta.hadSound === false) {
-                                if (micStatus) {
-                                    micStatus.textContent = '⚠ Micro muet (0 % de son capté sur ce PC/kit) : vérifiez que le micro n\'est pas coupé dans Windows, ou utilisez « 📎 Importer un audio vocal » depuis votre téléphone.';
-                                }
-                                return;
-                            }
-                            await traiterAudioAvecGemini(audioBlob, `Micro PC/Kit · ${formatMicDuration(durSec)}`);
+                            const warnSilence = (meta && meta.hadSound === false) ? ' · signal faible' : '';
+                            await traiterAudioAvecGemini(audioBlob, `Micro PC/Kit · ${formatMicDuration(durSec)}${warnSilence}`);
                         }
                     })
                     : null;
@@ -5294,7 +5311,8 @@
                             if (micStatus) micStatus.textContent = '⚠ Enregistrement micro non supporté ici. Utilisez « 📎 Importer un audio vocal » (note vocale téléphone).';
                             return;
                         }
-                        audioRecorderIA.start();
+                        const chosenDevId = (meterDevSel && meterDevSel.style.display !== 'none' && meterDevSel.value) ? meterDevSel.value : 'default';
+                        audioRecorderIA.start(chosenDevId);
                         return;
                     }
 

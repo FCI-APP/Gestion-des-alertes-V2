@@ -3963,16 +3963,18 @@
         return {
             supported: true,
             isRunning: () => running,
-            start: async () => {
+            start: async (deviceIdOverride) => {
                 if (running) return;
                 try {
-                    mediaStream = await nav.mediaDevices.getUserMedia({
-                        audio: {
-                            echoCancellation: true,
-                            noiseSuppression: true,
-                            autoGainControl: true
-                        }
-                    });
+                    const audioConstraints = {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    };
+                    if (deviceIdOverride && deviceIdOverride !== 'default') {
+                        audioConstraints.deviceId = { ideal: deviceIdOverride };
+                    }
+                    mediaStream = await nav.mediaDevices.getUserMedia({ audio: audioConstraints });
                     const track = mediaStream.getAudioTracks && mediaStream.getAudioTracks()[0];
                     const deviceLabel = (track && track.label) ? track.label : 'Microphone actif';
 
@@ -3987,11 +3989,14 @@
                     heardVoice = false;
                     startTs = Date.now();
 
-                    // VU-mètre léger (150 ms) pour confirmer immédiatement que le micro du PC ou le kit capte bien la voix
+                    // VU-mètre léger (150 ms) avec reprise AudioContext garantie + sensibilité adaptée PC portable & kit
                     const AudioCtx = globalScope.AudioContext || globalScope.webkitAudioContext;
                     if (AudioCtx && typeof cb.onLevel === 'function') {
                         try {
                             audioCtx = new AudioCtx();
+                            if (audioCtx.state === 'suspended' && typeof audioCtx.resume === 'function') {
+                                try { await audioCtx.resume(); } catch (e) {}
+                            }
                             const source = audioCtx.createMediaStreamSource(mediaStream);
                             const analyser = audioCtx.createAnalyser();
                             analyser.fftSize = 256;
@@ -4006,8 +4011,8 @@
                                     sumSq += v * v;
                                 }
                                 const rms = Math.sqrt(sumSq / dataArr.length);
-                                const pct = Math.min(100, Math.round(rms * 380));
-                                if (pct >= 8) heardVoice = true;
+                                const pct = Math.min(100, Math.round(rms * 700));
+                                if (pct >= 3) heardVoice = true;
                                 cb.onLevel(pct, heardVoice);
                             }, 150);
                         } catch (e) {}

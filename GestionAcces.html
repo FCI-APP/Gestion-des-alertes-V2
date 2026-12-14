@@ -16,7 +16,7 @@
     <!-- Noyau Universel Agent Contrôleur IA (AC) — Configuration Mode Hybride Admin -->
     <link rel="stylesheet" href="agent-controleur-ui.css?v=4">
     <script src="agent-controleur-ia.js?v=4"></script>
-    <script src="agent-controleur-livrables.js"></script>
+    <script src="agent-controleur-livrables.js?v=5"></script>
     <!-- SheetJS (xlsx) pour les exports Excel (sauvegardes individuelles, fiches identifiants, mots de passe modifiés) -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
@@ -671,14 +671,6 @@
         </div>
 
         <div class="sidebar-bottom">
-            <div class="sidebar-agent-card" title="Agent Contrôleur IA (AC) — Copilote officiel Barid Al-Maghrib · GA V2">
-                <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="sidebar-agent-photo">
-                <div class="sidebar-agent-meta">
-                    <div class="sidebar-agent-name">Agent Contrôleur IA (AC)</div>
-                    <div class="sidebar-agent-role">Copilote Barid Al-Maghrib</div>
-                </div>
-            </div>
-
             <div class="sidebar-user-box">
                 <div class="sidebar-account-type" id="sidebar-account-type">Compte Administrateur</div>
                 <div class="sidebar-user-name" id="sidebar-user-name">admin-siege</div>
@@ -743,7 +735,8 @@
             <div class="ac-panel-body" id="ac-ga-top-body">
                 <div class="ac-actions-bar" style="margin-top:0;margin-bottom:10px;">
                     <button type="button" class="ac-btn ac-btn-primary" id="ac-ga-diag-btn" title="Analyser l'état actuel des 40 comptes, licences, mots de passe, Firebase et Moteur IA">🛡️ Diagnostic Sécurité &amp; Licences IA</button>
-                    <button type="button" class="ac-btn ac-btn-gold" id="ac-ga-goto-ia-tab" title="Ouvrir directement l'onglet 5 : Configuration Moteur IA Hybride (Gemini / ChatGPT / Groq)">⚙️ Configurer Moteur IA (Gemini / OpenAI)</button>
+                    <button type="button" class="ac-btn ac-btn-gold" id="ac-ga-open-studio" title="Ouvrir le Centre de rapports et présentation (Word-PDF-PPT) avec validation obligatoire">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-ga-goto-ia-tab" title="Ouvrir directement l'onglet 5 : Configuration Moteur IA Hybride (Gemini / ChatGPT / Groq)">⚙️ Configurer Moteur IA (Gemini / OpenAI)</button>
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-ga-goto-backup-tab" title="Ouvrir l'onglet 2 : Sauvegarde et Restauration BDD V2">💾 Sauvegardes BDD V2</button>
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-ga-goto-pwd-tab" title="Ouvrir l'onglet 4 : Gestion des mots de passe (41 comptes)">🔑 Mots de passe (41)</button>
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-ga-coach-toggle" title="Poser une question à Agent Contrôleur IA sur l'administration GA V2">💬 Coach Q&amp;R Admin IA</button>
@@ -1345,6 +1338,15 @@
             bindTabJump('ac-ga-goto-ia-tab', 'btnTabAgentIA', 'acHybridAdminPanel');
             bindTabJump('ac-ga-goto-backup-tab', 'btnTabBackups', 'tabBackups');
             bindTabJump('ac-ga-goto-pwd-tab', 'btnTabPasswords', 'tabPasswords');
+            const openStudioAdminBtn = $('ac-ga-open-studio');
+            if (openStudioAdminBtn) {
+                openStudioAdminBtn.addEventListener('click', () => {
+                    const LIV = window.AgentControleurLivrables;
+                    if (!LIV || typeof LIV.ouvrirStudioRapports !== 'function') return;
+                    const u = (window.GAAuth && typeof window.GAAuth.getCurrentUser === 'function') ? window.GAAuth.getCurrentUser() : null;
+                    LIV.ouvrirStudioRapports({ user: u });
+                });
+            }
 
             const diagBtn = $('ac-ga-diag-btn');
             if (diagBtn && topOutEl) {

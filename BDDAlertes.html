@@ -18,7 +18,7 @@
     <!-- Module universel Agent Contrôleur IA (AC) — Synthèses Multi-Niveaux & Centre de Rapports -->
     <link rel="stylesheet" href="agent-controleur-ui.css?v=4">
     <script src="agent-controleur-ia.js?v=4"></script>
-    <script src="agent-controleur-livrables.js"></script>
+    <script src="agent-controleur-livrables.js?v=5"></script>
     <style>
         html, :root, body {
             color-scheme: light only !important;
@@ -648,14 +648,6 @@
         </div>
 
         <div class="sidebar-bottom">
-            <div class="sidebar-agent-card" title="Agent Contrôleur IA (AC) — Copilote officiel Barid Al-Maghrib · GA V2">
-                <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="sidebar-agent-photo">
-                <div class="sidebar-agent-meta">
-                    <div class="sidebar-agent-name">Agent Contrôleur IA (AC)</div>
-                    <div class="sidebar-agent-role">Copilote Barid Al-Maghrib</div>
-                </div>
-            </div>
-
             <div class="sidebar-user-box">
                 <div class="sidebar-account-type" id="sidebar-account-type">Compte contrôleur</div>
                 <div class="sidebar-user-name" id="sidebar-user-name">RABAT-001</div>
@@ -702,7 +694,7 @@
                 <button type="button" id="btn-export-excel" class="btn btn-sm" title="Télécharger la BDD des alertes filtrée au format Excel (.xlsx / .xls)">Exporter Excel</button>
                 <button type="button" id="btn-export-word" class="btn btn-sm" title="Télécharger la BDD des alertes filtrée au format Word (.doc)">Exporter Word</button>
                 <button type="button" id="btn-print" class="btn btn-sm" title="Télécharger directement la BDD des alertes filtrée au format PDF (.pdf)">Exporter PDF</button>
-                <button type="button" id="ac-bdd-open-studio-top" class="btn btn-sm" style="background:#D9A61E;color:#0F172A;border-color:#B7890E;font-weight:800;" title="Ouvrir le Centre de Rapports &amp; Présentations Agent Contrôleur IA (Word, PDF, PowerPoint modifiable avec N vs N-1 et validation)">📄 Rapports IA (Word·PDF·PPT)</button>
+                <button type="button" id="ac-bdd-open-studio-top" class="btn btn-sm" style="background:#D9A61E;color:#0F172A;border-color:#B7890E;font-weight:800;" title="Ouvrir le Centre de rapports et présentation (Word-PDF-PPT) Agent Contrôleur IA avec N vs N-1 et validation obligatoire">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
                 <button type="button" id="btn-reset-filters" class="btn btn-sm">Vider filtres</button>
             </div>
         </header>
@@ -755,14 +747,14 @@
             </button>
         </section>
 
-        <!-- 2 BIS. AGENT CONTRÔLEUR IA (AC) — TÂCHE 7 (SYNTHÈSES MULTI-NIVEAUX) & TÂCHE 9 (CENTRE DE RAPPORTS) -->
-        <section class="ac-panel" id="ac-bdd-panel" aria-label="Agent Contrôleur IA — Synthèse Décisionnelle et Centre de Rapports" style="margin-bottom:16px;">
+        <!-- 2 BIS. AGENT CONTRÔLEUR IA (AC) — TÂCHE 7 (SYNTHÈSES MULTI-NIVEAUX) & TÂCHE 9 (CENTRE DE RAPPORTS ET PRÉSENTATION) -->
+        <section class="ac-panel" id="ac-bdd-panel" aria-label="Agent Contrôleur IA — Synthèse Décisionnelle et Centre de rapports et présentation (Word-PDF-PPT)" style="margin-bottom:16px;">
             <div class="ac-panel-header">
                 <div class="ac-panel-brand">
                     <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="ac-avatar">
                     <div>
-                        <div class="ac-panel-title">Agent Contrôleur IA (AC) — Synthèse Décisionnelle &amp; Centre de Rapports</div>
-                        <div class="ac-panel-subtitle">Tâche 7 : Synthèse multi-niveaux dynamique (périmètre filtré &amp; récurrences multi-années) · Tâche 9 : Rapports Word / PDF / PowerPoint modifiable avec N vs N-1.</div>
+                        <div class="ac-panel-title">Agent Contrôleur IA (AC) — Synthèse Décisionnelle &amp; Centre de rapports et présentation (Word-PDF-PPT)</div>
+                        <div class="ac-panel-subtitle">Tâche 7 : Synthèse multi-niveaux dynamique (périmètre filtré &amp; récurrences multi-années) · Tâche 9 : Rapports détaillés Word / PDF / PowerPoint modifiable avec N vs N-1.</div>
                     </div>
                 </div>
                 <div class="ac-header-right">
@@ -774,7 +766,7 @@
                 <div class="ac-actions-bar" style="margin-top:0;margin-bottom:10px;">
                     <button type="button" class="ac-btn ac-btn-primary" id="ac-bdd-refresh-synth">📊 Actualiser la Synthèse (Périmètre affiché)</button>
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-bdd-enrich-ai" title="Demander à l'IA Générative (Gemini / ChatGPT / Groq) de rédiger une note de synthèse Comité de Direction sur le périmètre affiché">🧠 Enrichir par IA Générative</button>
-                    <button type="button" class="ac-btn ac-btn-gold" id="ac-bdd-open-studio" title="Ouvrir le Centre de Rapports &amp; Présentations pré-rempli avec vos filtres actuels (7 modèles, Agenda Date début/fin, N vs N-1, Word / PDF / PPTX)">📄 Centre de Rapports &amp; Présentations (Word · PDF · PPT)</button>
+                    <button type="button" class="ac-btn ac-btn-gold" id="ac-bdd-open-studio" title="Ouvrir le Centre de rapports et présentation (Word-PDF-PPT) pré-rempli avec vos filtres actuels (7 modèles, Agenda Date début/fin, N vs N-1)">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-bdd-export-synth-toggle" title="Télécharger directement cette synthèse en fichier Word (.doc) ou PDF (.pdf)">📥 Télécharger la synthèse (Word / PDF) ▾</button>
                 </div>
                 <div id="ac-bdd-export-synth-menu" style="display:none;margin-bottom:10px;padding:9px 12px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:8px;align-items:center;gap:8px;flex-wrap:wrap;">

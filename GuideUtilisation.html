@@ -11,7 +11,7 @@
     <script src="ga-guide-data.js"></script>
     <link rel="stylesheet" href="agent-controleur-ui.css?v=4">
     <script src="agent-controleur-ia.js?v=4"></script>
-    <script src="agent-controleur-livrables.js"></script>
+    <script src="agent-controleur-livrables.js?v=5"></script>
     <style>
         :root {
             --yellow-bg: #FFF3A1;
@@ -718,14 +718,6 @@
         </div>
 
         <div class="sidebar-bottom">
-            <div class="sidebar-agent-card" title="Agent Contrôleur IA (AC) — Copilote officiel Barid Al-Maghrib · GA V2">
-                <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="sidebar-agent-photo">
-                <div class="sidebar-agent-meta">
-                    <div class="sidebar-agent-name">Agent Contrôleur IA (AC)</div>
-                    <div class="sidebar-agent-role">Copilote Barid Al-Maghrib</div>
-                </div>
-            </div>
-
             <div class="sidebar-user-box">
                 <div class="sidebar-account-type" id="sidebar-account-type">Compte</div>
                 <div class="sidebar-user-name" id="sidebar-user-name">—</div>
@@ -745,7 +737,7 @@
                 <div>
                     <button type="button" id="btn-mobile-menu" class="btn btn-sm btn-gold mobile-menu-btn" style="margin-bottom:10px;">☰ Feuilles</button>
                     <h1>Feuille 5 : Guide d'utilisation — Gestion Des Alertes (GA) V2</h1>
-                    <p>Manuel interactif officiel de la Division Contrôle Permanent (Barid Al-Maghrib) : Agent Contrôleur IA (AC), dictée FR / Darija &amp; import audio, partage, archivage direct, BDD V2 triée du plus récent au plus ancien, pilotage 3 niveaux, Studio Rapports (Word / PDF / PPTX) et administration IA Hybride.</p>
+                    <p>Manuel interactif officiel de la Division Contrôle Permanent (Barid Al-Maghrib) : Agent Contrôleur IA (AC), dictée FR / Darija &amp; import audio, partage, archivage direct, BDD V2 triée du plus récent au plus ancien, pilotage 3 niveaux, Centre de rapports et présentation (Word-PDF-PPT) et administration IA Hybride.</p>
                     <div class="header-badges">
                         <span class="h-pill h-pill-ok">✓ Consultation seule · Zéro modification BDD</span>
                         <span class="h-pill h-pill-gold" id="guide-version-pill">Guide GA V2.1 — Officiel avec Agent Contrôleur IA (AC) &amp; Dictée Darija / FR</span>
@@ -786,7 +778,7 @@
                     <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="ac-avatar">
                     <div>
                         <div class="ac-panel-title">Agent Contrôleur IA (AC) — Coach Q&amp;R &amp; Assistant du Guide Officiel</div>
-                        <div class="ac-panel-subtitle">Posez votre question en langage naturel sur GA V2 (dictée FR/Darija, audio PC/téléphone, partage, archivage, BDD, Studio Rapports, Gemini IA) — réponse immédiate.</div>
+                        <div class="ac-panel-subtitle">Posez votre question en langage naturel sur GA V2 (dictée FR/Darija, audio PC/téléphone, partage, archivage, BDD, Centre de rapports et présentation (Word-PDF-PPT), Gemini IA) — réponse immédiate.</div>
                     </div>
                 </div>
                 <div class="ac-header-right">
@@ -798,14 +790,15 @@
                 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
                     <input type="text" id="ac-guide-question" class="ac-input" style="flex:1;min-width:240px;" placeholder="Posez une question à Agent Contrôleur IA (ex. : Comment activer la dictée vocale ou importer un vocal WhatsApp ?)...">
                     <button type="button" class="ac-btn ac-btn-primary" id="ac-guide-ask-btn">🧠 Demander à AC</button>
-                    <button type="button" class="ac-btn ac-btn-gold" id="ac-guide-jump-ac" title="Aller directement à la Rubrique 4 bis : Agent Contrôleur IA & Studio Rapports">📖 Rubrique 4 bis (IA)</button>
+                    <button type="button" class="ac-btn ac-btn-gold" id="ac-guide-open-studio" title="Ouvrir le Centre de rapports et présentation (Word-PDF-PPT) avec validation obligatoire">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-guide-jump-ac" title="Aller directement à la Rubrique 4 bis : Agent Contrôleur IA & Centre de rapports et présentation (Word-PDF-PPT)">📖 Rubrique 4 bis (IA)</button>
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-guide-jump-audio" title="Aller directement aux Procédures I & J : Dictée vocale FR/Darija et réglage micro PC">🎤 Guide Audio &amp; Dictée</button>
                 </div>
                 <div class="ac-actions-bar" style="margin-top:0;margin-bottom:8px;">
                     <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="Comment activer la dictée vocale FR/Darija sur PC portable, kit écouteurs ou importer un audio WhatsApp ?" style="font-size:0.75rem;padding:5px 10px;">🎤 Dictée FR/Darija &amp; Audio PC</button>
                     <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="Comment partager une alerte puis l'archiver directement dans la BDD V2 ?" style="font-size:0.75rem;padding:5px 10px;">📤 Partager &amp; Archiver BDD V2</button>
                     <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="À quoi servent les boutons Reformuler, Qualifier risque, Recommandation SMART, Doublons multi-années et Suivi 2ème contrôle ?" style="font-size:0.75rem;padding:5px 10px;">⚡ Boutons IA &amp; Reformuler</button>
-                    <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="Comment générer un rapport Word, PDF ou PowerPoint modifiable avec comparatif N vs N-1 dans le Studio Rapports ?" style="font-size:0.75rem;padding:5px 10px;">📄 Rapports Word / PDF / PPTX</button>
+                    <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="Comment générer un rapport détaillé Word, PDF ou PowerPoint modifiable avec comparatif N vs N-1 dans le Centre de rapports et présentation (Word-PDF-PPT) ?" style="font-size:0.75rem;padding:5px 10px;">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
                     <button type="button" class="ac-btn ac-btn-outline ac-guide-quick" data-q="Comment activer la clé API Google Gemini dans Gestion des accès pour le mode IA Hybride ?" style="font-size:0.75rem;padding:5px 10px;">🔑 Activer Gemini IA Hybride</button>
                 </div>
                 <div id="ac-guide-answer-box" style="display:none;background:#FFFFFF;border:1.5px solid #93C5FD;border-radius:10px;padding:12px 14px;font-size:0.84rem;color:#0F172A;line-height:1.55;white-space:pre-line;"></div>
@@ -816,7 +809,7 @@
         <section class="control-strip" aria-label="Recherche et filtre par profil">
             <div class="search-row">
                 <div class="search-input-wrap">
-                    <input type="search" id="guide-search-input" placeholder="Rechercher un bouton, une feuille, une tâche IA ou une question (ex. Agent IA, Reformuler, Gemini, Studio Rapports, Exporter PDF, Partager, Archiver, Doublons)..." autocomplete="off">
+                    <input type="search" id="guide-search-input" placeholder="Rechercher un bouton, une feuille, une tâche IA ou une question (ex. Agent IA, Reformuler, Gemini, Centre de rapports et présentation, Exporter PDF, Partager, Archiver, Doublons)..." autocomplete="off">
                     <button type="button" class="search-clear-btn" id="btn-clear-search" title="Effacer la recherche" aria-label="Effacer la recherche">×</button>
                 </div>
                 <span class="search-meta" id="search-count-meta">Tapez un mot-clé pour rechercher instantanément</span>
@@ -1298,7 +1291,7 @@
                     searchIndex.push({ target: 'rub-ac', cat: '4 bis. Agent Contrôleur IA (AC)', title: 'Agent Contrôleur IA (AC) — Mode Hybride & 9 Tâches', text: ac.intro });
                     document.getElementById('rub-ac').innerHTML = `
                         <div class="sec-head">
-                            <h2>4 bis. 🧠 Agent Contrôleur IA (AC) &amp; Studio Rapports (GA V2)</h2>
+                            <h2>4 bis. 🧠 Agent Contrôleur IA (AC) &amp; Centre de rapports et présentation (Word-PDF-PPT)</h2>
                             <span class="sec-badge">9 Tâches · Mode Hybride</span>
                         </div>
                         <div class="sec-body">
@@ -1777,7 +1770,7 @@
             <li>Première utilisation &amp; Prise en main rapide</li>
             <li>Découverte de l'interface, codes couleurs &amp; badges</li>
             <li>Guide détaillé par feuille (Captures annotées &amp; Exemples Mode démo)</li>
-            <li>Agent Contrôleur IA (AC) — 9 Tâches, Mode Hybride &amp; Studio Rapports (GA V2)</li>
+            <li>Agent Contrôleur IA (AC) — 9 Tâches, Mode Hybride &amp; Centre de rapports et présentation (Word-PDF-PPT)</li>
             <li>Procédures de travail pas à pas</li>
             <li>Questions fréquentes (FAQ)</li>
             <li>Résolution des problèmes courants</li>
@@ -1894,7 +1887,7 @@
     }).join('')}
 
     ${data.agentControleur ? `
-    <h1 class="rub page-break">4 bis. Agent Contrôleur IA (AC) — 9 Tâches, Mode Hybride &amp; Studio Rapports (GA V2)</h1>
+    <h1 class="rub page-break">4 bis. Agent Contrôleur IA (AC) — 9 Tâches, Mode Hybride &amp; Centre de rapports et présentation (Word-PDF-PPT)</h1>
     <p>${esc(data.agentControleur.intro)}</p>
     <h2 class="sub">Architecture Hybride &amp; Garde-fous métiers</h2>
     <table class="data-tbl" cellspacing="0" cellpadding="0">
@@ -2036,6 +2029,15 @@
                         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                     });
                 }
+                const openStudioGuideBtn = document.getElementById('ac-guide-open-studio');
+                if (openStudioGuideBtn) {
+                    openStudioGuideBtn.addEventListener('click', () => {
+                        const LIV = window.AgentControleurLivrables;
+                        if (!LIV || typeof LIV.ouvrirStudioRapports !== 'function') return;
+                        const u = (window.GAAuth && typeof window.GAAuth.getCurrentUser === 'function') ? window.GAAuth.getCurrentUser() : null;
+                        LIV.ouvrirStudioRapports({ user: u });
+                    });
+                }
                 if (jumpAudio) {
                     jumpAudio.addEventListener('click', () => {
                         const cards = Array.from(document.querySelectorAll('#rub-5 .proc-card'));
@@ -2102,7 +2104,7 @@
                             const cloudReady = cfg && cfg.mode === 'HYBRID_CLOUD' && String(cfg.apiKey || '').trim().length >= 10;
                             if (cloudReady) {
                                 const aiAns = await IA.repondreCoachQuestionAsync(q, {
-                                    objet: 'Guide d\'utilisation officiel GA V2 (Feuille 1 Fiches & Dictée FR/Darija/Audio, Feuille 2 BDD triée anti-chronologique, Feuille 3 Analyse 3 niveaux & Studio Rapports Word/PDF/PPTX N vs N-1, Feuille 4 Gestion des accès & Gemini Hybride)'
+                                    objet: 'Guide d\'utilisation officiel GA V2 (Feuille 1 Fiches & Dictée FR/Darija/Audio, Feuille 2 BDD triée anti-chronologique, Feuille 3 Analyse 3 niveaux & Centre de rapports et présentation (Word-PDF-PPT) N vs N-1, Feuille 4 Gestion des accès & Gemini Hybride)'
                                 });
                                 ansBox.textContent = aiAns;
                                 return;

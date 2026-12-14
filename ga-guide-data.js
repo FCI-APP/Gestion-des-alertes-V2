@@ -27,25 +27,25 @@
                 id: 'ALL',
                 label: 'Tous les profils',
                 short: 'Tous',
-                summary: 'Affiche l\'intégralité du guide officiel GA V2 (socle illustré & annoté + module Agent Contrôleur IA (AC), Studio Rapports Word/PDF/PPTX, exports directs Excel/Word/PDF, Espace Siège, Régions et Administration).'
+                summary: 'Affiche l\'intégralité du guide officiel GA V2 (socle illustré & annoté + module Agent Contrôleur IA (AC), Centre de rapports et présentation (Word-PDF-PPT) Word/PDF/PPTX, exports directs Excel/Word/PDF, Espace Siège, Régions et Administration).'
             },
             {
                 id: 'CONTROLEUR',
                 label: 'Contrôleur régional',
                 short: 'Contrôleur régional',
-                summary: '34 comptes répartis sur 10 Directions Régionales (135 centres). Saisie manuelle ou assistée par Agent Contrôleur IA (AC), partage (Siège + région), archivage BDD V2, synthèses décisionnelles, Studio Rapports et analyses Centre & Région.'
+                summary: '34 comptes répartis sur 10 Directions Régionales (135 centres). Saisie manuelle ou assistée par Agent Contrôleur IA (AC), partage (Siège + région), archivage BDD V2, synthèses décisionnelles, Centre de rapports et présentation (Word-PDF-PPT) et analyses Centre & Région.'
             },
             {
                 id: 'CHEF_SERVICE',
                 label: 'Chef de service (Siège)',
                 short: 'Chef de service',
-                summary: '5 comptes Siège (chef service-001 à chef service-005). Visibilité nationale, Agent Contrôleur IA (AC), publication au réseau national, analyses Centre/Région/National, Studio Présentations Comité N vs N-1 et archivage Année/Mois V2.'
+                summary: '5 comptes Siège (chef service-001 à chef service-005). Visibilité nationale, Agent Contrôleur IA (AC), publication au réseau national, analyses Centre/Région/National, Centre de rapports et présentation (Word-PDF-PPT) N vs N-1 et archivage Année/Mois V2.'
             },
             {
                 id: 'DIRECTEUR',
                 label: 'Directeur (Siège)',
                 short: 'Directeur',
-                summary: '1 compte Siège (directeur-001). Supervision globale, publication au réseau national, synthèses multi-niveaux enrichies par IA Générative, Studio Rapports & Présentations PPTX N vs N-1 et exports directs Excel/Word/PDF.'
+                summary: '1 compte Siège (directeur-001). Supervision globale, publication au réseau national, synthèses multi-niveaux enrichies par IA Générative, Centre de rapports et présentation (Word-PDF-PPT) PPTX N vs N-1 et exports directs Excel/Word/PDF.'
             },
             {
                 id: 'ADMIN',
@@ -61,16 +61,16 @@
         presentation: {
             introductionStrategique: {
                 titre: "Introduction — Pourquoi Gestion Des Alertes (GA) V2 avec Agent Contrôleur IA (AC) transforme le contrôle permanent à Barid Al-Maghrib",
-                accroche: "Allier la rigueur institutionnelle du socle GA V1 (conservé 100 % intact) à la puissance du module universel « Agent Contrôleur IA (AC) » et du Centre de Rapports & Présentations Word / PDF / PowerPoint modifiable.",
+                accroche: "Allier la rigueur institutionnelle du socle GA V1 (conservé 100 % intact) à la puissance du module universel « Agent Contrôleur IA (AC) » et du Centre de rapports et présentation (Word-PDF-PPT) Word / PDF / PowerPoint modifiable.",
                 paragraphes: [
                     "Gestion Des Alertes (GA) V2 conserve l'intégralité du dispositif éprouvé de GA V1 — 5 feuilles, 41 comptes nominatifs Firebase, 10 Directions Régionales (140 centres), workflow sécurisé Partager → Archiver, publication nationale sans doublon et archivage haute capacité Année/Mois — tout en fonctionnant dans un espace strictement isolé (collections Firestore dédiées ga_v2_*, dépôt d'archives privé dédié FCI-APP/Gestion-des-alertes-V2-archives et base locale IndexedDB GA_V2_HighCapacity_DB) garantissant zéro impact sur GA V1 en production.",
                     "La grande innovation de GA V2 est l'intégration du module universel Plug & Play « Agent Contrôleur IA (AC) » (conçu par AIT BABA ISMAIL, Contrôleur Permanent — Région Marrakech). À partir d'un simple brouillon en tirets (sans limite de lignes) ou d'une dictée vocale, AC structure automatiquement les 11 champs de la fiche selon 9 processus métiers Barid Al-Maghrib, 3 niveaux rédactionnels et 6 styles d'expression, qualifie le risque, formule une recommandation SMART, contrôle la qualité, détecte les doublons et récurrences multi-années sur toute la BDD et dialogue en direct avec le contrôleur via le menu « 🔄 Reformuler ▾ » et « 💬 Proposer votre amélioration ».",
-                    "Pour le pilotage managérial et les Comités de Direction, GA V2 introduit des Synthèses Décisionnelles Multi-Niveaux en temps réel sur les Feuilles 2 et 3, un Centre de Rapports & Présentations à la demande (7 périodicités, 7 modèles professionnels, 3 formes, Agenda Date début/fin, comparatifs automatiques N vs N-1, import de trames Direction et Visa de validation humaine obligatoire), ainsi que les 3 boutons de téléchargement direct « Exporter Excel », « Exporter Word » et « Exporter PDF » (moteur PDF 1.4 natif 100 % hors-ligne) sur l'ensemble des 5 feuilles."
+                    "Pour le pilotage managérial et les Comités de Direction, GA V2 introduit des Synthèses Décisionnelles Multi-Niveaux en temps réel sur les Feuilles 2 et 3, un Centre de rapports et présentation (Word-PDF-PPT) à la demande (7 périodicités, 7 modèles professionnels, 3 formes, Agenda Date début/fin, comparatifs automatiques N vs N-1, import de trames Direction et Visa de validation humaine obligatoire), ainsi que les 3 boutons de téléchargement direct « Exporter Excel », « Exporter Word » et « Exporter PDF » (moteur PDF 1.4 natif 100 % hors-ligne) sur l'ensemble des 5 feuilles."
                 ],
                 highlights: [
                     { valeur: 'Agent IA (AC)', libelle: 'Mode Hybride : Moteur Expert Barid gratuit (0 clé API) + IA Générative Cloud (Gemini 3.5 / OpenAI / Groq)' },
                     { valeur: '100 % Isolé V2', libelle: 'Collections Firestore ga_v2_* + archives dédiées V2 · GA V1 en production 100 % intacte' },
-                    { valeur: 'Studio Rapports', libelle: 'Word (.doc), PDF (.pdf) natif et PowerPoint modifiable (.pptx) avec comparatifs N vs N-1 & Visa obligatoire' },
+                    { valeur: 'Centre de rapports et présentation (Word-PDF-PPT)', libelle: 'Word (.doc), PDF (.pdf) natif et PowerPoint modifiable (.pptx) avec comparatifs N vs N-1 & Visa obligatoire' },
                     { valeur: '3 Exports / Feuille', libelle: 'Exporter Excel, Exporter Word et Exporter PDF direct (sans fenêtre d\'impression) sur les 5 feuilles' }
                 ],
                 conclusion: "En résumé, Gestion Des Alertes (GA) V2 dote la Division Contrôle Permanent d'un véritable copilote IA souverain, modulaire et contrôlé par l'humain : le contrôleur reste toujours seul décideur (saisie manuelle ou assistée, validation obligatoire avant export, avis du chef de centre strictement préservé), tout en divisant par cinq le temps de rédaction et de reporting."
@@ -107,9 +107,9 @@
                     apres: 'Tableaux de bord 3 niveaux synchronisés avec les Synthèses Décisionnelles Multi-Niveaux AC (comparatifs N vs N-1, récurrences multi-années, enrichissement IA Générative et téléchargement direct Word / PDF).'
                 },
                 {
-                    axe: 'Restitution & Centre de Rapports / Présentations',
+                    axe: 'Restitution & Centre de rapports et présentation (Word-PDF-PPT)',
                     avant: 'Mise en forme répétitive des rapports périodiques et présentations PowerPoint pour les Comités de Direction.',
-                    apres: 'Studio Rapports & Présentations (7 périodicités, 7 modèles, 3 formes, Agenda Date début/fin, trames Direction, prévisualisation + Visa obligatoire) + boutons directs Exporter Excel / Word / PDF sur les 5 feuilles.'
+                    apres: 'Centre de rapports et présentation (Word-PDF-PPT) (7 périodicités, 7 modèles, 3 formes, Agenda Date début/fin, trames Direction, prévisualisation + Visa obligatoire) + boutons directs Exporter Excel / Word / PDF sur les 5 feuilles.'
                 },
                 {
                     axe: 'Sécurité, administration IA & prise en main',
@@ -117,7 +117,7 @@
                     apres: 'Feuille 4 enrichie d\'un 5e onglet « Agent Contrôleur IA (AC) » (bascule Moteur Expert local / IA Cloud Gemini 3.5 · OpenAI · Groq + partage aux 40 collaborateurs) et Guide V2 complet exportable.'
                 }
             ],
-            intro: "L'application Gestion Des Alertes (GA) V2 est la plateforme intelligente de la Division Contrôle Permanent (Direction Contrôle Générale — Barid Al-Maghrib) réunissant le socle collaboratif Cloud/Archives V2 et le module universel « Agent Contrôleur IA (AC) » (rédaction assistée, contrôle qualité, doublons multi-années, synthèses N vs N-1 et Studio Rapports Word / PDF / PowerPoint).",
+            intro: "L'application Gestion Des Alertes (GA) V2 est la plateforme intelligente de la Division Contrôle Permanent (Direction Contrôle Générale — Barid Al-Maghrib) réunissant le socle collaboratif Cloud/Archives V2 et le module universel « Agent Contrôleur IA (AC) » (rédaction assistée, contrôle qualité, doublons multi-années, synthèses N vs N-1 et Centre de rapports et présentation (Word-PDF-PPT)).",
             perimetre: [
                 {
                     titre: '1. Fiche des alertes & Agent Contrôleur IA (AC)',
@@ -127,12 +127,12 @@
                 {
                     titre: '2. BDD des alertes, Synthèse IA & Archives V2',
                     badge: 'Feuille 2',
-                    description: 'Base Cloud isolée ga_v2_* (12 colonnes + Historique), panneau Synthèse Décisionnelle AC synchronisé avec vos filtres (téléchargement direct Word/PDF + Studio Rapports), archivage Année/Mois sur FCI-APP/Gestion-des-alertes-V2-archives et exports directs Excel / Word / PDF.'
+                    description: 'Base Cloud isolée ga_v2_* (12 colonnes + Historique), panneau Synthèse Décisionnelle AC synchronisé avec vos filtres (téléchargement direct Word/PDF + Centre de rapports et présentation (Word-PDF-PPT)), archivage Année/Mois sur FCI-APP/Gestion-des-alertes-V2-archives et exports directs Excel / Word / PDF.'
                 },
                 {
-                    titre: '3. Analyse, Pilotage 3 Niveaux & Studio Comité',
+                    titre: '3. Analyse, Pilotage 3 Niveaux & Centre de rapports et présentation (Word-PDF-PPT)',
                     badge: 'Feuille 3',
-                    description: '3 sous-onglets permanents (Centre, Région, National Siège), panneau Synthèse Multi-Niveaux & Studio Présentations Comité PPTX (comparatifs N vs N-1, récurrences multi-années, enrichissement IA Générative), 4 graphiques Chart.js, matrice État × Risque et exports directs Excel / Word / PDF.'
+                    description: '3 sous-onglets permanents (Centre, Région, National Siège), panneau Synthèse Multi-Niveaux & Centre de rapports et présentation (Word-PDF-PPT) (comparatifs N vs N-1, récurrences multi-années, enrichissement IA Générative), 4 graphiques Chart.js, matrice État × Risque et exports directs Excel / Word / PDF.'
                 },
                 {
                     titre: '4. Gestion des accès & Configuration IA Hybride (Admin)',
@@ -144,7 +144,7 @@
                 siege: {
                     titre: 'Valeur ajoutée — Espace Siège (Admin, Directeur, 5 Chefs de service)',
                     points: [
-                        { cle: 'Studio Rapports & Présentations Comité N vs N-1', texte: 'Production en quelques secondes de rapports Word (.doc), PDF (.pdf) natif et présentations PowerPoint modifiables (.pptx) avec comparatifs automatiques N vs N-1, 7 modèles professionnels, trames de la Direction et Visa humain obligatoire.' },
+                        { cle: 'Centre de rapports et présentation (Word-PDF-PPT) — N vs N-1', texte: 'Production en quelques secondes de rapports Word (.doc), PDF (.pdf) natif et présentations PowerPoint modifiables (.pptx) avec comparatifs automatiques N vs N-1, 7 modèles professionnels, trames de la Direction et Visa humain obligatoire.' },
                         { cle: 'Pilotage centralisé du Moteur IA Hybride', texte: 'Depuis Feuille 4 → Onglet 5, l\'Administrateur choisit entre le Moteur Expert Barid intégré (0 clé API) et l\'IA Générative Cloud (Google Gemini 3.5, OpenAI ou Groq) et décide d\'en activer ou non le partage aux 40 collaborateurs.' },
                         { cle: 'Diffusion nationale intelligente & Traçabilité intégrale', texte: 'Publication réseau ciblée sans doublons, journal nominatif complet (y compris exports de rapports et synthèses) et pilotage consolidé des 140 centres sur 3 niveaux.' },
                         { cle: 'Archivage longue durée dédié V2', texte: 'Dépôt privé dédié FCI-APP/Gestion-des-alertes-V2-archives classé automatiquement par archives/AAAA/MM/ avec auto-partitionnement > 12 Mo et restauration sélective.' }
@@ -180,9 +180,9 @@
             },
             {
                 num: '03',
-                titre: 'Explorer les Synthèses IA, le Studio Rapports et les 3 exports directs',
+                titre: 'Explorer les Synthèses IA, le Centre de rapports et présentation (Word-PDF-PPT) et les 3 exports directs',
                 profils: ['ALL'],
-                detail: 'Sur les Feuilles 2 et 3, utilisez le panneau « Agent Contrôleur IA (AC) » pour télécharger la synthèse en Word/PDF ou ouvrir le Studio Rapports (Word, PDF, PowerPoint modifiable avec comparatif N vs N-1). Sur chacune des 5 feuilles, les boutons « Exporter Excel », « Exporter Word » et « Exporter PDF » téléchargent directement vos fichiers.'
+                detail: 'Sur les Feuilles 2 et 3, utilisez le panneau « Agent Contrôleur IA (AC) » pour télécharger la synthèse en Word/PDF ou ouvrir le Centre de rapports et présentation (Word-PDF-PPT) (Word, PDF, PowerPoint modifiable avec comparatif N vs N-1). Sur chacune des 5 feuilles, les boutons « Exporter Excel », « Exporter Word » et « Exporter PDF » téléchargent directement vos fichiers.'
             },
             {
                 num: '04',
@@ -266,8 +266,8 @@
                 {
                     num: 'Tâche 9',
                     feuille: 'Feuille 1 · 2 · 3',
-                    nom: 'Coach Q&R & Centre de Rapports / Présentations (Word · PDF · PPTX)',
-                    detail: 'Coach Q&R répond à vos questions méthodologiques Contrôle Permanent. Le Centre de Rapports & Présentations génère des livrables sur mesure : 7 périodicités, 7 modèles professionnels, 3 formes, Agenda Date début/fin avec comparatif automatique N vs N-1, téléchargement de modèles vierges, import d\'une trame officielle Direction, enrichissement IA et validation humaine obligatoire (Visa) avant export Word (.doc), PDF (.pdf) natif ou PowerPoint modifiable (.pptx).'
+                    nom: 'Coach Q&R & Centre de rapports et présentation (Word-PDF-PPT)',
+                    detail: 'Coach Q&R répond à vos questions méthodologiques Contrôle Permanent. Le Centre de rapports et présentation (Word-PDF-PPT) génère des livrables sur mesure : 7 périodicités, 7 modèles professionnels, 3 formes, Agenda Date début/fin avec comparatif automatique N vs N-1, téléchargement de modèles vierges, import d\'une trame officielle Direction, enrichissement IA et validation humaine obligatoire (Visa) avant export Word (.doc), PDF (.pdf) natif ou PowerPoint modifiable (.pptx).'
                 }
             ]
         },
@@ -283,7 +283,7 @@
                 },
                 {
                     nom: 'Bandeau supérieur d\'actions',
-                    description: 'Regroupe les actions rapides de la feuille active : Actualiser, Réinitialiser / Mode démo (Feuille 1), Archives Année/Mois / Historique / Vider BDD (Feuille 2), Studio Rapports IA (Feuilles 2 & 3), Vidéo GA V2 & Présentation PPT V2 (Feuille 5), ainsi que les 3 boutons de téléchargement direct « Exporter Excel », « Exporter Word » et « Exporter PDF » présents sur toutes les 5 feuilles.'
+                    description: 'Regroupe les actions rapides de la feuille active : Actualiser, Réinitialiser / Mode démo (Feuille 1), Archives Année/Mois / Historique / Vider BDD (Feuille 2), Centre de rapports et présentation (Word-PDF-PPT) (Feuilles 2 & 3), Vidéo GA V2 & Présentation PPT V2 (Feuille 5), ainsi que les 3 boutons de téléchargement direct « Exporter Excel », « Exporter Word » et « Exporter PDF » présents sur toutes les 5 feuilles.'
                 },
                 {
                     nom: 'Les 5 compteurs KPI cliquables',
@@ -378,7 +378,7 @@
                     { champ: 'Avis du responsable', obligatoire: 'Facultatif', exemple: 'Procès-verbal établi sur place ; vérification des opérations de la veille engagée.', explication: 'Réponse, observations ou plan d\'action du responsable du centre (alimente le KPI Taux de réponse entité).' }
                 ],
                 boutons: [
-                    { nom: 'Agent Contrôleur IA (AC) — Générer / Reformuler / Dialoguer', profils: ['ALL'], role: 'Panneau IA complet intégré : brouillon en tirets sans limite (9 processus, 8 exemples, 3 niveaux rédactionnels, 6 styles) → « ⚡ Générer la Fiche de A à Z », menu « 🔄 Reformuler ▾ » (Alerte, Recommandation, Risque, Reformuler tout, 💬 Proposer votre amélioration avec bouton ✓ Valider), Qualification risque, Recommandation SMART, Contrôle qualité IA, Doublons & Récurrences multi-années, Aide suivi 2e contrôle, Coach Q&R et Studio Rapports.' },
+                    { nom: 'Agent Contrôleur IA (AC) — Générer / Reformuler / Dialoguer', profils: ['ALL'], role: 'Panneau IA complet intégré : brouillon en tirets sans limite (9 processus, 8 exemples, 3 niveaux rédactionnels, 6 styles) → « ⚡ Générer la Fiche de A à Z », menu « 🔄 Reformuler ▾ » (Alerte, Recommandation, Risque, Reformuler tout, 💬 Proposer votre amélioration avec bouton ✓ Valider), Qualification risque, Recommandation SMART, Contrôle qualité IA, Doublons & Récurrences multi-années, Aide suivi 2e contrôle, Coach Q&R et Centre de rapports et présentation (Word-PDF-PPT).' },
                     { nom: '🎤 Dictée vocale (FR / Darija ar-MA / Audio IA Gemini) + VU-mètre', profils: ['ALL'], role: '3 modes au choix : « Audio IA Darija + FR (Recommandé) » (enregistrement local 100 % fluide sans ralentissement, fonctionne avec micro intégré PC portable ou kit, VU-mètre vert + sélecteur d\'entrée audio, transcrit par Gemini en tirets français), « FR (Dictée directe) » et « Darija / Arabe (ar-MA) ».' },
                     { nom: '📎 Importer un audio vocal (WhatsApp / Téléphone)', profils: ['ALL'], role: 'Idéal sur un PC fixe sans microphone : importez une note vocale enregistrée sur téléphone ou WhatsApp (.ogg, .opus, .m4a, .mp3, .wav, .webm, .aac, .amr jusqu\'à 18 Mo) — Gemini comprend la Darija, l\'Arabe et le Français et insère directement les tirets propres en français dans votre brouillon.' },
                     { nom: 'Formatage automatique des textes numérotés', profils: ['ALL'], role: 'Dans Objet, Alerte, Risque et Recommandation, tout texte numéroté (1., 2., 1), (1), 1°, •) est automatiquement affiché sur des lignes distinctes (formulaire, synthèse bleue, BDD et exports Word/PDF) sans altérer les dates ni les décimales.' },
@@ -481,7 +481,7 @@
                     }
                 ],
                 boutons: [
-                    { nom: 'Panneau Agent Contrôleur IA — Synthèse Multi-Niveaux & Studio Comité', profils: ['ALL'], role: 'Synchronisé avec la vue active (Centre, Région ou National) et vos filtres : génère la Note Comité de Direction (enrichissable par IA Générative), affiche les écarts N vs N-1 et récurrences multi-années, propose « 📥 Télécharger la synthèse (Word / PDF) ▾ », « 📄 Studio Rapports » et « 🎯 Présentation Comité PPTX ».' },
+                    { nom: 'Panneau Agent Contrôleur IA — Synthèse Multi-Niveaux & Centre de rapports et présentation (Word-PDF-PPT)', profils: ['ALL'], role: 'Synchronisé avec la vue active (Centre, Région ou National) et vos filtres : génère la Note Comité de Direction (enrichissable par IA Générative), affiche les écarts N vs N-1 et récurrences multi-années, propose « 📥 Télécharger la synthèse (Word / PDF) ▾ », « 📄 Centre de rapports et présentation (Word-PDF-PPT) » et « 🎯 Présentation Comité PPTX ».' },
                     { nom: 'Exporter Excel / Exporter Word / Exporter PDF', profils: ['ALL'], role: 'Télécharge directement le rapport analytique du niveau actif (Centre, Région ou National) en Excel multi-onglets, Word (.doc) ou PDF (.pdf natif hors-ligne, sans fenêtre d\'impression).' },
                     { nom: 'Analyse par centre', profils: ['ALL'], role: 'Met le focus sur le filtre Centre, compare le centre sélectionné à la Moyenne Régionale et Nationale (taux de clôture, risques majeurs, avis responsable), affiche les contrôleurs intervenants et adapte le graphique 3 par contrôleur.' },
                     { nom: 'Analyse par région', profils: ['ALL'], role: 'Verrouille le filtre Centre et analyse la région (verrouillée sur la région du compte pour un contrôleur) : couverture du parc de centres (X / Y centres avec puces cliquables), benchmark vs National (ou cible 75 %) et graphique par Centre.' },
@@ -589,7 +589,7 @@
                 titre: 'Procédure G — Générer et valider un Rapport ou une Présentation Comité (Word · PDF · PPTX)',
                 profils: ['ALL'],
                 etapes: [
-                    'Depuis Feuille 1, Feuille 2 ou Feuille 3, cliquez sur le bouton doré « 📄 Centre de Rapports & Présentations (Word · PDF · PPT) » (ou « 🎯 Présentation Comité PPTX » sur Feuille 3).',
+                    'Depuis Feuille 1, Feuille 2 ou Feuille 3, cliquez sur le bouton doré « 📄 Centre de rapports et présentation (Word-PDF-PPT) » (ou « 🎯 Présentation Comité PPTX » sur Feuille 3).',
                     'Étape 1 — Choisissez la périodicité (7 types), le Modèle professionnel (7 modèles), la Forme (Synthèse / Détaillé / Suivi) et les dates via l\'Agenda Date début / Date fin (comparatif N vs N-1 calculé automatiquement). Vous pouvez aussi télécharger un modèle vierge ou importer une trame de la Direction.',
                     'Étape 2 — Cliquez sur « Prévisualiser le rapport », relisez/modifiez librement les textes (ou cliquez sur « 🧠 Enrichir par IA Générative »).',
                     'Étape 3 — Cochez la case obligatoire de validation humaine (Visa Contrôle Permanent) puis cliquez sur « Valider & Générer Word », « Valider & Générer PDF » (téléchargement direct .pdf) ou « Valider & Générer PowerPoint (.pptx) ».'
@@ -750,7 +750,7 @@
                 solution: 'Vérifiez que l\'Administrateur a bien enregistré et partagé la clé Gemini (AQ.) dans Feuille 4 → Onglet 5, faites Ctrl + F5, et assurez-vous que le fichier audio fait moins de 18 Mo (.ogg, .m4a, .mp3, .wav).'
             },
             {
-                symptome: 'Un nouveau bouton (Agent IA, Reformuler, Exporter PDF, Studio Rapports, Importer audio...) n\'apparaît pas après une mise à jour',
+                symptome: 'Un nouveau bouton (Agent IA, Reformuler, Exporter PDF, Centre de rapports et présentation (Word-PDF-PPT), Importer audio...) n\'apparaît pas après une mise à jour',
                 cause: 'Le navigateur affiche une ancienne version enregistrée en cache.',
                 solution: 'Appuyez sur Ctrl + F5 (ou videz le cache puis rechargez) pour charger immédiatement la dernière version publiée sur GitHub Pages.'
             },
@@ -814,7 +814,7 @@
             {
                 titre: 'Validation des rapports, Sauvegarde & Gouvernance V2',
                 points: [
-                    'Dans le Centre de Rapports & Présentations, vérifiez toujours l\'aperçu N vs N-1 et apposez votre Visa de validation humaine avant tout export Word, PDF ou PowerPoint.',
+                    'Dans le Centre de rapports et présentation (Word-PDF-PPT), vérifiez toujours l\'aperçu N vs N-1 et apposez votre Visa de validation humaine avant tout export Word, PDF ou PowerPoint.',
                     'Effectuez un archivage complet mensuel (« Archiver toute la BDD (Année/Mois) ») depuis un poste Siège vers FCI-APP/Gestion-des-alertes-V2-archives.',
                     'Avant toute opération administrative sensible dans Feuille 4, créez un point de sauvegarde Cloud dans l\'Onglet 2 (ga_v2_backups).'
                 ]

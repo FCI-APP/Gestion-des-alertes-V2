@@ -559,6 +559,169 @@
     }
 
     // =========================================================================
+    // 3 BIS. GÉNÉRATEUR DE STRUCTURE DÉTAILLÉE (INTRO · COMMENTAIRES TABLEAUX · CONCLUSION)
+    // =========================================================================
+
+    function construireStructureDetailleeRapport(model) {
+        const s = model.synthese || {};
+        const k = s.kpi || { total: 0, parRisque: { CRITIQUE: 0, ELEVE: 0, MOYEN: 0, FAIBLE: 0 }, parEtat: { CLOTUREE: 0, EN_COURS: 0, NON_CLOTUREE: 0 }, matrice: { NON_CLOTUREE: { CRITIQUE: 0, ELEVE: 0, MOYEN: 0, FAIBLE: 0 }, EN_COURS: { CRITIQUE: 0, ELEVE: 0, MOYEN: 0, FAIBLE: 0 }, CLOTUREE: { CRITIQUE: 0, ELEVE: 0, MOYEN: 0, FAIBLE: 0 } }, tauxCloture: 0, sansAvis: 0, critiquesOuvertes: 0, suivisCount: 0, centresUniques: 0, couvertureParc: 0, topCentres: [], topRegions: [], topDomaines: [] };
+        const c = s.comparatif || null;
+        const prev = c ? c.precedent : null;
+        const mInfo = model.modelInfo || REPORT_MODELS.CONTROLE_AUDIT;
+        const fInfo = model.formInfo || REPORT_FORMS.DETAILLE;
+        const tInfo = model.typeInfo || REPORT_TYPES.MENSUEL;
+        const perim = model.perimetreLabel || 'Réseau Barid Al-Maghrib';
+        const perN = model.periodeLabel || 'Période en cours';
+        const perN1 = model.periodePrecedenteLabel || 'Période de référence N-1';
+        const isIndiv = model.type === 'DOSSIER_INDIVIDUEL';
+
+        const pct = (part, total) => (total > 0 ? Math.round((part / total) * 1000) / 10 : 0);
+        const totalOuvertes = (k.parEtat.NON_CLOTUREE || 0) + (k.parEtat.EN_COURS || 0);
+        const hautRisque = (k.parRisque.CRITIQUE || 0) + (k.parRisque.ELEVE || 0);
+        const partHautRisque = pct(hautRisque, k.total);
+        const partCritique = pct(k.parRisque.CRITIQUE || 0, k.total);
+        const topDom1 = (k.topDomaines && k.topDomaines[0]) || null;
+        const topDom2 = (k.topDomaines && k.topDomaines[1]) || null;
+        const topC1 = (k.topCentres && k.topCentres[0]) || null;
+        const topC2 = (k.topCentres && k.topCentres[1]) || null;
+        const topC3 = (k.topCentres && k.topCentres[2]) || null;
+
+        const objectifsParModele = {
+            DESCRIPTIF: "Ce rapport descriptif vise à restituer, de manière rigoureuse, factuelle et exhaustive, l'état consolidé des alertes de contrôle permanent enregistrées sur le périmètre retenu, sans biais d'interprétation, afin d'offrir aux responsables une photographie fiable de la situation opérationnelle.",
+            ANALYTIQUE: "Ce rapport analytique a pour vocation d'approfondir la compréhension des mécanismes générateurs d'anomalies, d'identifier les causes racines par processus métier Barid Al-Maghrib, de mesurer la concentration des risques et d'éclairer les arbitrages techniques et organisationnels.",
+            COMPARATIF: "Ce rapport comparatif met en perspective les performances et les niveaux d'exposition au risque entre la période analysée (N) et la période de référence (N-1), afin de détecter objectivement les améliorations durables, les dérives naissantes et les écarts nécessitant un redressement immédiat.",
+            CONTROLE_AUDIT: "Ce rapport de contrôle permanent et d'audit évalue la conformité des opérations par rapport au référentiel interne de Barid Al-Maghrib, qualifie les écarts constatés selon leur niveau de criticité, mesure l'efficacité du dispositif de maîtrise des risques et formalise des recommandations SMART vérifiables lors du 2ᵉ contrôle.",
+            INCIDENT_ENQUETE: "Ce rapport d'incident et d'enquête instruit de manière chronologique et documentée les anomalies majeures ou critiques détectées, précise leur exposition financière, sécuritaire ou réglementaire, et établit les mesures conservatoires et correctives urgentes à engager.",
+            RECOMMANDATION: "Cette note décisionnelle et de recommandations est élaborée à l'attention du management et du Comité de Direction afin de hiérarchiser les options d'arbitrage, concentrer les moyens de contrôle sur les entités les plus exposées et sécuriser le calendrier d'exécution des plans d'action.",
+            PREVISIONNEL: "Ce rapport prévisionnel exploite les tendances observées, les récurrences multi-années et la dynamique de clôture afin d'anticiper les zones de vulnérabilité futures et d'orienter de manière proactive la programmation des prochaines missions de contrôle permanent et d'inspection."
+        };
+
+        // 1. INTRODUCTION DÉTAILLÉE (3 sous-paragraphes)
+        const introCtx = isIndiv && model.fiche
+            ? `${objectifsParModele[mInfo.id] || objectifsParModele.CONTROLE_AUDIT} Il porte spécifiquement sur le dossier individuel d'alerte référencé « ${model.fiche.reference || 'Fiche en cours'} » concernant le centre ${model.fiche.centreConcerne || 'N/A'} (Région ${model.fiche.regionConcernee || 'N/A'}), instruit au format « ${fInfo.shortLabel} » sous la gouvernance de la Division Contrôle Permanent (Direction Contrôle Générale — Barid Al-Maghrib).`
+            : `${objectifsParModele[mInfo.id] || objectifsParModele.CONTROLE_AUDIT} Élaboré au format « ${fInfo.label} » (${tInfo.shortLabel}) par le module Agent Contrôleur IA (AC) de Gestion Des Alertes (GA) V2, il s'inscrit dans la démarche d'excellence, de rigueur et de maîtrise des risques de la Direction Contrôle Générale — Division Contrôle Permanent de Barid Al-Maghrib.`;
+
+        const introPerim = isIndiv && model.fiche
+            ? `Le présent dossier couvre l'anomalie relevée le ${formatDateFR(model.fiche.dateAlerte)} sur l'entité ${model.fiche.centreConcerne || 'N/A'} (Région ${model.fiche.regionConcernee || 'N/A'}), complétée par l'analyse de son historique multi-années en base de données (${(model.historiqueCentre || []).length} autre(s) alerte(s) archivée(s) sur le même centre). Les données proviennent directement de la base Cloud Firestore GA V2 et du référentiel d'archives officielles, garantissant intégrité et traçabilité.`
+            : `Le périmètre étudié couvre « ${perim} » sur la période ${perN}, mis en comparaison automatique avec ${perN1}. Sur la période active, ${k.total} alerte(s) ont été recensées sur ${k.centresUniques} centre(s) distinct(s) (soit ${k.couvertureParc} % du parc de référence de 140 centres)${prev ? `, contre ${prev.total} alerte(s) sur ${prev.centresUniques} centre(s) durant la période de référence N-1` : ''}. L'ensemble des données est extrait en temps réel de la base consolidée GA V2.`;
+
+        const introMethodo = isIndiv
+            ? `La démarche d'instruction repose sur quatre axes complémentaires : (1) la vérification factuelle des constats et pièces justificatives, (2) la qualification objective du risque selon la grille à 4 niveaux (Critique, Élevé, Moyen, Faible), (3) le contrôle qualité rédactionnel et la détection de récurrences multi-années, et (4) l'évaluation de la recommandation SMART et du suivi de 2ᵉ contrôle. Chaque tableau ci-dessous est accompagné d'une analyse commentée détaillée.`
+            : `L'évaluation s'appuie sur la méthodologie standardisée de la Division Contrôle Permanent : croisement de la gravité des risques (Critique, Élevé, Moyen, Faible) avec l'état d'avancement du traitement (Non clôturée, En cours, Clôturée), ventilation par processus métier Barid Al-Maghrib, mesure de la concentration territoriale et suivi des avis des chefs de centre. Chaque tableau présenté dans ce rapport est systématiquement accompagné d'un paragraphe analytique détaillé qui en explicite les chiffres clés et les enseignements opérationnels.`;
+
+        const introduction = {
+            titre: 'Introduction Générale & Cadrage de la Mission',
+            sousParagraphes: [
+                { titre: 'Contexte institutionnel et finalité du rapport', texte: introCtx },
+                { titre: 'Périmètre analysé, période de référence et sources de données', texte: introPerim },
+                { titre: 'Méthodologie de contrôle, grille de criticité et structuration', texte: introMethodo }
+            ]
+        };
+
+        // 2. COMMENTAIRES ANALYTIQUES DÉTAILLÉS POUR CHAQUE TABLEAU
+        const tableCommentaries = {};
+
+        // 2a. Dossier Individuel
+        if (isIndiv && model.fiche) {
+            const f = model.fiche;
+            const qScore = model.qualite ? model.qualite.score : 85;
+            const histNb = (model.historiqueCentre || []).length;
+            tableCommentaries.ficheDetail = `Lecture analytique de la fiche : le tableau récapitulatif ci-dessus consolide l'ensemble des 11 rubriques réglementaires de l'alerte « ${f.objet || 'Non précisé'} » détectée au centre ${f.centreConcerne || 'N/A'} le ${formatDateFR(f.dateAlerte)}. Le niveau de criticité retenu est « ${RISQUE_LABELS[f.niveauRisque] || f.niveauRisque || 'Non qualifié'} » avec un état de traitement actuel « ${ETAT_LABELS[f.etatAlerte] || f.etatAlerte || 'Non précisé'} ». Le contrôle qualité automatisé attribue un score de complétude de ${qScore}/100. Par ailleurs, la consultation de l'historique multi-années fait apparaître ${histNb} alerte(s) antérieure(s) sur cette même entité${histNb >= 3 ? ', ce qui caractérise un profil récurrent appelant une vigilance renforcée et un suivi de 2ᵉ contrôle rapproché' : ', permettant de situer cet écart dans son contexte opérationnel local'}. ${f.avisResponsable ? "L'avis du chef de centre a bien été consigné et intégré à l'évaluation de suivi." : "L'avis du chef de centre demeure à ce stade non renseigné (champ facultatif réservé à la saisie du responsable d'entité)."}`;
+        }
+
+        // 2b. Tableau KPIs & Comparaison N vs N-1
+        const volComment = c && prev
+            ? (k.total > prev.total
+                ? `Le volume global s'établit à ${k.total} alerte(s), en hausse par rapport aux ${prev.total} alerte(s) enregistrées en N-1 (${c.volume.formatted}), ce qui traduit soit une intensification de la pression de contrôle, soit une dégradation localisée de la conformité.`
+                : (k.total < prev.total
+                    ? `Le volume global recule à ${k.total} alerte(s) contre ${prev.total} en N-1 (${c.volume.formatted}), signalant une amélioration tendancielle de la conformité ou un périmètre de contrôle plus ciblé.`
+                    : `Le volume global demeure stable à ${k.total} alerte(s) par rapport à la période précédente (${prev.total}).`))
+            : `Sur la période analysée, ${k.total} alerte(s) ont été recensées sur ${k.centresUniques} centre(s) contrôlé(s) (${k.couvertureParc} % du parc national de 140 centres).`;
+
+        const critComment = k.parRisque.CRITIQUE > 0
+            ? `Les anomalies de niveau Critique représentent ${k.parRisque.CRITIQUE} dossier(s) (${partCritique} % du volume total), dont ${k.critiquesOuvertes} demeure(nt) encore ouvert(s) (non clôturés ou en cours) et concentre(nt) l'essentiel du risque résiduel immédiat.`
+            : `Aucune alerte de niveau Critique n'a été enregistrée sur la période, confirmant l'absence de défaillance majeure non maîtrisée sur ce périmètre.`;
+
+        const clotComment = `Le taux de clôture atteint ${k.tauxCloture} % (${k.parEtat.CLOTUREE} alerte(s) soldée(s) sur ${k.total})${c && prev ? ` contre ${prev.tauxCloture} % en N-1 (${c.tauxCloture.formatted})` : ''}, tandis que ${totalOuvertes} dossier(s) restent ouverts et ${k.sansAvis} alerte(s) ouverte(s) sont encore en attente d'un avis du chef de centre.`;
+
+        tableCommentaries.kpiComparatif = `Lecture analytique détaillée du tableau : ${volComment} ${critComment} ${clotComment} Sur le plan de la couverture territoriale, ${k.centresUniques} centre(s) ont fait l'objet d'un suivi actif (${k.couvertureParc} % du parc de référence), ce qui permet d'apprécier simultanément l'intensité des contrôles déployés et la capacité effective de redressement des entités.`;
+
+        // 2c. Tableau Matrice Croisée État × Risque
+        const m = k.matrice;
+        const critOuvertesNonClot = (m.NON_CLOTUREE.CRITIQUE || 0) + (m.NON_CLOTUREE.ELEVE || 0);
+        const critEnCours = (m.EN_COURS.CRITIQUE || 0) + (m.EN_COURS.ELEVE || 0);
+        const clotCritEleve = (m.CLOTUREE.CRITIQUE || 0) + (m.CLOTUREE.ELEVE || 0);
+        tableCommentaries.matrice = `Lecture analytique détaillée de la matrice : le croisement entre l'état d'avancement et le niveau de criticité met en évidence que les risques majeurs (Critique et Élevé) totalisent ${hautRisque} alerte(s), soit ${partHautRisque} % du portefeuille analysé (${k.parRisque.CRITIQUE} Critique(s), ${k.parRisque.ELEVE} Élevé(s), ${k.parRisque.MOYEN} Moyen(s) et ${k.parRisque.FAIBLE} Faible(s)). Dans la zone de risque résiduel prioritaire, on dénombre ${critOuvertesNonClot} dossier(s) Critique/Élevé encore « Non clôturé(s) » et ${critEnCours} dossier(s) Critique/Élevé « En cours » de régularisation, contre ${clotCritEleve} déjà « Clôturé(s) ». Les dossiers classés « Non clôturée » (${k.parEtat.NON_CLOTUREE} au total, soit ${pct(k.parEtat.NON_CLOTUREE, k.total)} %) requièrent une relance hiérarchique prioritaire avant toute dérive de délai, tandis que les ${k.parEtat.EN_COURS} dossier(s) « En cours » (${pct(k.parEtat.EN_COURS, k.total)} %) doivent faire l'objet d'une vérification documentaire lors du prochain 2ᵉ contrôle.`;
+
+        // 2d. Tableau Processus / Causes Racines
+        if (topDom1) {
+            const cumul2 = topDom2 ? Math.round((Number(topDom1.part) + Number(topDom2.part)) * 10) / 10 : Number(topDom1.part);
+            tableCommentaries.domaines = `Lecture analytique détaillée par processus : la ventilation des causes racines révèle une concentration marquée sur le processus « ${topDom1.domaine} », qui regroupe à lui seul ${topDom1.total} alerte(s), soit ${topDom1.part} % du total analysé${topDom2 ? `, suivi par le processus « ${topDom2.domaine} » avec ${topDom2.total} alerte(s) (${topDom2.part} %). Ensemble, ces deux processus concentrent ${cumul2} % des anomalies recensées (effet Pareto)` : ''}. Cette distribution indique que les vulnérabilités ne sont pas purement isolées mais reflètent des points de fragilité ciblés dans l'exécution opérationnelle et les contrôles de premier niveau. Un renforcement ciblé des procédures, des rappels de conformité et des grilles de vérification sur ${topDom1.domaine}${topDom2 ? ` et ${topDom2.domaine}` : ''} produira le levier de réduction de risque le plus rapide.`;
+        } else {
+            tableCommentaries.domaines = `Lecture analytique détaillée par processus : aucune concentration sectorielle significative n'est détectée sur la période analysée. Il convient de maintenir une surveillance équilibrée sur l'ensemble des processus métiers Barid Al-Maghrib (Caisse/Finance, Guichet, Courrier/Colis, Transport, Sécurité et Conformité).`;
+        }
+
+        // 2e. Tableau Top Entités Exposées
+        if (topC1) {
+            const top3Total = (topC1 ? topC1.total : 0) + (topC2 ? topC2.total : 0) + (topC3 ? topC3.total : 0);
+            const top3Share = pct(top3Total, k.total);
+            const top3List = [topC1, topC2, topC3].filter(Boolean).map((x) => `${x.centre} (${x.total} alerte(s), ${x.critiques} critique(s))`).join(', ');
+            tableCommentaries.topZones = `Lecture analytique détaillée des entités exposées : le classement met en lumière une concentration territoriale notable autour des entités de tête : ${top3List}. Les ${[topC1, topC2, topC3].filter(Boolean).length} première(s) entité(s) totalisent ${top3Total} alerte(s), soit ${top3Share} % du volume global du périmètre. Le centre le plus exposé, ${topC1.centre} (Région ${topC1.region}), cumule ${topC1.total} alerte(s) dont ${topC1.critiques} Critique(s) et ${topC1.ouvertes} encore ouverte(s)${topC1.total >= 3 || topC1.critiques >= 1 ? ', justifiant un accompagnement managérial rapproché et, le cas échéant, la programmation d\'une mission de contrôle approfondi sur site' : ''}. Cette cartographie permet d'allouer prioritairement les visites de suivi là où l'exposition résiduelle est la plus élevée.`;
+        } else {
+            tableCommentaries.topZones = `Lecture analytique détaillée des entités exposées : aucune concentration anormale par centre n'est observée sur la période considérée.`;
+        }
+
+        // 2f. Tableau Registre Détaillé des Alertes / Historique Centre
+        const listTable = isIndiv ? (model.historiqueCentre || []) : (model.alertesN || []);
+        const maxRows = (fInfo && fInfo.maxAlertsInTable) || 60;
+        const shownCount = Math.min(maxRows, listTable.length);
+        if (isIndiv) {
+            tableCommentaries.tableauAlertes = `Lecture analytique de l'historique multi-années : le tableau ci-dessus recense les ${shownCount} autre(s) alerte(s) archivée(s) sur le même centre (${(model.fiche && model.fiche.centreConcerne) || 'N/A'}) toutes années confondues. Cette mise en perspective longitudinale permet d'apprécier le caractère ponctuel ou structurel de l'anomalie actuelle, d'identifier d'éventuelles récurrences sur des thématiques identiques et de calibrer la sévérité des mesures correctives exigées.`;
+        } else {
+            const openInList = listTable.filter((a) => a && a.etatAlerte !== 'CLOTUREE').length;
+            const critInList = listTable.filter((a) => a && a.niveauRisque === 'CRITIQUE').length;
+            tableCommentaries.tableauAlertes = `Lecture analytique du registre détaillé : ce tableau présente ${shownCount} alerte(s) sur les ${listTable.length} recensée(s) sur la période ${perN}, classées pour faciliter le contrôle opérationnel ligne par ligne (date, région, centre, objet, criticité et état). Au sein de cet ensemble, ${critInList} dossier(s) présentent un niveau de risque Critique et ${openInList} dossier(s) demeurent encore ouverts (${pct(openInList, listTable.length)} %), constituant le portefeuille prioritaire à suivre avec les chefs de centre et les directions régionales jusqu'à clôture documentée.`;
+        }
+
+        // 3. CONCLUSION GÉNÉRALE DÉTAILLÉE (3 sous-paragraphes)
+        let appreciationGlobale = '';
+        if (k.total === 0) {
+            appreciationGlobale = `Au terme de l'analyse menée sur « ${perim} » (${perN}), aucune alerte n'est recensée sur la fenêtre retenue. Il convient néanmoins de maintenir la vigilance préventive et la régularité des contrôles de premier et deuxième niveaux afin de sécuriser durablement la conformité du réseau.`;
+        } else if (k.critiquesOuvertes === 0 && k.tauxCloture >= 75) {
+            appreciationGlobale = `Le bilan global sur « ${perim} » (${perN}) témoigne d'un niveau de maîtrise des risques satisfaisant : aucune alerte Critique ne reste ouverte et le taux de clôture s'établit à ${k.tauxCloture} % (${k.parEtat.CLOTUREE}/${k.total} dossiers soldés). Les efforts doivent désormais porter sur la consolidation des bonnes pratiques et la clôture rapide des ${totalOuvertes} dossier(s) résiduel(s).`;
+        } else if (k.critiquesOuvertes > 0 || k.tauxCloture < 50) {
+            appreciationGlobale = `Le bilan global sur « ${perim} » (${perN}) appelle une mobilisation managériale soutenue : ${k.critiquesOuvertes} alerte(s) Critique(s) demeure(nt) encore ouverte(s) et le taux de clôture se situe à ${k.tauxCloture} % (${totalOuvertes} dossier(s) toujours en cours ou non clôturés sur ${k.total}). Une escalade ciblée et un suivi hebdomadaire resserré s'imposent pour résorber rapidement l'exposition résiduelle.`;
+        } else {
+            appreciationGlobale = `Le bilan global sur « ${perim} » (${perN}) fait apparaître un dispositif de contrôle actif mais perfectible : sur ${k.total} alerte(s) recensée(s), le taux de clôture atteint ${k.tauxCloture} %, tandis que ${totalOuvertes} dossier(s) restent à finaliser (${k.sansAvis} sans avis chef de centre). La résorption des écarts récurrents et l'accélération des régularisations constituent les leviers déterminants de la prochaine période.`;
+        }
+
+        const feuilleRoute = [
+            `• Court terme (J+7) : traiter en urgence les ${k.critiquesOuvertes} alerte(s) Critique(s) ouverte(s) et relancer les responsables concernés sur les ${k.sansAvis} dossier(s) ouvert(s) sans avis du chef de centre, avec collecte immédiate des justificatifs de régularisation.`,
+            `• Moyen terme (J+30) : déployer des vérifications ciblées (2ᵉ contrôle) sur ${topDom1 ? `le processus prioritaire « ${topDom1.domaine} » (${topDom1.part} %)` : 'les processus les plus exposés'} et sur ${topC1 ? `l'entité « ${topC1.centre} » (${topC1.total} alerte(s))` : 'les entités en tête du classement'}, afin de vérifier l'effectivité des plans d'action SMART.`,
+            `• Structurant (J+90) : capitaliser sur les constats de ce ${mInfo.shortLabel.toLowerCase()} pour actualiser les grilles de contrôle permanent, renforcer la formation ciblée des équipes opérationnelles et mesurer l'amélioration obtenue lors du prochain comparatif N vs N-1.`
+        ].join('\n');
+
+        const gouvernanceConclusion = `Conformément aux standards de gouvernance de Barid Al-Maghrib (Direction Contrôle Générale — Division Contrôle Permanent), chaque recommandation formulée dans le présent document fera l'objet d'une traçabilité complète dans Gestion Des Alertes (GA) V2 jusqu'à validation probante du 2ᵉ contrôle et archivage officiel. Le présent livrable, préparé avec l'assistance d'Agent Contrôleur IA (AC) dans le Centre de rapports et présentation (Word-PDF-PPT), n'acquiert sa valeur officielle qu'après relecture et apposition du Visa de validation humaine ci-dessous.`;
+
+        const conclusion = {
+            titre: 'Conclusion Générale, Arbitrages & Dispositif de Suivi',
+            sousParagraphes: [
+                { titre: 'Bilan synthétique et appréciation du niveau de maîtrise des risques', texte: appreciationGlobale },
+                { titre: 'Feuille de route prioritaire et échéancier d\'exécution (J+7 · J+30 · J+90)', texte: feuilleRoute },
+                { titre: 'Gouvernance, suivi de 2ᵉ contrôle et validation humaine', texte: gouvernanceConclusion }
+            ]
+        };
+
+        return {
+            introduction,
+            tableCommentaries,
+            conclusion,
+            introTexteEditable: introduction.sousParagraphes.map((p, i) => `1.${i + 1} ${p.titre} :\n${p.texte}`).join('\n\n'),
+            conclusionTexteEditable: conclusion.sousParagraphes.map((p, i) => `• ${p.titre} :\n${p.texte}`).join('\n\n')
+        };
+    }
+
+    // =========================================================================
     // 4. COMPILATION COMPLÈTE D'UN LIVRABLE
     // =========================================================================
 
@@ -602,7 +765,7 @@
                 `Analyse suivi (2e contrôle) — ${suivi.decisionLabel} : ${suivi.noteSuivi}`
             ];
 
-            return {
+            const indivModel = {
                 type, typeInfo: REPORT_TYPES[type],
                 modeleRapport, modelInfo,
                 formeRapport, formInfo,
@@ -624,6 +787,8 @@
                 sections: Object.assign({}, modelInfo.defaultSections, { matrice: false, topZones: false, domaines: false, tableauAlertes: true }, cfg.sections || {}),
                 validateur: { username: user.username || 'utilisateur', fonction: user.fonction || user.role || 'Contrôleur Permanent', region: user.region || 'SIEGE', dateValidation: '' }
             };
+            indivModel.structureDetaillee = construireStructureDetailleeRapport(indivModel);
+            return indivModel;
         }
 
         const periodes = calculerPeriodes(type, cfg);
@@ -644,7 +809,7 @@
         const titre = cfg.titre || `${typeInfo.shortLabel} (${modelInfo.shortLabel}) — ${scoped.perimetreLabel}`;
         const sousTitre = `${periodes.labelN} · Comparatif vs ${periodes.labelN1} · Forme : ${formInfo.shortLabel}`;
 
-        return {
+        const fullModel = {
             type, typeInfo,
             modeleRapport, modelInfo,
             formeRapport, formInfo,
@@ -658,6 +823,8 @@
             sections: Object.assign({}, modelInfo.defaultSections, cfg.sections || {}),
             validateur: { username: user.username || 'utilisateur', fonction: user.fonction || user.role || 'Contrôleur Permanent', region: user.region || 'SIEGE', dateValidation: '' }
         };
+        fullModel.structureDetaillee = construireStructureDetailleeRapport(fullModel);
+        return fullModel;
     }
 
     // =========================================================================
@@ -783,7 +950,40 @@ ${wordXmlHead}
     // 6. RENDU HTML INSTITUTIONNEL (WORD .doc & PDF A4) + INTÉGRATION MODÈLE DIRECTION
     // =========================================================================
 
+    function parseStructuredParagraphs(editableText, fallbackSubParas, prefixBase) {
+        const fallback = Array.isArray(fallbackSubParas) ? fallbackSubParas : [];
+        const raw = String(editableText || '').trim();
+        if (!raw) return fallback;
+        const blocks = raw.split(/\n\s*\n+/).map((b) => b.trim()).filter(Boolean);
+        if (!blocks.length) return fallback;
+        return blocks.map((blk, idx) => {
+            const lines = blk.split(/\r?\n/);
+            const first = lines[0].trim();
+            if (lines.length > 1 && /:\s*$/.test(first) && first.length <= 120) {
+                const cleanTitle = first.replace(/^(?:\d+\.\d+\s*|[•\-–]\s*)/, '').replace(/:\s*$/, '').trim();
+                return {
+                    titre: cleanTitle || (fallback[idx] ? fallback[idx].titre : `${prefixBase}.${idx + 1} Sous-paragraphe`),
+                    texte: lines.slice(1).join('\n').trim()
+                };
+            }
+            return {
+                titre: fallback[idx] ? fallback[idx].titre : `Sous-section ${idx + 1}`,
+                texte: blk
+            };
+        });
+    }
+
+    function toRoman(num) {
+        const romans = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+        return romans[num - 1] || String(num);
+    }
+
     function buildInstitutionalHtml(model, forWord) {
+        if (!model.structureDetaillee) {
+            model.structureDetaillee = construireStructureDetailleeRapport(model);
+        }
+        const st = model.structureDetaillee;
+        const tc = st.tableCommentaries || {};
         const s = model.synthese;
         const k = s.kpi;
         const c = s.comparatif;
@@ -794,55 +994,98 @@ ${wordXmlHead}
             || (IA && IA.IDENTITY.entite)
             || 'Barid Al-Maghrib — Direction Contrôle Générale — Division Contrôle Permanent';
 
+        const introParas = parseStructuredParagraphs(
+            model.customIntroText,
+            st.introduction && st.introduction.sousParagraphes,
+            '1'
+        );
+        const conclParas = parseStructuredParagraphs(
+            model.customConclusionText,
+            st.conclusion && st.conclusion.sousParagraphes,
+            'C'
+        );
+
         const kpiRow = (label, valN, valN1, deltaStr) => `
             <tr>
                 <td style="font-weight:700;color:#1B365D;">${escapeHtml(label)}</td>
-                <td style="text-align:center;font-weight:800;font-size:13pt;color:#0F2744;">${escapeHtml(valN)}</td>
+                <td style="text-align:center;font-weight:800;font-size:12pt;color:#0F2744;">${escapeHtml(valN)}</td>
                 <td style="text-align:center;color:#475569;">${escapeHtml(valN1)}</td>
                 <td style="text-align:center;font-weight:700;color:#1B365D;">${escapeHtml(deltaStr)}</td>
             </tr>`;
+
+        const renderTableAnalysis = (subNum, title, commentary) => `
+            <h3 class="sub-heading">${escapeHtml(subNum)} ${escapeHtml(title)}</h3>
+            <div class="table-analysis-box">
+                <div class="table-analysis-label">📌 Analyse et lecture détaillée du tableau :</div>
+                <p style="margin:4px 0 0 0;text-align:justify;">${escapeHtml(commentary || '').replace(/\n/g, '<br>')}</p>
+            </div>`;
+
+        let chapIdx = 0;
+        const nextChap = () => { chapIdx += 1; return { n: chapIdx, r: toRoman(chapIdx) }; };
 
         let bodySections = '';
 
         // Si un modèle officiel de la Direction a été importé, afficher sa référence & structure
         if (model.directionTemplate) {
-            const tplSections = (model.directionTemplate.sections || []).map((st) => `<li>${escapeHtml(st)}</li>`).join('');
+            const tplSections = (model.directionTemplate.sections || []).map((stItem) => `<li>${escapeHtml(stItem)}</li>`).join('');
             bodySections += `
-            <div class="doc-section" style="background:#EFF6FF;border:1px solid #93C5FD;padding:8px 12px;">
-                <strong style="color:#1B365D;">Trame de référence Direction appliquée :</strong> ${escapeHtml(model.directionTemplate.nom)}
-                ${tplSections ? `<ul style="margin:4px 0 0 18px;font-size:9pt;">${tplSections}</ul>` : ''}
+            <div class="doc-section" style="background:#EFF6FF;border:1.5px solid #93C5FD;padding:10px 14px;border-radius:6px;">
+                <strong style="color:#1B365D;">Trame officielle de la Direction appliquée :</strong> ${escapeHtml(model.directionTemplate.nom)}
+                ${tplSections ? `<ul style="margin:5px 0 0 18px;font-size:9pt;">${tplSections}</ul>` : ''}
             </div>`;
         }
 
-        // 1. Synthèse Exécutive
+        // CHAPITRE I : INTRODUCTION GÉNÉRALE DÉTAILLÉE (AVEC SOUS-PARAGRAPHES)
+        const cIntro = nextChap();
         bodySections += `
             <div class="doc-section">
-                <h2>1. Synthèse Exécutive — ${escapeHtml(model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle Permanent')}</h2>
-                <div class="exec-box">${escapeHtml(s.syntheseExecutive).replace(/\n/g, '<br>')}</div>
+                <h2>${cIntro.r}. Introduction Générale &amp; Cadrage Méthodologique</h2>
+                ${introParas.map((p, idx) => `
+                    <div class="sub-para-block">
+                        <h3 class="sub-heading">${cIntro.n}.${idx + 1}. ${escapeHtml(p.titre)}</h3>
+                        <p class="para-text">${escapeHtml(p.texte).replace(/\n/g, '<br>')}</p>
+                    </div>
+                `).join('')}
             </div>`;
 
-        // 2. Dossier Individuel ou KPIs N vs N-1
+        // CHAPITRE II : SYNTHÈSE EXÉCUTIVE DÉCISIONNELLE
+        const cSynth = nextChap();
+        bodySections += `
+            <div class="doc-section">
+                <h2>${cSynth.r}. Synthèse Exécutive Décisionnelle — ${escapeHtml(model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle Permanent')}</h2>
+                <h3 class="sub-heading">${cSynth.n}.1. Diagnostic exécutif consolidé</h3>
+                <div class="exec-box">${escapeHtml(s.syntheseExecutive).replace(/\n/g, '<br>')}</div>
+                <h3 class="sub-heading">${cSynth.n}.2. Repères clés de volumétrie et de gouvernance</h3>
+                <p class="para-text">Sur le périmètre <strong>${escapeHtml(model.perimetreLabel)}</strong> (${escapeHtml(model.periodeLabel)}), le portefeuille analysé totalise <strong>${k.total} alerte(s)</strong> réparties en <strong>${k.parRisque.CRITIQUE} Critique(s)</strong>, <strong>${k.parRisque.ELEVE} Élevée(s)</strong>, <strong>${k.parRisque.MOYEN} Moyenne(s)</strong> et <strong>${k.parRisque.FAIBLE} Faible(s)</strong>, avec un taux de clôture global de <strong>${k.tauxCloture} %</strong> (${k.parEtat.CLOTUREE} clôturée(s), ${k.parEtat.EN_COURS} en cours, ${k.parEtat.NON_CLOTUREE} non clôturée(s)) et une couverture de <strong>${k.centresUniques} centre(s)</strong> (${k.couvertureParc} % du parc).</p>
+            </div>`;
+
+        // CHAPITRE III : DOSSIER INDIVIDUEL OU INDICATEURS CLÉS N vs N-1 (+ PARAGRAPHE DÉTAILLÉ)
         if (model.type === 'DOSSIER_INDIVIDUEL' && model.fiche) {
             const f = model.fiche;
+            const cFiche = nextChap();
             bodySections += `
             <div class="doc-section">
-                <h2>2. Détail Intégral de la Fiche d'Alerte</h2>
+                <h2>${cFiche.r}. Instruction Détaillée de la Fiche d'Alerte</h2>
+                <h3 class="sub-heading">${cFiche.n}.1. Tableau récapitulatif des 11 rubriques de l'alerte</h3>
                 <table class="doc-table">
                     <tr><th style="width:28%;">Référence / Date</th><td>${escapeHtml(f.reference || 'En cours')} — ${escapeHtml(formatDateFR(f.dateAlerte))}</td></tr>
                     <tr><th>Région / Centre</th><td>${escapeHtml(f.regionConcernee || '')} — <strong>${escapeHtml(f.centreConcerne || '')}</strong></td></tr>
                     <tr><th>Contrôleur / État / Risque</th><td>${escapeHtml(f.controleur || '')} · <strong>${escapeHtml(ETAT_LABELS[f.etatAlerte] || f.etatAlerte || '')}</strong> · <strong>${escapeHtml(RISQUE_LABELS[f.niveauRisque] || f.niveauRisque || '')}</strong></td></tr>
                     <tr><th>Objet</th><td><strong>${escapeHtml(f.objet || '')}</strong></td></tr>
                     <tr><th>Constat détaillé</th><td>${escapeHtml(f.description || '').replace(/\n/g, '<br>')}</td></tr>
-                    <tr><th>Risque identifié</th><td>${escapeHtml(f.risqueIdentifie || '')}</td></tr>
-                    <tr><th>Recommandation SMART</th><td>${escapeHtml(f.recommandation || '')}</td></tr>
+                    <tr><th>Risque identifié</th><td>${escapeHtml(f.risqueIdentifie || '').replace(/\n/g, '<br>')}</td></tr>
+                    <tr><th>Recommandation SMART</th><td>${escapeHtml(f.recommandation || '').replace(/\n/g, '<br>')}</td></tr>
                     <tr><th>Avis du chef de centre (facultatif)</th><td>${escapeHtml(f.avisResponsable || 'Réservé à la saisie du chef de centre (non renseigné).')}</td></tr>
                 </table>
+                ${renderTableAnalysis(`${cFiche.n}.2.`, 'Commentaire et lecture analytique de la fiche', tc.ficheDetail)}
             </div>`;
         } else if (sec.kpiComparatif) {
             const prev = c ? c.precedent : null;
+            const cKpi = nextChap();
             bodySections += `
             <div class="doc-section">
-                <h2>2. Indicateurs Clés &amp; Comparaison Automatique (N vs N-1)</h2>
+                <h2>${cKpi.r}. Indicateurs Clés de Performance &amp; Comparaison Automatique (N vs N-1)</h2>
+                <h3 class="sub-heading">${cKpi.n}.1. Tableau comparatif des indicateurs de pilotage (${escapeHtml(model.periodeLabel)} vs ${escapeHtml(model.periodePrecedenteLabel)})</h3>
                 <table class="doc-table">
                     <thead>
                         <tr>
@@ -862,14 +1105,18 @@ ${wordXmlHead}
                         ${kpiRow('Centres contrôlés / Couverture parc (140)', `${k.centresUniques} (${k.couvertureParc} %)`, prev ? `${prev.centresUniques} (${prev.couvertureParc} %)` : '—', prev ? `${k.centresUniques - prev.centresUniques >= 0 ? '+' : ''}${k.centresUniques - prev.centresUniques} centre(s)` : '—')}
                     </tbody>
                 </table>
+                ${renderTableAnalysis(`${cKpi.n}.2.`, 'Description et interprétation détaillée des écarts N vs N-1', tc.kpiComparatif)}
             </div>`;
         }
 
+        // CHAPITRE : MATRICE CROISÉE ÉTAT × RISQUE (+ PARAGRAPHE DÉTAILLÉ)
         if (sec.matrice && model.type !== 'DOSSIER_INDIVIDUEL') {
             const m = k.matrice;
+            const cMat = nextChap();
             bodySections += `
             <div class="doc-section">
-                <h2>3. Matrice Croisée État × Niveau de Risque</h2>
+                <h2>${cMat.r}. Cartographie &amp; Matrice Croisée État × Niveau de Risque</h2>
+                <h3 class="sub-heading">${cMat.n}.1. Tableau matriciel de croisement État d'avancement × Criticité</h3>
                 <table class="doc-table">
                     <thead>
                         <tr>
@@ -887,52 +1134,68 @@ ${wordXmlHead}
                         <tr><td><strong>Clôturée</strong></td><td style="text-align:center;">${m.CLOTUREE.CRITIQUE}</td><td style="text-align:center;">${m.CLOTUREE.ELEVE}</td><td style="text-align:center;">${m.CLOTUREE.MOYEN}</td><td style="text-align:center;">${m.CLOTUREE.FAIBLE}</td><td style="text-align:center;font-weight:800;">${k.parEtat.CLOTUREE}</td></tr>
                     </tbody>
                 </table>
+                ${renderTableAnalysis(`${cMat.n}.2.`, 'Analyse détaillée de l\'exposition résiduelle par niveau de risque', tc.matrice)}
             </div>`;
         }
 
+        // CHAPITRE : CAUSES RACINES PAR PROCESSUS (+ PARAGRAPHE DÉTAILLÉ)
         if (sec.domaines && k.topDomaines.length > 0 && model.type !== 'DOSSIER_INDIVIDUEL') {
-            const rows = k.topDomaines.map((d) => `<tr><td>${escapeHtml(d.domaine)}</td><td style="text-align:center;font-weight:700;">${d.total}</td><td style="text-align:center;">${d.part} %</td></tr>`).join('');
+            const cDom = nextChap();
+            const rows = k.topDomaines.map((d, idx) => `<tr><td style="text-align:center;font-weight:700;">#${idx + 1}</td><td><strong>${escapeHtml(d.domaine)}</strong></td><td style="text-align:center;font-weight:700;">${d.total}</td><td style="text-align:center;">${d.part} %</td></tr>`).join('');
             bodySections += `
             <div class="doc-section">
-                <h2>4. Analyse des Causes Racines (Processus Barid Al-Maghrib)</h2>
+                <h2>${cDom.r}. Analyse des Causes Racines par Processus Métier Barid Al-Maghrib</h2>
+                <h3 class="sub-heading">${cDom.n}.1. Tableau de répartition des anomalies par domaine / processus opérationnel</h3>
                 <table class="doc-table">
-                    <thead><tr><th>Processus / Domaine métier</th><th style="text-align:center;">Nb alertes</th><th style="text-align:center;">Part (%)</th></tr></thead>
+                    <thead><tr><th style="text-align:center;width:10%;">Rang</th><th>Processus / Domaine métier</th><th style="text-align:center;width:18%;">Nombre d'alertes</th><th style="text-align:center;width:18%;">Poids relatif (%)</th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
+                ${renderTableAnalysis(`${cDom.n}.2.`, 'Commentaire analytique des vulnérabilités par processus (loi de Pareto)', tc.domaines)}
             </div>`;
         }
 
+        // CHAPITRE : TOP ENTITÉS EXPOSÉES (+ PARAGRAPHE DÉTAILLÉ)
         if (sec.topZones && k.topCentres.length > 0 && model.type !== 'DOSSIER_INDIVIDUEL') {
+            const cTop = nextChap();
             const rows = k.topCentres.map((ct, idx) => `<tr><td style="text-align:center;font-weight:700;">#${idx + 1}</td><td><strong>${escapeHtml(ct.centre)}</strong></td><td>${escapeHtml(ct.region)}</td><td style="text-align:center;font-weight:700;">${ct.total}</td><td style="text-align:center;color:#991B1B;font-weight:700;">${ct.critiques}</td><td style="text-align:center;">${ct.ouvertes}</td></tr>`).join('');
             bodySections += `
             <div class="doc-section">
-                <h2>5. Top Entités Exposées</h2>
+                <h2>${cTop.r}. Cartographie Territoriale &amp; Top Entités Exposées</h2>
+                <h3 class="sub-heading">${cTop.n}.1. Tableau de classement des centres présentant la plus forte exposition</h3>
                 <table class="doc-table">
-                    <thead><tr><th style="text-align:center;">Rang</th><th>Centre</th><th>Région</th><th style="text-align:center;">Total</th><th style="text-align:center;">Critiques</th><th style="text-align:center;">Ouvertes</th></tr></thead>
+                    <thead><tr><th style="text-align:center;">Rang</th><th>Centre / Agence</th><th>Direction Régionale</th><th style="text-align:center;">Total alertes</th><th style="text-align:center;">Critiques</th><th style="text-align:center;">Ouvertes</th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
+                ${renderTableAnalysis(`${cTop.n}.2.`, 'Analyse détaillée de la concentration territoriale et ciblage des missions', tc.topZones)}
             </div>`;
         }
 
+        // CHAPITRE : POINTS DE VIGILANCE & PLAN D'ACTION RECOMMANDÉ (AVEC SOUS-PARAGRAPHES)
         if (sec.recommandations) {
+            const cRec = nextChap();
             const vigHtml = (s.pointsVigilance || []).map((x) => `<li>${escapeHtml(x)}</li>`).join('');
             const prioHtml = (s.prioritesManageriales || []).map((x) => `<li>${escapeHtml(x)}</li>`).join('');
             bodySections += `
             <div class="doc-section">
-                <h2>Points de Vigilance &amp; Plan d'Action Recommandé</h2>
-                <h3 style="color:#991B1B;margin:8px 0 4px;">Points de vigilance</h3><ul>${vigHtml}</ul>
-                <h3 style="color:#1B365D;margin:10px 0 4px;">Recommandations &amp; priorités managériales</h3><ul>${prioHtml}</ul>
+                <h2>${cRec.r}. Points de Vigilance &amp; Plan d'Action Managérial Recommandé</h2>
+                <h3 class="sub-heading" style="color:#991B1B;">${cRec.n}.1. Diagnostic détaillé des zones de vigilance prioritaire</h3>
+                <div class="vigilance-box"><ul>${vigHtml}</ul></div>
+                <h3 class="sub-heading">${cRec.n}.2. Dispositif correctif, recommandations SMART et priorités managériales</h3>
+                <div class="reco-box"><ul>${prioHtml}</ul></div>
             </div>`;
         }
 
+        // CHAPITRE : REGISTRE DÉTAILLÉ DES ALERTES (+ PARAGRAPHE DÉTAILLÉ)
         const maxRows = (model.formInfo && model.formInfo.maxAlertsInTable) || 60;
         const listTable = model.type === 'DOSSIER_INDIVIDUEL' ? (model.historiqueCentre || []) : (model.alertesN || []);
         if (sec.tableauAlertes && listTable.length > 0) {
+            const cTab = nextChap();
             const tableTitle = model.type === 'DOSSIER_INDIVIDUEL'
                 ? 'Historique Multi-Années du Même Centre (Analyse de Récurrence)'
                 : `Registre Détaillé des Alertes de la Période (${Math.min(maxRows, listTable.length)} / ${listTable.length})`;
-            const rows = listTable.slice(0, maxRows).map((a) => `
+            const rows = listTable.slice(0, maxRows).map((a, idx) => `
                 <tr>
+                    <td style="text-align:center;">${idx + 1}</td>
                     <td>${escapeHtml(formatDateFR(a.dateAlerte))}</td>
                     <td>${escapeHtml(a.regionConcernee || '')}</td>
                     <td><strong>${escapeHtml(a.centreConcerne || '')}</strong></td>
@@ -942,19 +1205,34 @@ ${wordXmlHead}
                 </tr>`).join('');
             bodySections += `
             <div class="doc-section">
-                <h2>${escapeHtml(tableTitle)}</h2>
+                <h2>${cTab.r}. ${escapeHtml(tableTitle)}</h2>
+                <h3 class="sub-heading">${cTab.n}.1. Tableau nominatif détaillé des dossiers enregistrés</h3>
                 <table class="doc-table doc-table-compact">
-                    <thead><tr><th>Date</th><th>Région</th><th>Centre</th><th>Objet</th><th style="text-align:center;">Risque</th><th style="text-align:center;">État</th></tr></thead>
+                    <thead><tr><th style="text-align:center;width:5%;">N°</th><th style="width:12%;">Date</th><th style="width:14%;">Région</th><th style="width:18%;">Centre</th><th>Objet de l'alerte</th><th style="text-align:center;width:11%;">Risque</th><th style="text-align:center;width:12%;">État</th></tr></thead>
                     <tbody>${rows}</tbody>
                 </table>
+                ${renderTableAnalysis(`${cTab.n}.2.`, 'Lecture analytique et synthèse du registre détaillé des alertes', tc.tableauAlertes)}
             </div>`;
         }
+
+        // CHAPITRE FINAL : CONCLUSION GÉNÉRALE DÉTAILLÉE (AVEC SOUS-PARAGRAPHES)
+        const cConcl = nextChap();
+        bodySections += `
+            <div class="doc-section">
+                <h2>${cConcl.r}. Conclusion Générale, Arbitrages &amp; Dispositif de Suivi</h2>
+                ${conclParas.map((p, idx) => `
+                    <div class="sub-para-block">
+                        <h3 class="sub-heading">${cConcl.n}.${idx + 1}. ${escapeHtml(p.titre)}</h3>
+                        <div class="concl-para-box">${escapeHtml(p.texte).replace(/\n/g, '<br>')}</div>
+                    </div>
+                `).join('')}
+            </div>`;
 
         const visaBlock = `
             <div class="visa-box">
                 <div class="visa-title">VISA DE VALIDATION HUMAINE &amp; TRAÇABILITÉ OFFICIELLE</div>
                 <table class="visa-table">
-                    <tr><td><strong>Source :</strong> Agent Contrôleur IA (AC) — GA V2</td><td><strong>Modèle &amp; Forme :</strong> ${escapeHtml(model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle')} / ${escapeHtml(model.formInfo ? model.formInfo.shortLabel : 'Standard')}</td></tr>
+                    <tr><td><strong>Source :</strong> Agent Contrôleur IA (AC) — Centre de rapports et présentation (Word-PDF-PPT)</td><td><strong>Modèle &amp; Forme :</strong> ${escapeHtml(model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle')} / ${escapeHtml(model.formInfo ? model.formInfo.shortLabel : 'Standard')}</td></tr>
                     <tr><td><strong>Périmètre :</strong> ${escapeHtml(model.perimetreLabel)}</td><td><strong>Validé par :</strong> ${escapeHtml(v.username)} (${escapeHtml(v.fonction)} — ${escapeHtml(v.region)})</td></tr>
                     <tr><td colspan="2"><strong>Période comparée :</strong> ${escapeHtml(model.periodeLabel)} vs ${escapeHtml(model.periodePrecedenteLabel)} &nbsp;|&nbsp; <strong>Validé le :</strong> ${escapeHtml(v.dateValidation || formatDateTimeFR(new Date()))}</td></tr>
                 </table>
@@ -970,24 +1248,32 @@ ${wordXmlHead}
 <meta charset="UTF-8">
 <title>${escapeHtml(model.titre)}</title>
 <style>
-    @page { size: A4 portrait; margin: 16mm 14mm; }
-    body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; color: #1E293B; font-size: 10.5pt; line-height: 1.45; margin: 0; padding: ${forWord ? '0' : '18px'}; background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .doc-banner { background: #1B365D; color: #FFFFFF; padding: 16px 20px; border-bottom: 4px solid #D4A017; margin-bottom: 16px; }
-    .doc-org { font-size: 8.5pt; font-weight: 700; letter-spacing: 0.6px; color: #F6E05E; text-transform: uppercase; margin-bottom: 4px; }
-    .doc-title { font-size: 16pt; font-weight: 800; margin: 2px 0; color: #FFFFFF; }
+    @page { size: A4 portrait; margin: 15mm 14mm; }
+    body { font-family: 'Calibri', 'Segoe UI', Arial, sans-serif; color: #1E293B; font-size: 10.5pt; line-height: 1.5; margin: 0; padding: ${forWord ? '0' : '18px'}; background: #FFFFFF; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .doc-banner { background: #082567; color: #FFFFFF; padding: 18px 22px; border-bottom: 5px solid #FFD60A; margin-bottom: 14px; }
+    .doc-org { font-size: 8.5pt; font-weight: 700; letter-spacing: 0.6px; color: #FFD60A; text-transform: uppercase; margin-bottom: 5px; }
+    .doc-title { font-size: 16.5pt; font-weight: 800; margin: 2px 0 4px; color: #FFFFFF; }
     .doc-subtitle { font-size: 10pt; color: #E2E8F0; margin: 0; }
-    .meta-bar { background: #F1F5F9; border: 1px solid #CBD5E1; padding: 8px 12px; font-size: 9.2pt; margin-bottom: 14px; }
-    .doc-section { margin-bottom: 16px; page-break-inside: avoid; }
-    h2 { font-size: 12pt; color: #1B365D; border-bottom: 2px solid #D4A017; padding-bottom: 3px; margin: 0 0 8px 0; }
-    .exec-box { background: #F8FAFC; border-left: 4px solid #1B365D; padding: 10px 14px; text-align: justify; }
-    .doc-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-top: 4px; }
-    .doc-table th { background: #1B365D; color: #FFFFFF; padding: 6px 8px; text-align: left; border: 1px solid #1B365D; font-weight: 700; }
+    .meta-bar { background: #F1F5F9; border: 1px solid #CBD5E1; border-left: 4px solid #082567; padding: 8px 12px; font-size: 9.2pt; margin-bottom: 16px; }
+    .doc-section { margin-bottom: 18px; }
+    h2 { font-size: 12.5pt; font-weight: 800; color: #082567; background: #F8FAFC; border-left: 5px solid #082567; border-bottom: 2px solid #D4A017; padding: 6px 10px; margin: 0 0 10px 0; }
+    h3.sub-heading { font-size: 10.6pt; font-weight: 800; color: #0D3B8E; margin: 10px 0 5px 0; padding-left: 6px; border-left: 3px solid #D4A017; }
+    .para-text { margin: 4px 0 8px 0; text-align: justify; color: #1E293B; }
+    .sub-para-block { margin-bottom: 8px; }
+    .exec-box { background: #F8FAFC; border: 1px solid #CBD5E1; border-left: 4px solid #082567; padding: 10px 14px; text-align: justify; margin-bottom: 8px; }
+    .table-analysis-box { background: #EFF6FF; border: 1px solid #BFDBFE; border-left: 4px solid #1D4ED8; padding: 9px 13px; margin-top: 6px; font-size: 9.8pt; color: #0F172A; }
+    .table-analysis-label { font-weight: 800; color: #082567; font-size: 9.6pt; }
+    .vigilance-box { background: #FEF2F2; border: 1px solid #FECACA; border-left: 4px solid #991B1B; padding: 8px 12px; margin-bottom: 8px; }
+    .reco-box { background: #F0FDF4; border: 1px solid #BBF7D0; border-left: 4px solid #166534; padding: 8px 12px; }
+    .concl-para-box { background: #FFFDF5; border: 1px solid #FDE68A; border-left: 4px solid #D4A017; padding: 9px 13px; text-align: justify; }
+    .doc-table { width: 100%; border-collapse: collapse; font-size: 9.4pt; margin-top: 4px; }
+    .doc-table th { background: #082567; color: #FFFFFF; padding: 6px 8px; text-align: left; border: 1px solid #082567; font-weight: 700; }
     .doc-table td { padding: 6px 8px; border: 1px solid #CBD5E1; vertical-align: top; }
     .doc-table tbody tr:nth-child(even) { background: #F8FAFC; }
-    .doc-table-compact td, .doc-table-compact th { font-size: 8.5pt; padding: 4px 6px; }
-    ul { margin: 4px 0 6px 18px; padding: 0; } li { margin-bottom: 4px; }
-    .visa-box { margin-top: 18px; border: 2px solid #1B365D; background: #FFFBEB; padding: 10px 12px; page-break-inside: avoid; }
-    .visa-title { font-size: 9.5pt; font-weight: 800; color: #1B365D; border-bottom: 1px solid #D4A017; padding-bottom: 4px; margin-bottom: 6px; }
+    .doc-table-compact td, .doc-table-compact th { font-size: 8.4pt; padding: 4px 6px; }
+    ul { margin: 4px 0 4px 18px; padding: 0; } li { margin-bottom: 4px; text-align: justify; }
+    .visa-box { margin-top: 20px; border: 2px solid #082567; background: #FFFBEB; padding: 10px 12px; page-break-inside: avoid; }
+    .visa-title { font-size: 9.5pt; font-weight: 800; color: #082567; border-bottom: 1px solid #D4A017; padding-bottom: 4px; margin-bottom: 6px; }
     .visa-table { width: 100%; border-collapse: collapse; font-size: 9pt; }
     .visa-table td { padding: 3px 6px; border: none; }
 </style>
@@ -999,6 +1285,7 @@ ${wordXmlHead}
         <div class="doc-subtitle">${escapeHtml(model.sousTitre)}</div>
     </div>
     <div class="meta-bar">
+        <strong>Centre de rapports et présentation (Word-PDF-PPT)</strong> &nbsp;|&nbsp;
         <strong>Modèle :</strong> ${escapeHtml(model.modelInfo ? model.modelInfo.label : 'Contrôle / Audit')} &nbsp;|&nbsp;
         <strong>Forme :</strong> ${escapeHtml(model.formInfo ? model.formInfo.shortLabel : 'Détaillé')} &nbsp;|&nbsp;
         <strong>Périmètre :</strong> ${escapeHtml(model.perimetreLabel)}
@@ -1073,6 +1360,22 @@ ${wordXmlHead}
 
     async function exporterPowerPoint(model) {
         model.validateur.dateValidation = formatDateTimeFR(new Date());
+        if (!model.structureDetaillee) {
+            model.structureDetaillee = construireStructureDetailleeRapport(model);
+        }
+        const st = model.structureDetaillee;
+        const tc = st.tableCommentaries || {};
+        const introParas = parseStructuredParagraphs(
+            model.customIntroText,
+            st.introduction && st.introduction.sousParagraphes,
+            '1'
+        );
+        const conclParas = parseStructuredParagraphs(
+            model.customConclusionText,
+            st.conclusion && st.conclusion.sousParagraphes,
+            'C'
+        );
+
         const PptxGenJS = await ensurePptxGenJS();
         const pptx = new PptxGenJS();
         pptx.layout = 'LAYOUT_16x9';
@@ -1080,42 +1383,65 @@ ${wordXmlHead}
         pptx.company = 'Barid Al-Maghrib — Direction Contrôle Générale';
         pptx.title = model.titre;
 
-        const NAVY = '1B365D', GOLD = 'D4A017', LIGHT = 'F8FAFC', BORDER = 'CBD5E1', RED = '991B1B', DARK = '1E293B';
+        const NAVY = '082567', NAVY_SOFT = '1B365D', GOLD = 'D4A017', LIGHT = 'F8FAFC', INFO_BG = 'EFF6FF', INFO_BORDER = '93C5FD', BORDER = 'CBD5E1', RED = '991B1B', DARK = '1E293B';
 
         const addHeader = (slide, title, subtitle) => {
             slide.background = { color: 'FFFFFF' };
-            slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.78, fill: { color: NAVY } });
-            slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0.78, w: 10, h: 0.06, fill: { color: GOLD } });
-            slide.addText(title, { x: 0.4, y: 0.1, w: 7.4, h: 0.38, fontSize: 16, bold: true, color: 'FFFFFF', fontFace: 'Calibri' });
-            if (subtitle) slide.addText(subtitle, { x: 0.4, y: 0.46, w: 7.4, h: 0.25, fontSize: 9.5, color: 'E2E8F0', fontFace: 'Calibri' });
-            slide.addText('BARID AL-MAGHRIB · GA V2 · AC', { x: 7.8, y: 0.24, w: 1.9, h: 0.3, fontSize: 8.5, bold: true, color: 'F6E05E', align: 'right', fontFace: 'Calibri' });
-            slide.addText(`Modèle : ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle'} · Validé par ${model.validateur.username} (${model.validateur.region}) · ${model.validateur.dateValidation}`, {
-                x: 0.4, y: 5.3, w: 9.2, h: 0.24, fontSize: 8, color: '64748B', fontFace: 'Calibri'
+            slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 10, h: 0.76, fill: { color: NAVY } });
+            slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0.76, w: 10, h: 0.06, fill: { color: GOLD } });
+            slide.addText(title, { x: 0.35, y: 0.08, w: 7.5, h: 0.36, fontSize: 15, bold: true, color: 'FFFFFF', fontFace: 'Calibri' });
+            if (subtitle) slide.addText(subtitle, { x: 0.35, y: 0.44, w: 7.5, h: 0.24, fontSize: 9.2, color: 'E2E8F0', fontFace: 'Calibri' });
+            slide.addText('BARID AL-MAGHRIB · GA V2 · AC', { x: 7.85, y: 0.22, w: 1.85, h: 0.28, fontSize: 8.3, bold: true, color: 'FFD60A', align: 'right', fontFace: 'Calibri' });
+            slide.addText(`Centre de rapports et présentation (Word-PDF-PPT) · Modèle : ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle'} · Validé par ${model.validateur.username} (${model.validateur.region}) · ${model.validateur.dateValidation}`, {
+                x: 0.35, y: 5.33, w: 9.3, h: 0.22, fontSize: 7.6, color: '64748B', fontFace: 'Calibri'
+            });
+        };
+
+        const addTableAnalysisBox = (slide, subTitle, commentary, yPos, boxH) => {
+            const y = yPos || 3.85;
+            const h = boxH || 1.35;
+            slide.addShape(pptx.ShapeType.roundRect, { x: 0.35, y, w: 9.3, h, fill: { color: INFO_BG }, line: { color: INFO_BORDER, pt: 1 } });
+            slide.addShape(pptx.ShapeType.rect, { x: 0.35, y, w: 0.09, h, fill: { color: '1D4ED8' } });
+            slide.addText(`📌 ${subTitle}`, { x: 0.52, y: y + 0.06, w: 8.95, h: 0.24, fontSize: 9.6, bold: true, color: NAVY, fontFace: 'Calibri' });
+            slide.addText(String(commentary || '').trim(), {
+                x: 0.52, y: y + 0.30, w: 8.95, h: h - 0.35, fontSize: 8.7, color: DARK, fontFace: 'Calibri', valign: 'top', breakLine: true
             });
         };
 
         const s = model.synthese, k = s.kpi, c = s.comparatif, sec = model.sections;
 
-        // SLIDE 1 : Couverture
+        // SLIDE 1 : Couverture & Architecture détaillée
         const slide1 = pptx.addSlide();
         slide1.background = { color: NAVY };
-        slide1.addShape(pptx.ShapeType.rect, { x: 0, y: 4.95, w: 10, h: 0.12, fill: { color: GOLD } });
-        slide1.addText((model.directionTemplate && model.directionTemplate.entete) || 'BARID AL-MAGHRIB — DIRECTION CONTRÔLE GÉNÉRALE\nDIVISION CONTRÔLE PERMANENT', {
-            x: 0.6, y: 0.5, w: 8.8, h: 0.65, fontSize: 11, bold: true, color: 'F6E05E', fontFace: 'Calibri'
+        slide1.addShape(pptx.ShapeType.rect, { x: 0, y: 4.98, w: 10, h: 0.12, fill: { color: GOLD } });
+        slide1.addText((model.directionTemplate && model.directionTemplate.entete) || 'BARID AL-MAGHRIB — DIRECTION CONTRÔLE GÉNÉRALE\nDIVISION CONTRÔLE PERMANENT · CENTRE DE RAPPORTS ET PRÉSENTATION (WORD-PDF-PPT)', {
+            x: 0.55, y: 0.42, w: 8.9, h: 0.62, fontSize: 10.5, bold: true, color: 'FFD60A', fontFace: 'Calibri'
         });
-        slide1.addText(model.titre, { x: 0.6, y: 1.35, w: 8.8, h: 1.35, fontSize: 25, bold: true, color: 'FFFFFF', fontFace: 'Calibri', valign: 'middle' });
-        slide1.addText(model.sousTitre, { x: 0.6, y: 2.85, w: 8.8, h: 0.55, fontSize: 13, color: 'E2E8F0', fontFace: 'Calibri' });
-        slide1.addShape(pptx.ShapeType.roundRect, { x: 0.6, y: 3.65, w: 8.8, h: 0.95, fill: { color: '24467A' }, line: { color: GOLD, pt: 1 } });
+        slide1.addText(model.titre, { x: 0.55, y: 1.18, w: 8.9, h: 1.25, fontSize: 23, bold: true, color: 'FFFFFF', fontFace: 'Calibri', valign: 'middle' });
+        slide1.addText(model.sousTitre, { x: 0.55, y: 2.52, w: 8.9, h: 0.45, fontSize: 12, color: 'E2E8F0', fontFace: 'Calibri' });
+        slide1.addShape(pptx.ShapeType.roundRect, { x: 0.55, y: 3.15, w: 8.9, h: 1.58, fill: { color: '14377A' }, line: { color: GOLD, pt: 1.2 } });
         slide1.addText(
-            `Modèle : ${model.modelInfo ? model.modelInfo.label : 'Contrôle'} · Forme : ${model.formInfo ? model.formInfo.shortLabel : 'Standard'}\n` +
-            `Périmètre : ${model.perimetreLabel}${model.directionTemplate ? ` · Trame Direction : ${model.directionTemplate.nom}` : ''}\n` +
-            `Validé par : ${model.validateur.username} (${model.validateur.fonction}) le ${model.validateur.dateValidation}`,
-            { x: 0.8, y: 3.74, w: 8.4, h: 0.78, fontSize: 10, color: 'FFFFFF', fontFace: 'Calibri' }
+            `ARCHITECTURE DÉTAILLÉE DE LA PRÉSENTATION :\n` +
+            `• I. Introduction Générale & Cadrage Méthodologique (Contexte · Périmètre · Grille de criticité)   • II. Synthèse Exécutive\n` +
+            `• III–VII. Tableaux de Pilotage N vs N-1, Matrice État × Risque, Processus, Top Entités & Registre — avec analyse détaillée sous chaque tableau\n` +
+            `• VIII. Conclusion Générale, Feuille de route (J+7 · J+30 · J+90) & Visa de Validation : ${model.validateur.username} (${model.validateur.fonction})`,
+            { x: 0.72, y: 3.24, w: 8.55, h: 1.40, fontSize: 9.2, color: 'FFFFFF', fontFace: 'Calibri', valign: 'middle' }
         );
 
-        // SLIDE 2 : Synthèse Exécutive & KPIs
+        // SLIDE 2 : I. Introduction Générale Détaillée (3 sous-paragraphes)
+        const slideIntro = pptx.addSlide();
+        addHeader(slideIntro, 'I. Introduction Générale & Cadrage Méthodologique', `${model.perimetreLabel} · ${model.periodeLabel}`);
+        introParas.slice(0, 3).forEach((p, idx) => {
+            const y = 0.96 + idx * 1.42;
+            slideIntro.addShape(pptx.ShapeType.roundRect, { x: 0.35, y, w: 9.3, h: 1.30, fill: { color: idx % 2 === 0 ? LIGHT : INFO_BG }, line: { color: BORDER, pt: 1 } });
+            slideIntro.addShape(pptx.ShapeType.rect, { x: 0.35, y, w: 0.09, h: 1.30, fill: { color: idx === 0 ? NAVY : (idx === 1 ? GOLD : '1D4ED8') } });
+            slideIntro.addText(`1.${idx + 1}. ${p.titre}`, { x: 0.54, y: y + 0.07, w: 8.9, h: 0.25, fontSize: 10.2, bold: true, color: NAVY, fontFace: 'Calibri' });
+            slideIntro.addText(p.texte, { x: 0.54, y: y + 0.33, w: 8.9, h: 0.90, fontSize: 8.8, color: DARK, fontFace: 'Calibri', valign: 'top', breakLine: true });
+        });
+
+        // SLIDE 3 : II. Synthèse Exécutive & KPIs
         const slide2 = pptx.addSlide();
-        addHeader(slide2, `Synthèse Exécutive — ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle'}`, `${model.perimetreLabel} · ${model.periodeLabel}`);
+        addHeader(slide2, `II. Synthèse Exécutive Décisionnelle — ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle'}`, `${model.perimetreLabel} · ${model.periodeLabel}`);
         const cards = [
             { label: 'TOTAL ALERTES', val: String(k.total), sub: c ? c.volume.formatted : model.periodeLabel, color: NAVY },
             { label: 'CRITIQUES', val: String(k.parRisque.CRITIQUE), sub: `${k.critiquesOuvertes} ouverte(s)`, color: RED },
@@ -1123,47 +1449,70 @@ ${wordXmlHead}
             { label: 'SANS AVIS CHEF', val: String(k.sansAvis), sub: `Couverture : ${k.couvertureParc} %`, color: 'B45309' }
         ];
         cards.forEach((cd, idx) => {
-            const x = 0.4 + idx * 2.35;
-            slide2.addShape(pptx.ShapeType.roundRect, { x, y: 1.05, w: 2.2, h: 1.25, fill: { color: LIGHT }, line: { color: BORDER, pt: 1 } });
-            slide2.addShape(pptx.ShapeType.rect, { x, y: 1.05, w: 2.2, h: 0.08, fill: { color: cd.color } });
-            slide2.addText(cd.label, { x: x + 0.1, y: 1.18, w: 2.0, h: 0.25, fontSize: 8.5, bold: true, color: '475569', align: 'center' });
-            slide2.addText(cd.val, { x: x + 0.1, y: 1.43, w: 2.0, h: 0.48, fontSize: 22, bold: true, color: cd.color, align: 'center' });
-            slide2.addText(cd.sub, { x: x + 0.1, y: 1.94, w: 2.0, h: 0.28, fontSize: 8.5, color: '334155', align: 'center' });
+            const x = 0.35 + idx * 2.38;
+            slide2.addShape(pptx.ShapeType.roundRect, { x, y: 0.96, w: 2.18, h: 1.18, fill: { color: LIGHT }, line: { color: BORDER, pt: 1 } });
+            slide2.addShape(pptx.ShapeType.rect, { x, y: 0.96, w: 2.18, h: 0.07, fill: { color: cd.color } });
+            slide2.addText(cd.label, { x: x + 0.08, y: 1.07, w: 2.02, h: 0.22, fontSize: 8.2, bold: true, color: '475569', align: 'center' });
+            slide2.addText(cd.val, { x: x + 0.08, y: 1.30, w: 2.02, h: 0.45, fontSize: 20, bold: true, color: cd.color, align: 'center' });
+            slide2.addText(cd.sub, { x: x + 0.08, y: 1.80, w: 2.02, h: 0.25, fontSize: 8.2, color: '334155', align: 'center' });
         });
-        slide2.addShape(pptx.ShapeType.rect, { x: 0.4, y: 2.55, w: 9.2, h: 2.45, fill: { color: LIGHT }, line: { color: NAVY, pt: 1 } });
-        slide2.addText('SYNTHÈSE VALIDÉE', { x: 0.6, y: 2.68, w: 8.8, h: 0.3, fontSize: 11, bold: true, color: NAVY });
-        slide2.addText(s.syntheseExecutive, { x: 0.6, y: 3.02, w: 8.8, h: 1.85, fontSize: 11.2, color: DARK, valign: 'top', breakLine: true });
+        slide2.addShape(pptx.ShapeType.roundRect, { x: 0.35, y: 2.28, w: 9.3, h: 1.72, fill: { color: LIGHT }, line: { color: NAVY_SOFT, pt: 1 } });
+        slide2.addText('2.1. DIAGNOSTIC EXÉCUTIF CONSOLIDÉ', { x: 0.52, y: 2.36, w: 8.9, h: 0.26, fontSize: 10.2, bold: true, color: NAVY });
+        slide2.addText(s.syntheseExecutive, { x: 0.52, y: 2.64, w: 8.9, h: 1.28, fontSize: 9.8, color: DARK, valign: 'top', breakLine: true });
 
-        // SLIDE 3 : Comparatif N vs N-1
-        if (sec.kpiComparatif && model.type !== 'DOSSIER_INDIVIDUEL') {
+        slide2.addShape(pptx.ShapeType.roundRect, { x: 0.35, y: 4.10, w: 9.3, h: 1.10, fill: { color: INFO_BG }, line: { color: INFO_BORDER, pt: 1 } });
+        slide2.addText('2.2. STRUCTURE DU PORTEFEUILLE DE RISQUES', { x: 0.52, y: 4.17, w: 8.9, h: 0.24, fontSize: 9.6, bold: true, color: NAVY });
+        slide2.addText(
+            `Répartition par criticité : ${k.parRisque.CRITIQUE} Critique(s) · ${k.parRisque.ELEVE} Élevée(s) · ${k.parRisque.MOYEN} Moyenne(s) · ${k.parRisque.FAIBLE} Faible(s).\n` +
+            `État de traitement : ${k.parEtat.CLOTUREE} Clôturée(s) (${k.tauxCloture} %) · ${k.parEtat.EN_COURS} En cours · ${k.parEtat.NON_CLOTUREE} Non clôturée(s) · ${k.centresUniques} centre(s) contrôlé(s).`,
+            { x: 0.52, y: 4.43, w: 8.9, h: 0.70, fontSize: 8.9, color: DARK, valign: 'top' }
+        );
+
+        // SLIDE 4 : Dossier Individuel OU Comparatif N vs N-1 (+ Paragraphe analytique du tableau)
+        if (model.type === 'DOSSIER_INDIVIDUEL' && model.fiche) {
+            const f = model.fiche;
+            const slideIndiv = pptx.addSlide();
+            addHeader(slideIndiv, "III. Instruction Détaillée de la Fiche d'Alerte", `${f.centreConcerne || ''} · ${formatDateFR(f.dateAlerte)}`);
+            const fRows = [
+                [{ text: 'Rubrique', options: { bold: true, fill: NAVY, color: 'FFFFFF' } }, { text: 'Détail constaté & qualification', options: { bold: true, fill: NAVY, color: 'FFFFFF' } }],
+                ['Référence / Date / Centre', `${f.reference || 'En cours'} · ${formatDateFR(f.dateAlerte)} · ${f.regionConcernee || ''} — ${f.centreConcerne || ''}`],
+                ['État / Criticité / Contrôleur', `${ETAT_LABELS[f.etatAlerte] || f.etatAlerte || ''} · ${RISQUE_LABELS[f.niveauRisque] || f.niveauRisque || ''} · ${f.controleur || ''}`],
+                ['Objet', String(f.objet || '').slice(0, 160)],
+                ['Constat résumé', String(f.description || '').slice(0, 220)],
+                ['Recommandation SMART', String(f.recommandation || '').slice(0, 200)]
+            ];
+            slideIndiv.addTable(fRows, { x: 0.35, y: 0.95, w: 9.3, colW: [2.3, 7.0], rowH: 0.40, fontSize: 8.8, border: { pt: 1, color: BORDER } });
+            addTableAnalysisBox(slideIndiv, '3.2. Analyse et lecture détaillée de la fiche', tc.ficheDetail, 3.72, 1.48);
+        } else if (sec.kpiComparatif) {
             const slide3 = pptx.addSlide();
-            addHeader(slide3, 'Comparaison Automatique N vs N-1', `${model.periodeLabel} vs ${model.periodePrecedenteLabel}`);
+            addHeader(slide3, 'III. Indicateurs Clés & Comparaison Automatique N vs N-1', `${model.periodeLabel} vs ${model.periodePrecedenteLabel}`);
             const prev = c ? c.precedent : null;
             const tableRows = [
                 [
-                    { text: 'Indicateur', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
+                    { text: '3.1. Indicateur de pilotage', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
                     { text: model.periodeLabel, options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } },
                     { text: model.periodePrecedenteLabel, options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } },
-                    { text: 'Évolution', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } }
+                    { text: 'Évolution N vs N-1', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } }
                 ],
                 ["Volume total d'alertes", String(k.total), prev ? String(prev.total) : '—', c ? c.volume.formatted : '—'],
-                ['Alertes Critiques', String(k.parRisque.CRITIQUE), prev ? String(prev.parRisque.CRITIQUE) : '—', c ? c.critiques.formatted : '—'],
+                ['Alertes Critiques (dont ouvertes)', `${k.parRisque.CRITIQUE} (${k.critiquesOuvertes})`, prev ? `${prev.parRisque.CRITIQUE} (${prev.critiquesOuvertes})` : '—', c ? c.critiques.formatted : '—'],
                 ['Alertes Clôturées', String(k.parEtat.CLOTUREE), prev ? String(prev.parEtat.CLOTUREE) : '—', c ? c.cloturees.formatted : '—'],
                 ['Taux de clôture (%)', `${k.tauxCloture} %`, prev ? `${prev.tauxCloture} %` : '—', c ? c.tauxCloture.formatted : '—'],
                 ['Sans avis chef de centre', String(k.sansAvis), prev ? String(prev.sansAvis) : '—', c ? c.sansAvis.formatted : '—'],
                 ['Centres contrôlés (/140)', `${k.centresUniques} (${k.couvertureParc} %)`, prev ? `${prev.centresUniques} (${prev.couvertureParc} %)` : '—', prev ? `${k.centresUniques - prev.centresUniques >= 0 ? '+' : ''}${k.centresUniques - prev.centresUniques}` : '—']
             ];
-            slide3.addTable(tableRows, { x: 0.4, y: 1.15, w: 9.2, rowH: 0.5, fontSize: 10.5, border: { pt: 1, color: BORDER } });
+            slide3.addTable(tableRows, { x: 0.35, y: 0.94, w: 9.3, rowH: 0.36, fontSize: 9.3, border: { pt: 1, color: BORDER } });
+            addTableAnalysisBox(slide3, '3.2. Lecture analytique et interprétation détaillée du tableau comparatif', tc.kpiComparatif, 3.66, 1.54);
         }
 
-        // SLIDE 4 : Matrice État × Risque
+        // SLIDE 5 : Matrice État × Risque (+ Paragraphe analytique de la matrice)
         if (sec.matrice && model.type !== 'DOSSIER_INDIVIDUEL') {
             const slide4 = pptx.addSlide();
-            addHeader(slide4, 'Matrice Croisée État × Niveau de Risque', model.perimetreLabel);
+            addHeader(slide4, 'IV. Cartographie & Matrice Croisée État × Niveau de Risque', model.perimetreLabel);
             const m = k.matrice;
             const matRows = [
                 [
-                    { text: 'État', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
+                    { text: '4.1. État de l\'alerte', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
                     { text: 'Critique', options: { bold: true, fill: RED, color: 'FFFFFF', align: 'center' } },
                     { text: 'Élevé', options: { bold: true, fill: 'C2410C', color: 'FFFFFF', align: 'center' } },
                     { text: 'Moyen', options: { bold: true, fill: 'B45309', color: 'FFFFFF', align: 'center' } },
@@ -1174,68 +1523,100 @@ ${wordXmlHead}
                 ['En cours', String(m.EN_COURS.CRITIQUE), String(m.EN_COURS.ELEVE), String(m.EN_COURS.MOYEN), String(m.EN_COURS.FAIBLE), String(k.parEtat.EN_COURS)],
                 ['Clôturée', String(m.CLOTUREE.CRITIQUE), String(m.CLOTUREE.ELEVE), String(m.CLOTUREE.MOYEN), String(m.CLOTUREE.FAIBLE), String(k.parEtat.CLOTUREE)]
             ];
-            slide4.addTable(matRows, { x: 0.4, y: 1.25, w: 9.2, rowH: 0.65, fontSize: 12, border: { pt: 1, color: BORDER }, align: 'center' });
+            slide4.addTable(matRows, { x: 0.35, y: 0.98, w: 9.3, rowH: 0.54, fontSize: 10.8, border: { pt: 1, color: BORDER }, align: 'center' });
+            addTableAnalysisBox(slide4, '4.2. Description et analyse détaillée de la matrice des risques', tc.matrice, 3.42, 1.78);
         }
 
-        // SLIDE 5 : Causes Racines & Top Entités
-        if ((sec.domaines || sec.topZones) && model.type !== 'DOSSIER_INDIVIDUEL' && (k.topDomaines.length > 0 || k.topCentres.length > 0)) {
-            const slide5 = pptx.addSlide();
-            addHeader(slide5, 'Processus Exposés & Top Entités', model.perimetreLabel);
-            if (sec.domaines && k.topDomaines.length > 0) {
-                const topD = k.topDomaines.slice(0, 6);
-                slide5.addChart(pptx.ChartType.bar, [{ name: 'Alertes', labels: topD.map((d) => d.domaine.slice(0, 26)), values: topD.map((d) => d.total) }], {
-                    x: 0.4, y: 1.1, w: 4.6, h: 3.9, barDir: 'bar', chartColors: [NAVY], showLegend: false, title: 'Répartition par processus métier', showTitle: true
-                });
-            }
-            if (sec.topZones && k.topCentres.length > 0) {
-                const rows = [[{ text: 'Centre', options: { bold: true, fill: NAVY, color: 'FFFFFF' } }, { text: 'Total', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } }, { text: 'Crit.', options: { bold: true, fill: RED, color: 'FFFFFF', align: 'center' } }]];
-                k.topCentres.slice(0, 7).forEach((ct) => rows.push([ct.centre.slice(0, 30), String(ct.total), String(ct.critiques)]));
-                slide5.addTable(rows, { x: 5.2, y: 1.15, w: 4.4, rowH: 0.45, fontSize: 9.5, border: { pt: 1, color: BORDER } });
-            }
+        // SLIDE 6 : Causes Racines par Processus (+ Tableau + Paragraphe analytique)
+        if (sec.domaines && model.type !== 'DOSSIER_INDIVIDUEL' && k.topDomaines.length > 0) {
+            const slideDom = pptx.addSlide();
+            addHeader(slideDom, 'V. Analyse des Causes Racines par Processus Métier Barid Al-Maghrib', model.perimetreLabel);
+            const topD = k.topDomaines.slice(0, 6);
+            slideDom.addChart(pptx.ChartType.bar, [{ name: 'Alertes', labels: topD.map((d) => d.domaine.slice(0, 24)), values: topD.map((d) => d.total) }], {
+                x: 0.35, y: 0.96, w: 4.5, h: 2.65, barDir: 'bar', chartColors: [NAVY_SOFT], showLegend: false, title: '5.1. Ventilation par processus', showTitle: true
+            });
+            const domRows = [[
+                { text: 'Processus métier', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
+                { text: 'Alertes', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } },
+                { text: 'Part (%)', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } }
+            ]];
+            topD.forEach((d) => domRows.push([d.domaine.slice(0, 32), String(d.total), `${d.part} %`]));
+            slideDom.addTable(domRows, { x: 5.0, y: 0.98, w: 4.65, rowH: 0.35, fontSize: 8.8, border: { pt: 1, color: BORDER } });
+            addTableAnalysisBox(slideDom, '5.2. Commentaire analytique détaillé par processus opérationnel', tc.domaines, 3.72, 1.48);
         }
 
-        // SLIDE 6 : Vigilance & Plan d'Action
+        // SLIDE 7 : Top Entités Exposées (+ Tableau + Paragraphe analytique)
+        if (sec.topZones && model.type !== 'DOSSIER_INDIVIDUEL' && k.topCentres.length > 0) {
+            const slideTop = pptx.addSlide();
+            addHeader(slideTop, 'VI. Cartographie Territoriale & Top Entités Exposées', model.perimetreLabel);
+            const rows = [[
+                { text: 'Rang', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } },
+                { text: 'Centre / Agence', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
+                { text: 'Région', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
+                { text: 'Total', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } },
+                { text: 'Critiques', options: { bold: true, fill: RED, color: 'FFFFFF', align: 'center' } },
+                { text: 'Ouvertes', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } }
+            ]];
+            k.topCentres.slice(0, 6).forEach((ct, idx) => rows.push([`#${idx + 1}`, ct.centre.slice(0, 32), String(ct.region || '').slice(0, 22), String(ct.total), String(ct.critiques), String(ct.ouvertes)]));
+            slideTop.addTable(rows, { x: 0.35, y: 0.96, w: 9.3, rowH: 0.36, fontSize: 9.0, border: { pt: 1, color: BORDER } });
+            addTableAnalysisBox(slideTop, '6.2. Analyse détaillée de la concentration territoriale des alertes', tc.topZones, 3.72, 1.48);
+        }
+
+        // SLIDE 8 : Vigilance & Plan d'Action Managérial (avec sous-paragraphes)
         if (sec.recommandations) {
             const slide6 = pptx.addSlide();
-            addHeader(slide6, "Points de Vigilance & Plan d'Action Recommandé", model.perimetreLabel);
-            slide6.addShape(pptx.ShapeType.rect, { x: 0.4, y: 1.1, w: 4.45, h: 3.95, fill: { color: 'FEF2F2' }, line: { color: RED, pt: 1 } });
-            slide6.addText('POINTS DE VIGILANCE', { x: 0.55, y: 1.22, w: 4.15, h: 0.3, fontSize: 11, bold: true, color: RED });
-            slide6.addText((s.pointsVigilance || []).map((t) => `• ${t}`).join('\n\n'), { x: 0.55, y: 1.6, w: 4.15, h: 3.3, fontSize: 10, color: DARK, valign: 'top' });
+            addHeader(slide6, "VII. Points de Vigilance & Plan d'Action Managérial Recommandé", model.perimetreLabel);
+            slide6.addShape(pptx.ShapeType.roundRect, { x: 0.35, y: 1.0, w: 4.5, h: 4.15, fill: { color: 'FEF2F2' }, line: { color: RED, pt: 1 } });
+            slide6.addText('7.1. DIAGNOSTIC DES ZONES DE VIGILANCE', { x: 0.5, y: 1.12, w: 4.2, h: 0.28, fontSize: 10.2, bold: true, color: RED });
+            slide6.addText((s.pointsVigilance || []).map((t) => `• ${t}`).join('\n\n'), { x: 0.5, y: 1.46, w: 4.2, h: 3.55, fontSize: 9.4, color: DARK, valign: 'top' });
 
-            slide6.addShape(pptx.ShapeType.rect, { x: 5.1, y: 1.1, w: 4.5, h: 3.95, fill: { color: LIGHT }, line: { color: NAVY, pt: 1 } });
-            slide6.addText('RECOMMANDATIONS & PRIORITÉS', { x: 5.25, y: 1.22, w: 4.2, h: 0.3, fontSize: 11, bold: true, color: NAVY });
-            slide6.addText((s.prioritesManageriales || []).map((t) => `• ${t}`).join('\n\n'), { x: 5.25, y: 1.6, w: 4.2, h: 3.3, fontSize: 10, color: DARK, valign: 'top' });
+            slide6.addShape(pptx.ShapeType.roundRect, { x: 5.05, y: 1.0, w: 4.6, h: 4.15, fill: { color: 'F0FDF4' }, line: { color: '166534', pt: 1 } });
+            slide6.addText('7.2. RECOMMANDATIONS SMART & PRIORITÉS', { x: 5.2, y: 1.12, w: 4.3, h: 0.28, fontSize: 10.2, bold: true, color: '166534' });
+            slide6.addText((s.prioritesManageriales || []).map((t) => `• ${t}`).join('\n\n'), { x: 5.2, y: 1.46, w: 4.3, h: 3.55, fontSize: 9.4, color: DARK, valign: 'top' });
         }
 
-        // SLIDE 7 : Alertes Prioritaires
-        if (sec.tableauAlertes && model.modePpt !== 'FLASH' && (model.alertesN || []).length > 0) {
+        // SLIDE 9 : Registre des Alertes Prioritaires (+ Paragraphe analytique)
+        const pptTableSource = model.type === 'DOSSIER_INDIVIDUEL' ? (model.historiqueCentre || []) : (model.alertesN || []);
+        if (sec.tableauAlertes && model.modePpt !== 'FLASH' && pptTableSource.length > 0) {
             const slide7 = pptx.addSlide();
-            addHeader(slide7, 'Focus Alertes Prioritaires', `${Math.min(8, model.alertesN.length)} alerte(s) sur ${model.alertesN.length}`);
-            const sorted = model.alertesN.slice().sort((a, b) => ({ CRITIQUE: 4, ELEVE: 3, MOYEN: 2, FAIBLE: 1 }[b.niveauRisque] || 0) - ({ CRITIQUE: 4, ELEVE: 3, MOYEN: 2, FAIBLE: 1 }[a.niveauRisque] || 0)).slice(0, 8);
+            addHeader(slide7, model.type === 'DOSSIER_INDIVIDUEL' ? 'VIII. Historique Multi-Années du Centre' : 'VIII. Registre Détaillé des Alertes Prioritaires', `${Math.min(6, pptTableSource.length)} dossier(s) affiché(s) sur ${pptTableSource.length}`);
+            const sorted = pptTableSource.slice().sort((a, b) => ({ CRITIQUE: 4, ELEVE: 3, MOYEN: 2, FAIBLE: 1 }[b.niveauRisque] || 0) - ({ CRITIQUE: 4, ELEVE: 3, MOYEN: 2, FAIBLE: 1 }[a.niveauRisque] || 0)).slice(0, 6);
             const rows = [[
                 { text: 'Date', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
                 { text: 'Centre', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
-                { text: 'Objet', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
+                { text: 'Objet de l\'alerte', options: { bold: true, fill: NAVY, color: 'FFFFFF' } },
                 { text: 'Risque', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } },
                 { text: 'État', options: { bold: true, fill: NAVY, color: 'FFFFFF', align: 'center' } }
             ]];
-            sorted.forEach((a) => rows.push([formatDateFR(a.dateAlerte), String(a.centreConcerne || '').slice(0, 22), String(a.objet || '').slice(0, 46), RISQUE_LABELS[a.niveauRisque] || '', ETAT_LABELS[a.etatAlerte] || '']));
-            slide7.addTable(rows, { x: 0.4, y: 1.1, w: 9.2, rowH: 0.44, fontSize: 9, border: { pt: 1, color: BORDER } });
+            sorted.forEach((a) => rows.push([formatDateFR(a.dateAlerte), String(a.centreConcerne || '').slice(0, 22), String(a.objet || '').slice(0, 48), RISQUE_LABELS[a.niveauRisque] || '', ETAT_LABELS[a.etatAlerte] || '']));
+            slide7.addTable(rows, { x: 0.35, y: 0.96, w: 9.3, rowH: 0.37, fontSize: 8.8, border: { pt: 1, color: BORDER } });
+            addTableAnalysisBox(slide7, '8.2. Lecture analytique du portefeuille détaillé des alertes', tc.tableauAlertes, 3.74, 1.46);
         }
+
+        // SLIDE 10 : Conclusion Générale Détaillée & Feuille de Route (3 sous-paragraphes)
+        const slideConcl = pptx.addSlide();
+        addHeader(slideConcl, 'IX. Conclusion Générale, Arbitrages & Dispositif de Suivi', `${model.perimetreLabel} · Échéancier J+7 · J+30 · J+90`);
+        conclParas.slice(0, 3).forEach((p, idx) => {
+            const y = 0.95 + idx * 1.43;
+            slideConcl.addShape(pptx.ShapeType.roundRect, { x: 0.35, y, w: 9.3, h: 1.32, fill: { color: idx === 1 ? 'FFFDF5' : LIGHT }, line: { color: idx === 1 ? GOLD : BORDER, pt: 1 } });
+            slideConcl.addShape(pptx.ShapeType.rect, { x: 0.35, y, w: 0.09, h: 1.32, fill: { color: idx === 0 ? NAVY : (idx === 1 ? GOLD : '166534') } });
+            slideConcl.addText(`9.${idx + 1}. ${p.titre}`, { x: 0.54, y: y + 0.06, w: 8.9, h: 0.24, fontSize: 10.0, bold: true, color: NAVY, fontFace: 'Calibri' });
+            slideConcl.addText(p.texte, { x: 0.54, y: y + 0.31, w: 8.9, h: 0.95, fontSize: 8.5, color: DARK, fontFace: 'Calibri', valign: 'top', breakLine: true });
+        });
 
         // SLIDE FINALE : Visa & Traçabilité
         const slideLast = pptx.addSlide();
-        addHeader(slideLast, 'Visa de Validation & Traçabilité', 'Gouvernance Humaine Souveraine — Barid Al-Maghrib');
-        slideLast.addShape(pptx.ShapeType.roundRect, { x: 0.8, y: 1.35, w: 8.4, h: 3.2, fill: { color: 'FFFBEB' }, line: { color: GOLD, pt: 2 } });
+        addHeader(slideLast, 'Visa de Validation Humaine & Traçabilité Officielle', 'Gouvernance Humaine Souveraine — Barid Al-Maghrib');
+        slideLast.addShape(pptx.ShapeType.roundRect, { x: 0.7, y: 1.30, w: 8.6, h: 3.35, fill: { color: 'FFFBEB' }, line: { color: GOLD, pt: 2 } });
         slideLast.addText(
             `VISA OFFICIEL DE VALIDATION\n\n` +
-            `• Source : Agent Contrôleur IA (AC) — Gestion Des Alertes (GA) V2\n` +
+            `• Source : Agent Contrôleur IA (AC) — Centre de rapports et présentation (Word-PDF-PPT)\n` +
             `• Modèle & Forme : ${model.modelInfo ? model.modelInfo.label : 'Contrôle'} (${model.formInfo ? model.formInfo.shortLabel : 'Standard'})\n` +
             `• Périmètre : ${model.perimetreLabel}\n` +
             `• Période comparée : ${model.periodeLabel} vs ${model.periodePrecedenteLabel}\n` +
             `• Validateur : ${model.validateur.username} (${model.validateur.fonction} — ${model.validateur.region})\n` +
             `• Date et heure de validation : ${model.validateur.dateValidation}`,
-            { x: 1.1, y: 1.55, w: 7.8, h: 2.8, fontSize: 11.5, color: NAVY, fontFace: 'Calibri', valign: 'middle' }
+            { x: 1.0, y: 1.48, w: 8.0, h: 2.95, fontSize: 11.2, color: NAVY, fontFace: 'Calibri', valign: 'middle' }
         );
 
         const filename = `${sanitizeFilename(model.titre)}_${toISO(new Date())}.pptx`;
@@ -1245,7 +1626,7 @@ ${wordXmlHead}
     }
 
     // =========================================================================
-    // 8. ATELIER MODAL INTERACTIF (CHOIX MODÈLE, IMPORT DIRECTION, PRÉVISUALISATION & VISA)
+    // 8. ATELIER MODAL INTERACTIF — CENTRE DE RAPPORTS ET PRÉSENTATION (WORD-PDF-PPT)
     // =========================================================================
 
     function ouvrirStudioRapports(options) {
@@ -1282,8 +1663,8 @@ ${wordXmlHead}
                 <div class="ac-studio-brand">
                     <img src="${escapeHtml(IA.IDENTITY.avatarPath)}" alt="Agent Contrôleur IA" class="ac-avatar-sm">
                     <div>
-                        <div class="ac-studio-title">Centre de Rapports &amp; Présentations — Agent Contrôleur IA (AC)</div>
-                        <div class="ac-studio-sub">7 Modèles professionnels · Date début / Date fin (Agenda) · Import / Téléchargement modèles Direction · Word · PDF · PPTX</div>
+                        <div class="ac-studio-title">Centre de rapports et présentation (Word-PDF-PPT) — Agent Contrôleur IA (AC)</div>
+                        <div class="ac-studio-sub">7 Modèles détaillés · Introduction, analyses détaillées de chaque tableau &amp; Conclusion structurées · Agenda Date début/fin · Word · PDF · PPTX</div>
                     </div>
                 </div>
                 <button type="button" class="ac-btn-close" id="ac-studio-close" title="Fermer">✕</button>
@@ -1358,9 +1739,9 @@ ${wordXmlHead}
                         <div class="ac-field">
                             <label for="ac-rep-ppt-mode">Format PowerPoint (.pptx)</label>
                             <select id="ac-rep-ppt-mode" class="ac-input">
-                                <option value="FLASH">Flash (4–5 slides synthétiques)</option>
-                                <option value="STANDARD" selected>Standard (6–8 slides comité)</option>
-                                <option value="COMPLET">Complet (8–12 slides direction)</option>
+                                <option value="FLASH">Flash (6–7 slides synthétiques détaillées)</option>
+                                <option value="STANDARD" selected>Standard (9–11 slides comité structurées)</option>
+                                <option value="COMPLET">Complet (10–12 slides direction exhaustives)</option>
                             </select>
                         </div>
                     </div>
@@ -1393,7 +1774,7 @@ ${wordXmlHead}
                     </div>
                 </div>
 
-                <!-- ÉTAPES 3 & 4 : PRÉVISUALISATION, ÉDITION LIBRE & VISA -->
+                <!-- ÉTAPES 3 & 4 : PRÉVISUALISATION DÉTAILLÉE, ÉDITION LIBRE & VISA -->
                 <div id="ac-studio-preview" style="display:none;">
                     <div class="ac-preview-toolbar">
                         <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-back-step1">← Modifier modèle / paramètres</button>
@@ -1408,11 +1789,19 @@ ${wordXmlHead}
                             <input type="text" id="ac-edit-titre" class="ac-input">
                         </div>
                         <div class="ac-field">
+                            <label for="ac-edit-intro">I. Introduction Générale détaillée (3 sous-paragraphes structurés — modifiable librement)</label>
+                            <textarea id="ac-edit-intro" class="ac-textarea" rows="5"></textarea>
+                        </div>
+                        <div class="ac-field">
                             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-                                <label for="ac-edit-synthese" style="margin:0;">Synthèse rédigée par AC selon le modèle choisi (modifiable librement)</label>
+                                <label for="ac-edit-synthese" style="margin:0;">II. Synthèse Exécutive rédigée par AC selon le modèle choisi (modifiable librement)</label>
                                 <button type="button" class="ac-btn ac-btn-gold" id="ac-btn-enrich-report-ai" style="padding:4px 10px;font-size:0.74rem;" title="Utiliser l'IA Générative (Gemini / ChatGPT / Groq) pour élever la rédaction de la synthèse, des points de vigilance et des priorités">🧠 Enrichir par IA Générative</button>
                             </div>
                             <textarea id="ac-edit-synthese" class="ac-textarea" rows="4"></textarea>
+                        </div>
+                        <div class="ac-field">
+                            <label>III–VIII. Paragraphes analytiques automatiques intégrés sous chaque tableau (Word · PDF · PPTX)</label>
+                            <div id="ac-preview-table-analyses" style="background:#EFF6FF;border:1px solid #BFDBFE;border-left:4px solid #1D4ED8;border-radius:8px;padding:10px 12px;font-size:0.79rem;color:#0F172A;max-height:170px;overflow-y:auto;line-height:1.48;"></div>
                         </div>
                         <div class="ac-form-grid">
                             <div class="ac-field">
@@ -1424,16 +1813,20 @@ ${wordXmlHead}
                                 <textarea id="ac-edit-recos" class="ac-textarea" rows="4"></textarea>
                             </div>
                         </div>
+                        <div class="ac-field">
+                            <label for="ac-edit-conclusion">IX. Conclusion Générale détaillée &amp; Feuille de route J+7 · J+30 · J+90 (3 sous-paragraphes — modifiable librement)</label>
+                            <textarea id="ac-edit-conclusion" class="ac-textarea" rows="5"></textarea>
+                        </div>
                     </div>
 
                     <div class="ac-sections-check">
-                        <strong>Sections à inclure :</strong>
-                        <label><input type="checkbox" id="ac-sec-kpi" checked> KPIs &amp; Comparatifs N vs N-1</label>
-                        <label><input type="checkbox" id="ac-sec-matrice" checked> Matrice État × Risque</label>
-                        <label><input type="checkbox" id="ac-sec-domaines" checked> Causes racines (Processus)</label>
-                        <label><input type="checkbox" id="ac-sec-top" checked> Top entités exposées</label>
+                        <strong>Sections &amp; tableaux commentés à inclure :</strong>
+                        <label><input type="checkbox" id="ac-sec-kpi" checked> KPIs &amp; Comparatifs N vs N-1 (+ analyse)</label>
+                        <label><input type="checkbox" id="ac-sec-matrice" checked> Matrice État × Risque (+ analyse)</label>
+                        <label><input type="checkbox" id="ac-sec-domaines" checked> Causes racines Processus (+ analyse)</label>
+                        <label><input type="checkbox" id="ac-sec-top" checked> Top entités exposées (+ analyse)</label>
                         <label><input type="checkbox" id="ac-sec-recos" checked> Vigilance &amp; Plan d'action</label>
-                        <label><input type="checkbox" id="ac-sec-table" checked> Tableau détaillé des alertes</label>
+                        <label><input type="checkbox" id="ac-sec-table" checked> Tableau détaillé des alertes (+ analyse)</label>
                     </div>
 
                     <div class="ac-visa-panel">
@@ -1444,7 +1837,7 @@ ${wordXmlHead}
                         </label>
                         <div class="ac-export-buttons">
                             <button type="button" class="ac-btn ac-btn-word" id="ac-export-word" disabled>Valider &amp; Générer Word (.doc)</button>
-                            <button type="button" class="ac-btn ac-btn-pdf" id="ac-export-pdf" disabled>Valider &amp; Générer PDF</button>
+                            <button type="button" class="ac-btn ac-btn-pdf" id="ac-export-pdf" disabled>Valider &amp; Générer PDF (.pdf)</button>
                             <button type="button" class="ac-btn ac-btn-ppt" id="ac-export-ppt" disabled>Valider &amp; Générer PowerPoint (.pptx)</button>
                         </div>
                         <div id="ac-export-status" class="ac-export-status"></div>
@@ -1577,9 +1970,11 @@ ${wordXmlHead}
         function applyEditsToModel() {
             if (!compiledModel) return;
             compiledModel.titre = overlay.querySelector('#ac-edit-titre').value.trim() || compiledModel.titre;
+            compiledModel.customIntroText = overlay.querySelector('#ac-edit-intro').value.trim();
             compiledModel.synthese.syntheseExecutive = overlay.querySelector('#ac-edit-synthese').value.trim();
             compiledModel.synthese.pointsVigilance = overlay.querySelector('#ac-edit-vigilance').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
             compiledModel.synthese.prioritesManageriales = overlay.querySelector('#ac-edit-recos').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+            compiledModel.customConclusionText = overlay.querySelector('#ac-edit-conclusion').value.trim();
             compiledModel.sections = {
                 kpiComparatif: overlay.querySelector('#ac-sec-kpi').checked,
                 matrice: overlay.querySelector('#ac-sec-matrice').checked,
@@ -1608,6 +2003,9 @@ ${wordXmlHead}
             });
 
             const k = compiledModel.synthese.kpi, c = compiledModel.synthese.comparatif;
+            const st = compiledModel.structureDetaillee || construireStructureDetailleeRapport(compiledModel);
+            const tc = st.tableCommentaries || {};
+
             overlay.querySelector('#ac-preview-meta-pill').textContent = `${compiledModel.modelInfo.shortLabel} (${compiledModel.formInfo.shortLabel}) · ${compiledModel.perimetreLabel}`;
             overlay.querySelector('#ac-preview-kpis').innerHTML = `
                 <div class="ac-kpi-card"><div class="ac-kpi-lbl">Total alertes</div><div class="ac-kpi-val">${k.total}</div><div class="ac-kpi-delta">${c ? escapeHtml(c.volume.formatted) : 'Fiche ciblée'}</div></div>
@@ -1616,9 +2014,28 @@ ${wordXmlHead}
                 <div class="ac-kpi-card ac-kpi-amber"><div class="ac-kpi-lbl">Sans avis chef</div><div class="ac-kpi-val">${k.sansAvis}</div><div class="ac-kpi-delta">Parc : ${k.couvertureParc} %</div></div>`;
 
             overlay.querySelector('#ac-edit-titre').value = compiledModel.titre;
+            overlay.querySelector('#ac-edit-intro').value = st.introTexteEditable || '';
             overlay.querySelector('#ac-edit-synthese').value = compiledModel.synthese.syntheseExecutive;
             overlay.querySelector('#ac-edit-vigilance').value = (compiledModel.synthese.pointsVigilance || []).join('\n');
             overlay.querySelector('#ac-edit-recos').value = (compiledModel.synthese.prioritesManageriales || []).join('\n');
+            overlay.querySelector('#ac-edit-conclusion').value = st.conclusionTexteEditable || '';
+
+            const analysesItems = compiledModel.type === 'DOSSIER_INDIVIDUEL'
+                ? [
+                    ['Tableau Fiche d\'alerte', tc.ficheDetail],
+                    ['Tableau Historique multi-années', tc.tableauAlertes]
+                ]
+                : [
+                    ['Tableau KPIs & Comparaison N vs N-1', tc.kpiComparatif],
+                    ['Tableau Matrice État × Risque', tc.matrice],
+                    ['Tableau Processus / Causes racines', tc.domaines],
+                    ['Tableau Top Entités Exposées', tc.topZones],
+                    ['Tableau Registre détaillé des alertes', tc.tableauAlertes]
+                ];
+            overlay.querySelector('#ac-preview-table-analyses').innerHTML = analysesItems
+                .filter((x) => x[1])
+                .map((x) => `<div style="margin-bottom:8px;"><strong style="color:#082567;">📌 ${escapeHtml(x[0])} :</strong> ${escapeHtml(x[1])}</div>`)
+                .join('');
 
             // Appliquer les cases cochées recommandées par le modèle choisi
             overlay.querySelector('#ac-sec-kpi').checked = Boolean(compiledModel.sections.kpiComparatif);
@@ -1647,13 +2064,13 @@ ${wordXmlHead}
             btnEnrichAI.addEventListener('click', async () => {
                 if (!compiledModel || typeof IA.genererSyntheseMultiNiveauxAsync !== 'function') return;
                 if (!IA.isCloudModeReady()) {
-                    exportStatus.textContent = 'ℹ️ IA Générative Cloud non activée : synthèse actuelle rédigée par le Moteur Expert Barid intégré. Activez Gemini dans Feuille 4 (Onglet 5) pour enrichir par IA Cloud.';
+                    exportStatus.textContent = 'ℹ️ IA Générative Cloud non activée : synthèse et analyses détaillées rédigées par le Moteur Expert Barid intégré. Activez Gemini dans Feuille 4 (Onglet 5) pour enrichir par IA Cloud.';
                     return;
                 }
                 const origTxt = btnEnrichAI.textContent;
                 btnEnrichAI.disabled = true;
-                btnEnrichAI.textContent = '⏳ Gemini rédige la synthèse...';
-                exportStatus.textContent = 'Enrichissement de la synthèse par IA Générative en cours...';
+                btnEnrichAI.textContent = '⏳ Gemini enrichit le rapport...';
+                exportStatus.textContent = 'Enrichissement du rapport par IA Générative en cours...';
                 try {
                     const enhanced = await IA.genererSyntheseMultiNiveauxAsync(compiledModel.alertesN || [], {
                         niveau: (compiledModel.synthese && compiledModel.synthese.niveau) || 'NATIONAL',
@@ -1663,12 +2080,15 @@ ${wordXmlHead}
                         periodePrecedenteLabel: compiledModel.periodePrecedenteLabel || ''
                     });
                     compiledModel.synthese = enhanced;
+                    compiledModel.structureDetaillee = construireStructureDetailleeRapport(compiledModel);
+                    overlay.querySelector('#ac-edit-intro').value = compiledModel.structureDetaillee.introTexteEditable || '';
                     overlay.querySelector('#ac-edit-synthese').value = enhanced.syntheseExecutive || '';
                     overlay.querySelector('#ac-edit-vigilance').value = (enhanced.pointsVigilance || []).join('\n');
                     overlay.querySelector('#ac-edit-recos').value = (enhanced.prioritesManageriales || []).join('\n');
+                    overlay.querySelector('#ac-edit-conclusion').value = compiledModel.structureDetaillee.conclusionTexteEditable || '';
                     exportStatus.textContent = enhanced.isOfflineMode
                         ? 'Bascule automatique vers le Moteur Expert Barid (service Cloud temporairement indisponible).'
-                        : `✓ Synthèse enrichie avec succès par ${enhanced.moteurLabel || 'IA Générative'}. Relisez puis cochez votre visa avant export.`;
+                        : `✓ Rapport détaillé enrichi avec succès par ${enhanced.moteurLabel || 'IA Générative'}. Relisez puis cochez votre visa avant export.`;
                 } finally {
                     btnEnrichAI.disabled = false;
                     btnEnrichAI.textContent = origTxt;
@@ -1685,13 +2105,13 @@ ${wordXmlHead}
         btnWord.addEventListener('click', () => {
             applyEditsToModel();
             const res = exporterWord(compiledModel);
-            exportStatus.textContent = res.success ? `✓ Document Word validé et téléchargé : ${res.filename}` : (res.message || 'Erreur export Word');
+            exportStatus.textContent = res.success ? `✓ Document Word détaillé validé et téléchargé : ${res.filename}` : (res.message || 'Erreur export Word');
         });
 
         btnPdf.addEventListener('click', () => {
             applyEditsToModel();
             const res = exporterPDF(compiledModel);
-            exportStatus.textContent = res.success ? "✓ Aperçu PDF A4 ouvert — choisissez « Enregistrer au format PDF » dans la boîte d'impression." : (res.message || 'Erreur export PDF');
+            exportStatus.textContent = res.success ? `✓ Document PDF détaillé validé et téléchargé : ${res.filename || 'Rapport.pdf'}` : (res.message || 'Erreur export PDF');
         });
 
         btnPpt.addEventListener('click', async () => {
@@ -2145,66 +2565,151 @@ ${wordXmlHead}
     }
 
     function genererRapportPdfDirect(model) {
+        if (!model.structureDetaillee) {
+            model.structureDetaillee = construireStructureDetailleeRapport(model);
+        }
+        const st = model.structureDetaillee;
+        const tc = st.tableCommentaries || {};
+        const introParas = parseStructuredParagraphs(
+            model.customIntroText,
+            st.introduction && st.introduction.sousParagraphes,
+            '1'
+        );
+        const conclParas = parseStructuredParagraphs(
+            model.customConclusionText,
+            st.conclusion && st.conclusion.sousParagraphes,
+            'C'
+        );
+
         const s = model.synthese;
         const k = s.kpi;
         const c = s.comparatif;
+        const sec = model.sections || {};
         const v = model.validateur || {};
         const pdf = createNativePdfWriter();
         const marginX = 14;
         const contentW = 210 - marginX * 2;
         const bottomLimit = 278;
         let y = 12;
+        let chapNum = 0;
 
+        function nextChap() {
+            chapNum += 1;
+            return { n: chapNum, r: toRoman(chapNum) };
+        }
         function ensureSpace(mm) {
             if (y + mm > bottomLimit) { pdf.addPage(); y = 16; }
         }
         function sectionTitle(title) {
-            ensureSpace(14);
-            pdf.drawText(title, marginX, y, { size: 11, bold: true, color: [27, 54, 93] });
-            y += 2.2;
-            pdf.line(marginX, y, 210 - marginX, y, [217, 166, 30], 1.2);
-            y += 5.5;
+            ensureSpace(15);
+            pdf.rect(marginX, y - 4.2, contentW, 7.2, { fill: [248, 250, 252] });
+            pdf.rect(marginX, y - 4.2, 1.6, 7.2, { fill: [8, 37, 103] });
+            pdf.drawText(title, marginX + 3.8, y + 0.8, { size: 10.6, bold: true, color: [8, 37, 103] });
+            y += 3.2;
+            pdf.line(marginX, y, 210 - marginX, y, [217, 166, 30], 1.0);
+            y += 5.2;
+        }
+        function subHeading(subLabel, colorRgb) {
+            ensureSpace(10);
+            pdf.rect(marginX, y - 3.2, 1.2, 4.8, { fill: [217, 166, 30] });
+            pdf.drawText(subLabel, marginX + 3.0, y + 0.4, { size: 9.4, bold: true, color: colorRgb || [13, 59, 142] });
+            y += 4.6;
+        }
+        function drawParagraphBox(text, bgRgb, barRgb) {
+            pdfSafeText(text || '').split(/\n+/).filter(Boolean).forEach((para) => {
+                const lines = pdf.wrapText(para, contentW - 8, 9.0, false);
+                const boxH = lines.length * 4.2 + 3.6;
+                ensureSpace(boxH + 2);
+                pdf.rect(marginX, y - 2.8, contentW, boxH, { fill: bgRgb || [248, 250, 252], stroke: [226, 232, 240], lineWidth: 0.35 });
+                pdf.rect(marginX, y - 2.8, 1.4, boxH, { fill: barRgb || [8, 37, 103] });
+                pdf.drawText(lines, marginX + 4.2, y + 1.0, { size: 9.0, color: [15, 23, 42], lineHeightMm: 4.2 });
+                y += boxH + 2.0;
+            });
+        }
+        function drawTableAnalysis(subNum, heading, commentary) {
+            if (!commentary) return;
+            subHeading(`${subNum} ${heading}`);
+            drawParagraphBox(`Analyse et lecture détaillée du tableau : ${commentary}`, [239, 246, 255], [29, 78, 216]);
+            y += 1.5;
         }
 
-        // Bannière
-        const titleLines = pdf.wrapText(model.titre || 'Rapport de Contrôle Permanent', contentW - 10, 14, true);
-        const subLines = pdf.wrapText(model.sousTitre || `${model.perimetreLabel} · ${model.periodeLabel}`, contentW - 10, 9, false);
-        const bannerH = 11 + titleLines.length * 5.8 + subLines.length * 4.2 + 4;
-        pdf.rect(marginX, y, contentW, bannerH, { fill: [27, 54, 93] });
-        pdf.rect(marginX, y + bannerH, contentW, 1.5, { fill: [217, 166, 30] });
+        // Bannière institutionnelle
+        const titleLines = pdf.wrapText(model.titre || 'Rapport de Contrôle Permanent', contentW - 10, 13.5, true);
+        const subLines = pdf.wrapText(model.sousTitre || `${model.perimetreLabel} · ${model.periodeLabel}`, contentW - 10, 8.8, false);
+        const bannerH = 11 + titleLines.length * 5.6 + subLines.length * 4.2 + 4;
+        pdf.rect(marginX, y, contentW, bannerH, { fill: [8, 37, 103] });
+        pdf.rect(marginX, y + bannerH, contentW, 1.6, { fill: [255, 214, 10] });
         pdf.drawText('BARID AL-MAGHRIB · DIRECTION CONTRÔLE GÉNÉRALE · DIVISION CONTRÔLE PERMANENT', marginX + 5, y + 6.5, {
-            size: 7.8, bold: true, color: [253, 230, 138]
+            size: 7.8, bold: true, color: [255, 214, 10]
         });
-        pdf.drawText(titleLines, marginX + 5, y + 13, { size: 14, bold: true, color: [255, 255, 255], lineHeightMm: 5.8 });
-        pdf.drawText(subLines, marginX + 5, y + 13 + titleLines.length * 5.8 + 1, { size: 9, color: [226, 232, 240], lineHeightMm: 4.2 });
+        pdf.drawText(titleLines, marginX + 5, y + 13, { size: 13.5, bold: true, color: [255, 255, 255], lineHeightMm: 5.6 });
+        pdf.drawText(subLines, marginX + 5, y + 13 + titleLines.length * 5.6 + 1, { size: 8.8, color: [226, 232, 240], lineHeightMm: 4.2 });
         y += bannerH + 5;
 
-        // Meta
+        // Meta bar
         const metaLines = pdf.wrapText(
-            `Modèle : ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle'}  |  Forme : ${model.formInfo ? model.formInfo.shortLabel : 'Standard'}  |  Périmètre : ${model.perimetreLabel}  |  Période : ${model.periodeLabel} vs ${model.periodePrecedenteLabel}`,
-            contentW - 6, 8.2, false
+            `Centre de rapports et présentation (Word-PDF-PPT)  |  Modèle : ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle'}  |  Forme : ${model.formInfo ? model.formInfo.shortLabel : 'Standard'}  |  Périmètre : ${model.perimetreLabel}`,
+            contentW - 6, 8.1, false
         );
         const metaH = metaLines.length * 4 + 4.5;
-        pdf.rect(marginX, y, contentW, metaH, { fill: [248, 250, 252], stroke: [203, 213, 225], lineWidth: 0.5 });
-        pdf.drawText(metaLines, marginX + 3, y + 5, { size: 8.2, color: [51, 65, 85], lineHeightMm: 4 });
+        pdf.rect(marginX, y, contentW, metaH, { fill: [241, 245, 249], stroke: [203, 213, 225], lineWidth: 0.5 });
+        pdf.drawText(metaLines, marginX + 3, y + 5, { size: 8.1, color: [51, 65, 85], lineHeightMm: 4 });
         y += metaH + 5;
 
-        // 1. Synthèse Exécutive
-        sectionTitle(`1. Synthèse Exécutive — ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle Permanent'}`);
-        pdfSafeText(s.syntheseExecutive || '').split(/\n+/).filter(Boolean).forEach((para) => {
-            const lines = pdf.wrapText(para, contentW - 8, 9.5, false);
-            const boxH = lines.length * 4.5 + 4;
-            ensureSpace(boxH + 2);
-            pdf.rect(marginX, y - 3, contentW, boxH, { fill: [248, 250, 252] });
-            pdf.rect(marginX, y - 3, 1.5, boxH, { fill: [27, 54, 93] });
-            pdf.drawText(lines, marginX + 4.5, y + 1.2, { size: 9.5, color: [15, 23, 42], lineHeightMm: 4.5 });
-            y += boxH + 2.5;
+        // CHAPITRE I : INTRODUCTION GÉNÉRALE DÉTAILLÉE
+        const cIntro = nextChap();
+        sectionTitle(`${cIntro.r}. Introduction Générale & Cadrage Méthodologique`);
+        introParas.forEach((p, idx) => {
+            subHeading(`${cIntro.n}.${idx + 1}. ${p.titre}`);
+            drawParagraphBox(p.texte, [248, 250, 252], [8, 37, 103]);
         });
-        y += 2;
+        y += 1.5;
 
-        // 2. Comparatif N vs N-1
-        if (model.sections && model.sections.kpiComparatif && model.type !== 'DOSSIER_INDIVIDUEL') {
-            sectionTitle('2. Indicateurs Clés & Comparaison Automatique (N vs N-1)');
+        // CHAPITRE II : SYNTHÈSE EXÉCUTIVE DÉCISIONNELLE
+        const cSynth = nextChap();
+        sectionTitle(`${cSynth.r}. Synthèse Exécutive Décisionnelle — ${model.modelInfo ? model.modelInfo.shortLabel : 'Contrôle Permanent'}`);
+        subHeading(`${cSynth.n}.1. Diagnostic exécutif consolidé`);
+        drawParagraphBox(s.syntheseExecutive || '', [248, 250, 252], [8, 37, 103]);
+        subHeading(`${cSynth.n}.2. Repères clés de volumétrie et de gouvernance`);
+        drawParagraphBox(
+            `Portefeuille analysé sur « ${model.perimetreLabel} » (${model.periodeLabel}) : ${k.total} alerte(s) (${k.parRisque.CRITIQUE} Critique(s), ${k.parRisque.ELEVE} Élevée(s), ${k.parRisque.MOYEN} Moyenne(s), ${k.parRisque.FAIBLE} Faible(s)) · Taux de clôture : ${k.tauxCloture} % (${k.parEtat.CLOTUREE} clôturée(s), ${k.parEtat.EN_COURS} en cours, ${k.parEtat.NON_CLOTUREE} non clôturée(s)) · Couverture : ${k.centresUniques} centre(s) (${k.couvertureParc} % du parc).`,
+            [248, 250, 252],
+            [217, 166, 30]
+        );
+        y += 1.5;
+
+        // CHAPITRE III : DOSSIER INDIVIDUEL OU INDICATEURS CLÉS N vs N-1 (+ ANALYSE DÉTAILLÉE)
+        if (model.type === 'DOSSIER_INDIVIDUEL' && model.fiche) {
+            const f = model.fiche;
+            const cFiche = nextChap();
+            sectionTitle(`${cFiche.r}. Instruction Détaillée de la Fiche d'Alerte`);
+            subHeading(`${cFiche.n}.1. Tableau récapitulatif des rubriques de l'alerte`);
+            const fPairs = [
+                ['Référence / Date', `${f.reference || 'En cours'} — ${formatDateFR(f.dateAlerte)}`],
+                ['Région / Centre', `${f.regionConcernee || ''} — ${f.centreConcerne || ''}`],
+                ['Contrôleur / État / Risque', `${f.controleur || ''} · ${ETAT_LABELS[f.etatAlerte] || f.etatAlerte || ''} · ${RISQUE_LABELS[f.niveauRisque] || f.niveauRisque || ''}`],
+                ['Objet', f.objet || ''],
+                ['Constat détaillé', f.description || ''],
+                ['Risque identifié', f.risqueIdentifie || ''],
+                ['Recommandation SMART', f.recommandation || ''],
+                ['Avis chef de centre', f.avisResponsable || 'Réservé à la saisie du chef de centre (non renseigné).']
+            ];
+            fPairs.forEach((pair, idx) => {
+                const valLines = pdf.wrapText(pdfSafeText(pair[1]), contentW - 54, 8.6, false);
+                const rowH = Math.max(6.5, valLines.length * 4.0 + 2.5);
+                ensureSpace(rowH + 1);
+                pdf.rect(marginX, y - 2.5, 48, rowH, { fill: [241, 245, 249], stroke: [203, 213, 225], lineWidth: 0.4 });
+                pdf.rect(marginX + 48, y - 2.5, contentW - 48, rowH, { fill: idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255], stroke: [203, 213, 225], lineWidth: 0.4 });
+                pdf.drawText(pair[0], marginX + 2.5, y + 1.5, { size: 8.3, bold: true, color: [8, 37, 103] });
+                pdf.drawText(valLines, marginX + 50.5, y + 1.5, { size: 8.6, color: [15, 23, 42], lineHeightMm: 4.0 });
+                y += rowH;
+            });
+            y += 3;
+            drawTableAnalysis(`${cFiche.n}.2.`, 'Commentaire et lecture analytique de la fiche', tc.ficheDetail);
+        } else if (sec.kpiComparatif !== false) {
+            const cKpi = nextChap();
+            sectionTitle(`${cKpi.r}. Indicateurs Clés & Comparaison Automatique (N vs N-1)`);
+            subHeading(`${cKpi.n}.1. Tableau comparatif des indicateurs de pilotage`);
             const prev = c ? c.precedent : null;
             const rows = [
                 ["Volume total d'alertes", String(k.total), prev ? String(prev.total) : '—', c ? c.volume.formatted : '—'],
@@ -2212,11 +2717,11 @@ ${wordXmlHead}
                 ['Alertes Clôturées', String(k.parEtat.CLOTUREE), prev ? String(prev.parEtat.CLOTUREE) : '—', c ? c.cloturees.formatted : '—'],
                 ['Taux de clôture (%)', `${k.tauxCloture} %`, prev ? `${prev.tauxCloture} %` : '—', c ? c.tauxCloture.formatted : '—'],
                 ['Alertes ouvertes sans avis', String(k.sansAvis), prev ? String(prev.sansAvis) : '—', c ? c.sansAvis.formatted : '—'],
-                ['Centres contrôlés / Couverture', `${k.centresUniques} (${k.couvertureParc} %)`, prev ? `${prev.centresUniques} (${prev.couvertureParc} %)` : '—', '—']
+                ['Centres contrôlés / Couverture', `${k.centresUniques} (${k.couvertureParc} %)`, prev ? `${prev.centresUniques} (${prev.couvertureParc} %)` : '—', prev ? `${k.centresUniques - prev.centresUniques >= 0 ? '+' : ''}${k.centresUniques - prev.centresUniques}` : '—']
             ];
             ensureSpace(14);
-            pdf.rect(marginX, y - 3.5, contentW, 7, { fill: [27, 54, 93] });
-            pdf.drawText('Indicateur', marginX + 3, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255] });
+            pdf.rect(marginX, y - 3.5, contentW, 7, { fill: [8, 37, 103] });
+            pdf.drawText('Indicateur de pilotage', marginX + 3, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255] });
             pdf.drawText('Période N', marginX + 96, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
             pdf.drawText('Période N-1', marginX + 128, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
             pdf.drawText('Évolution', marginX + 162, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
@@ -2224,62 +2729,176 @@ ${wordXmlHead}
             rows.forEach((r, idx) => {
                 ensureSpace(7);
                 pdf.rect(marginX, y - 1, contentW, 6.5, { fill: idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255], stroke: [203, 213, 225], lineWidth: 0.4 });
-                pdf.drawText(r[0], marginX + 3, y + 3.2, { size: 8.5, bold: true, color: [27, 54, 93] });
+                pdf.drawText(r[0], marginX + 3, y + 3.2, { size: 8.5, bold: true, color: [8, 37, 103] });
                 pdf.drawText(r[1], marginX + 96, y + 3.2, { size: 8.5, bold: true, color: [15, 23, 42], align: 'center' });
                 pdf.drawText(r[2], marginX + 128, y + 3.2, { size: 8.5, color: [71, 85, 105], align: 'center' });
-                pdf.drawText(r[3].slice(0, 22), marginX + 162, y + 3.2, { size: 8.2, bold: true, color: [27, 54, 93], align: 'center' });
+                pdf.drawText(r[3].slice(0, 22), marginX + 162, y + 3.2, { size: 8.2, bold: true, color: [8, 37, 103], align: 'center' });
                 y += 6.5;
             });
-            y += 4;
+            y += 3.5;
+            drawTableAnalysis(`${cKpi.n}.2.`, 'Description et interprétation détaillée des écarts N vs N-1', tc.kpiComparatif);
         }
 
-        // 3. Points de Vigilance & Plan d'Action
-        if (!model.sections || model.sections.recommandations) {
-            sectionTitle("Points de Vigilance & Plan d'Action Recommandé");
-            (s.pointsVigilance || []).forEach((pt) => {
-                const lines = pdf.wrapText(`• [Vigilance] ${pt}`, contentW - 4, 9.2, false);
-                ensureSpace(lines.length * 4.4 + 2);
-                pdf.drawText(lines, marginX + 2, y, { size: 9.2, color: [127, 29, 29], lineHeightMm: 4.4 });
-                y += lines.length * 4.4 + 1.5;
+        // CHAPITRE : MATRICE CROISÉE ÉTAT × RISQUE (+ ANALYSE DÉTAILLÉE)
+        if (sec.matrice && model.type !== 'DOSSIER_INDIVIDUEL') {
+            const cMat = nextChap();
+            const m = k.matrice;
+            sectionTitle(`${cMat.r}. Cartographie & Matrice Croisée État × Niveau de Risque`);
+            subHeading(`${cMat.n}.1. Tableau matriciel État d'avancement × Criticité`);
+            ensureSpace(28);
+            pdf.rect(marginX, y - 3.5, contentW, 7, { fill: [8, 37, 103] });
+            pdf.drawText('État de l\'alerte', marginX + 3, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255] });
+            pdf.drawText('Critique', marginX + 74, y + 1.2, { size: 8.5, bold: true, color: [254, 202, 202], align: 'center' });
+            pdf.drawText('Élevé', marginX + 101, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('Moyen', marginX + 128, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('Faible', marginX + 154, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('Total', marginX + 174, y + 1.2, { size: 8.5, bold: true, color: [255, 214, 10], align: 'center' });
+            y += 4.5;
+            const matData = [
+                ['Non clôturée', m.NON_CLOTUREE.CRITIQUE, m.NON_CLOTUREE.ELEVE, m.NON_CLOTUREE.MOYEN, m.NON_CLOTUREE.FAIBLE, k.parEtat.NON_CLOTUREE],
+                ['En cours', m.EN_COURS.CRITIQUE, m.EN_COURS.ELEVE, m.EN_COURS.MOYEN, m.EN_COURS.FAIBLE, k.parEtat.EN_COURS],
+                ['Clôturée', m.CLOTUREE.CRITIQUE, m.CLOTUREE.ELEVE, m.CLOTUREE.MOYEN, m.CLOTUREE.FAIBLE, k.parEtat.CLOTUREE]
+            ];
+            matData.forEach((mr, idx) => {
+                ensureSpace(7);
+                pdf.rect(marginX, y - 1, contentW, 6.5, { fill: idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255], stroke: [203, 213, 225], lineWidth: 0.4 });
+                pdf.drawText(mr[0], marginX + 3, y + 3.2, { size: 8.5, bold: true, color: [8, 37, 103] });
+                pdf.drawText(String(mr[1]), marginX + 74, y + 3.2, { size: 8.6, bold: true, color: [153, 27, 27], align: 'center' });
+                pdf.drawText(String(mr[2]), marginX + 101, y + 3.2, { size: 8.5, color: [15, 23, 42], align: 'center' });
+                pdf.drawText(String(mr[3]), marginX + 128, y + 3.2, { size: 8.5, color: [15, 23, 42], align: 'center' });
+                pdf.drawText(String(mr[4]), marginX + 154, y + 3.2, { size: 8.5, color: [15, 23, 42], align: 'center' });
+                pdf.drawText(String(mr[5]), marginX + 174, y + 3.2, { size: 8.6, bold: true, color: [8, 37, 103], align: 'center' });
+                y += 6.5;
             });
-            (s.prioritesManageriales || []).forEach((pt) => {
-                const lines = pdf.wrapText(`• [Action] ${pt}`, contentW - 4, 9.2, false);
-                ensureSpace(lines.length * 4.4 + 2);
-                pdf.drawText(lines, marginX + 2, y, { size: 9.2, color: [15, 23, 42], lineHeightMm: 4.4 });
-                y += lines.length * 4.4 + 1.5;
-            });
-            y += 2;
+            y += 3.5;
+            drawTableAnalysis(`${cMat.n}.2.`, "Analyse détaillée de l'exposition résiduelle par niveau de risque", tc.matrice);
         }
 
-        // 4. Processus & Top Centres
-        if (k.topDomaines && k.topDomaines.length && model.type !== 'DOSSIER_INDIVIDUEL') {
-            sectionTitle('Causes Racines — Processus Barid Al-Maghrib');
-            k.topDomaines.slice(0, 6).forEach((d) => {
-                ensureSpace(6);
-                pdf.drawText(`• ${d.domaine} : ${d.total} alerte(s) (${d.part} %)`, marginX + 2, y, { size: 9, color: [15, 23, 42] });
-                y += 5;
+        // CHAPITRE : PROCESSUS / CAUSES RACINES (+ ANALYSE DÉTAILLÉE)
+        if (sec.domaines && k.topDomaines && k.topDomaines.length && model.type !== 'DOSSIER_INDIVIDUEL') {
+            const cDom = nextChap();
+            sectionTitle(`${cDom.r}. Analyse des Causes Racines par Processus Métier Barid Al-Maghrib`);
+            subHeading(`${cDom.n}.1. Tableau de répartition des anomalies par processus opérationnel`);
+            ensureSpace(14);
+            pdf.rect(marginX, y - 3.5, contentW, 7, { fill: [8, 37, 103] });
+            pdf.drawText('Rang', marginX + 8, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('Processus / Domaine métier', marginX + 22, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255] });
+            pdf.drawText('Nb alertes', marginX + 140, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('Part (%)', marginX + 168, y + 1.2, { size: 8.5, bold: true, color: [255, 255, 255], align: 'center' });
+            y += 4.5;
+            k.topDomaines.slice(0, 7).forEach((d, idx) => {
+                ensureSpace(7);
+                pdf.rect(marginX, y - 1, contentW, 6.5, { fill: idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255], stroke: [203, 213, 225], lineWidth: 0.4 });
+                pdf.drawText(`#${idx + 1}`, marginX + 8, y + 3.2, { size: 8.4, bold: true, color: [8, 37, 103], align: 'center' });
+                pdf.drawText(pdfSafeText(d.domaine).slice(0, 56), marginX + 22, y + 3.2, { size: 8.5, color: [15, 23, 42] });
+                pdf.drawText(String(d.total), marginX + 140, y + 3.2, { size: 8.5, bold: true, color: [8, 37, 103], align: 'center' });
+                pdf.drawText(`${d.part} %`, marginX + 168, y + 3.2, { size: 8.5, color: [51, 65, 85], align: 'center' });
+                y += 6.5;
             });
-            y += 2;
+            y += 3.5;
+            drawTableAnalysis(`${cDom.n}.2.`, 'Commentaire analytique des vulnérabilités par processus', tc.domaines);
         }
 
-        if (k.topCentres && k.topCentres.length && model.type !== 'DOSSIER_INDIVIDUEL') {
-            sectionTitle('Top Entités Exposées');
+        // CHAPITRE : TOP ENTITÉS EXPOSÉES (+ ANALYSE DÉTAILLÉE)
+        if (sec.topZones && k.topCentres && k.topCentres.length && model.type !== 'DOSSIER_INDIVIDUEL') {
+            const cTop = nextChap();
+            sectionTitle(`${cTop.r}. Cartographie Territoriale & Top Entités Exposées`);
+            subHeading(`${cTop.n}.1. Tableau de classement des centres les plus exposés`);
+            ensureSpace(14);
+            pdf.rect(marginX, y - 3.5, contentW, 7, { fill: [8, 37, 103] });
+            pdf.drawText('Rang', marginX + 8, y + 1.2, { size: 8.4, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('Centre / Agence', marginX + 20, y + 1.2, { size: 8.4, bold: true, color: [255, 255, 255] });
+            pdf.drawText('Région', marginX + 96, y + 1.2, { size: 8.4, bold: true, color: [255, 255, 255] });
+            pdf.drawText('Total', marginX + 138, y + 1.2, { size: 8.4, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('Crit.', marginX + 156, y + 1.2, { size: 8.4, bold: true, color: [254, 202, 202], align: 'center' });
+            pdf.drawText('Ouv.', marginX + 173, y + 1.2, { size: 8.4, bold: true, color: [255, 255, 255], align: 'center' });
+            y += 4.5;
             k.topCentres.slice(0, 8).forEach((ct, idx) => {
-                ensureSpace(6);
-                pdf.drawText(`#${idx + 1}  ${ct.centre} (${ct.region}) — ${ct.total} alerte(s), ${ct.critiques} critique(s), ${ct.ouvertes} ouverte(s)`, marginX + 2, y, { size: 9, color: [15, 23, 42] });
-                y += 5;
+                ensureSpace(7);
+                pdf.rect(marginX, y - 1, contentW, 6.5, { fill: idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255], stroke: [203, 213, 225], lineWidth: 0.4 });
+                pdf.drawText(`#${idx + 1}`, marginX + 8, y + 3.2, { size: 8.4, bold: true, color: [8, 37, 103], align: 'center' });
+                pdf.drawText(pdfSafeText(ct.centre).slice(0, 36), marginX + 20, y + 3.2, { size: 8.4, bold: true, color: [15, 23, 42] });
+                pdf.drawText(pdfSafeText(ct.region).slice(0, 22), marginX + 96, y + 3.2, { size: 8.3, color: [71, 85, 105] });
+                pdf.drawText(String(ct.total), marginX + 138, y + 3.2, { size: 8.4, bold: true, color: [8, 37, 103], align: 'center' });
+                pdf.drawText(String(ct.critiques), marginX + 156, y + 3.2, { size: 8.4, bold: true, color: [153, 27, 27], align: 'center' });
+                pdf.drawText(String(ct.ouvertes), marginX + 173, y + 3.2, { size: 8.4, color: [15, 23, 42], align: 'center' });
+                y += 6.5;
+            });
+            y += 3.5;
+            drawTableAnalysis(`${cTop.n}.2.`, 'Analyse détaillée de la concentration territoriale', tc.topZones);
+        }
+
+        // CHAPITRE : POINTS DE VIGILANCE & PLAN D'ACTION RECOMMANDÉ
+        if (sec.recommandations !== false) {
+            const cRec = nextChap();
+            sectionTitle(`${cRec.r}. Points de Vigilance & Plan d'Action Managérial Recommandé`);
+            subHeading(`${cRec.n}.1. Diagnostic détaillé des zones de vigilance prioritaire`, [153, 27, 27]);
+            (s.pointsVigilance || []).forEach((pt) => {
+                const lines = pdf.wrapText(`• ${pt}`, contentW - 6, 9.0, false);
+                ensureSpace(lines.length * 4.3 + 2);
+                pdf.drawText(lines, marginX + 3, y, { size: 9.0, color: [127, 29, 29], lineHeightMm: 4.3 });
+                y += lines.length * 4.3 + 1.4;
+            });
+            y += 1.5;
+            subHeading(`${cRec.n}.2. Dispositif correctif, recommandations SMART et priorités managériales`, [22, 101, 52]);
+            (s.prioritesManageriales || []).forEach((pt) => {
+                const lines = pdf.wrapText(`• ${pt}`, contentW - 6, 9.0, false);
+                ensureSpace(lines.length * 4.3 + 2);
+                pdf.drawText(lines, marginX + 3, y, { size: 9.0, color: [15, 23, 42], lineHeightMm: 4.3 });
+                y += lines.length * 4.3 + 1.4;
             });
             y += 2;
         }
 
-        // 5. Visa de Validation Humaine
+        // CHAPITRE : REGISTRE DÉTAILLÉ DES ALERTES (+ ANALYSE DÉTAILLÉE)
+        const maxRowsPdf = Math.min((model.formInfo && model.formInfo.maxAlertsInTable) || 35, 35);
+        const listTablePdf = model.type === 'DOSSIER_INDIVIDUEL' ? (model.historiqueCentre || []) : (model.alertesN || []);
+        if (sec.tableauAlertes && listTablePdf.length > 0) {
+            const cTab = nextChap();
+            const tblTitle = model.type === 'DOSSIER_INDIVIDUEL'
+                ? 'Historique Multi-Années du Même Centre (Analyse de Récurrence)'
+                : `Registre Détaillé des Alertes de la Période (${Math.min(maxRowsPdf, listTablePdf.length)} / ${listTablePdf.length})`;
+            sectionTitle(`${cTab.r}. ${tblTitle}`);
+            subHeading(`${cTab.n}.1. Tableau nominatif détaillé des dossiers enregistrés`);
+            ensureSpace(14);
+            pdf.rect(marginX, y - 3.5, contentW, 7, { fill: [8, 37, 103] });
+            pdf.drawText('Date', marginX + 2.5, y + 1.2, { size: 8.0, bold: true, color: [255, 255, 255] });
+            pdf.drawText('Centre', marginX + 24, y + 1.2, { size: 8.0, bold: true, color: [255, 255, 255] });
+            pdf.drawText('Objet de l\'alerte', marginX + 66, y + 1.2, { size: 8.0, bold: true, color: [255, 255, 255] });
+            pdf.drawText('Risque', marginX + 146, y + 1.2, { size: 8.0, bold: true, color: [255, 255, 255], align: 'center' });
+            pdf.drawText('État', marginX + 168, y + 1.2, { size: 8.0, bold: true, color: [255, 255, 255], align: 'center' });
+            y += 4.5;
+            listTablePdf.slice(0, maxRowsPdf).forEach((a, idx) => {
+                ensureSpace(6.8);
+                pdf.rect(marginX, y - 1, contentW, 6.2, { fill: idx % 2 === 1 ? [248, 250, 252] : [255, 255, 255], stroke: [203, 213, 225], lineWidth: 0.35 });
+                pdf.drawText(formatDateFR(a.dateAlerte), marginX + 2.5, y + 3.0, { size: 7.8, color: [51, 65, 85] });
+                pdf.drawText(pdfSafeText(a.centreConcerne || '').slice(0, 22), marginX + 24, y + 3.0, { size: 7.9, bold: true, color: [15, 23, 42] });
+                pdf.drawText(pdfSafeText(a.objet || '').slice(0, 44), marginX + 66, y + 3.0, { size: 7.8, color: [15, 23, 42] });
+                pdf.drawText(pdfSafeText(RISQUE_LABELS[a.niveauRisque] || a.niveauRisque || '').slice(0, 10), marginX + 146, y + 3.0, { size: 7.8, bold: true, color: a.niveauRisque === 'CRITIQUE' ? [153, 27, 27] : [8, 37, 103], align: 'center' });
+                pdf.drawText(pdfSafeText(ETAT_LABELS[a.etatAlerte] || a.etatAlerte || '').slice(0, 12), marginX + 168, y + 3.0, { size: 7.8, color: [51, 65, 85], align: 'center' });
+                y += 6.2;
+            });
+            y += 3.5;
+            drawTableAnalysis(`${cTab.n}.2.`, 'Lecture analytique et synthèse du registre détaillé des alertes', tc.tableauAlertes);
+        }
+
+        // CHAPITRE FINAL : CONCLUSION GÉNÉRALE DÉTAILLÉE
+        const cConcl = nextChap();
+        sectionTitle(`${cConcl.r}. Conclusion Générale, Arbitrages & Dispositif de Suivi`);
+        conclParas.forEach((p, idx) => {
+            subHeading(`${cConcl.n}.${idx + 1}. ${p.titre}`);
+            drawParagraphBox(p.texte, [255, 253, 245], [217, 166, 30]);
+        });
+        y += 2;
+
+        // VISA DE VALIDATION HUMAINE
         ensureSpace(24);
-        pdf.rect(marginX, y, contentW, 20, { fill: [255, 251, 235], stroke: [27, 54, 93], lineWidth: 0.9 });
-        pdf.drawText('VISA DE VALIDATION HUMAINE & TRAÇABILITÉ OFFICIELLE', marginX + 4, y + 5.5, { size: 8.8, bold: true, color: [27, 54, 93] });
+        pdf.rect(marginX, y, contentW, 20, { fill: [255, 251, 235], stroke: [8, 37, 103], lineWidth: 0.9 });
+        pdf.drawText('VISA DE VALIDATION HUMAINE & TRAÇABILITÉ OFFICIELLE', marginX + 4, y + 5.5, { size: 8.8, bold: true, color: [8, 37, 103] });
         pdf.drawText(`Validé par : ${v.username || ''} (${v.fonction || ''} — ${v.region || ''})`, marginX + 4, y + 11.5, { size: 8.5, color: [15, 23, 42] });
         pdf.drawText(`Validé le : ${v.dateValidation || formatDateTimeFR(new Date())}   |   Signature : ___________________`, marginX + 4, y + 16.8, { size: 8.5, color: [51, 65, 85] });
 
-        pdf.addFooters('Barid Al-Maghrib — Gestion Des Alertes V2 — Agent Contrôleur IA (AC)');
+        pdf.addFooters('Barid Al-Maghrib — Gestion Des Alertes V2 — Centre de rapports et présentation (Word-PDF-PPT)');
         const filename = `${sanitizeFilename(model.titre)}_${toISO(new Date())}.pdf`;
         return downloadPdfString(pdf.buildPdfString(), filename);
     }

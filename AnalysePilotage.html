@@ -19,7 +19,7 @@
     <!-- Module universel Agent Contrôleur IA (AC) — Synthèses Multi-Niveaux & Studio Comité -->
     <link rel="stylesheet" href="agent-controleur-ui.css?v=4">
     <script src="agent-controleur-ia.js?v=4"></script>
-    <script src="agent-controleur-livrables.js"></script>
+    <script src="agent-controleur-livrables.js?v=5"></script>
     <style>
         html, :root, body {
             color-scheme: light only !important;
@@ -887,14 +887,6 @@
         </div>
 
         <div class="sidebar-bottom">
-            <div class="sidebar-agent-card" title="Agent Contrôleur IA (AC) — Copilote officiel Barid Al-Maghrib · GA V2">
-                <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="sidebar-agent-photo">
-                <div class="sidebar-agent-meta">
-                    <div class="sidebar-agent-name">Agent Contrôleur IA (AC)</div>
-                    <div class="sidebar-agent-role">Copilote Barid Al-Maghrib</div>
-                </div>
-            </div>
-
             <div class="sidebar-user-box">
                 <div class="sidebar-account-type" id="sidebar-account-type">Compte contrôleur</div>
                 <div class="sidebar-user-name" id="sidebar-user-name">RABAT-001</div>
@@ -941,7 +933,7 @@
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
                     Exporter PDF
                 </button>
-                <button type="button" id="ac-an-open-studio-top" class="btn btn-sm" style="background:#D9A61E;color:#0F172A;border-color:#B7890E;font-weight:800;" title="Ouvrir le Centre de Rapports &amp; Présentations Agent Contrôleur IA (Word, PDF, PowerPoint modifiable avec comparatif N vs N-1 et validation obligatoire)">📄 Studio IA (Word·PDF·PPT)</button>
+                <button type="button" id="ac-an-open-studio-top" class="btn btn-sm" style="background:#D9A61E;color:#0F172A;border-color:#B7890E;font-weight:800;" title="Ouvrir le Centre de rapports et présentation (Word-PDF-PPT) Agent Contrôleur IA avec comparatif N vs N-1 et validation obligatoire">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
                 <button type="button" id="btn-reset-filters" class="btn btn-sm" title="Réinitialiser tous les filtres du tableau de bord">Vider filtres</button>
             </div>
         </header>
@@ -994,14 +986,14 @@
             </button>
         </section>
 
-        <!-- 2 BIS. AGENT CONTRÔLEUR IA (AC) — SYNTHÈSE DÉCISIONNELLE MULTI-NIVEAUX (TÂCHE 7) & STUDIO COMITÉ (TÂCHE 9) -->
-        <section class="ac-panel" id="ac-an-panel" aria-label="Agent Contrôleur IA — Synthèse Multi-Niveaux et Studio Comité de Direction" style="margin-bottom:16px;">
+        <!-- 2 BIS. AGENT CONTRÔLEUR IA (AC) — SYNTHÈSE DÉCISIONNELLE MULTI-NIVEAUX (TÂCHE 7) & CENTRE DE RAPPORTS ET PRÉSENTATION (TÂCHE 9) -->
+        <section class="ac-panel" id="ac-an-panel" aria-label="Agent Contrôleur IA — Synthèse Multi-Niveaux et Centre de rapports et présentation (Word-PDF-PPT)" style="margin-bottom:16px;">
             <div class="ac-panel-header">
                 <div class="ac-panel-brand">
                     <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="ac-avatar">
                     <div>
-                        <div class="ac-panel-title">Agent Contrôleur IA (AC) — Synthèse Multi-Niveaux &amp; Studio Présentations Comité</div>
-                        <div class="ac-panel-subtitle">Synchronisé avec votre vue active (Centre · Région · National) · Comparatif N vs N-1 · Récurrences multi-années · Exports Word / PDF / PowerPoint modifiable.</div>
+                        <div class="ac-panel-title">Agent Contrôleur IA (AC) — Synthèse Multi-Niveaux &amp; Centre de rapports et présentation (Word-PDF-PPT)</div>
+                        <div class="ac-panel-subtitle">Synchronisé avec votre vue active (Centre · Région · National) · Comparatif N vs N-1 · Récurrences multi-années · Rapports détaillés Word / PDF / PowerPoint modifiable.</div>
                     </div>
                 </div>
                 <div class="ac-header-right">
@@ -1013,7 +1005,7 @@
                 <div class="ac-actions-bar" style="margin-top:0;margin-bottom:10px;">
                     <button type="button" class="ac-btn ac-btn-primary" id="ac-an-refresh-synth">📊 Actualiser Synthèse (Vue active)</button>
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-an-enrich-ai" title="Générer une Note Comité de Direction complète via Gemini / ChatGPT / Groq sur le périmètre et comparatif N vs N-1 actuels">🧠 Rédiger Note Comité par IA Générative</button>
-                    <button type="button" class="ac-btn ac-btn-gold" id="ac-an-open-studio" title="Ouvrir le Centre de Rapports &amp; Présentations pré-configuré avec votre niveau d'analyse et période (7 modèles, Agenda Date début/fin, Word / PDF / PPTX)">📄 Studio Rapports (Word · PDF · PPT)</button>
+                    <button type="button" class="ac-btn ac-btn-gold" id="ac-an-open-studio" title="Ouvrir le Centre de rapports et présentation (Word-PDF-PPT) pré-configuré avec votre niveau d'analyse et période (7 modèles, Agenda Date début/fin)">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
                     <button type="button" class="ac-btn ac-btn-ppt" id="ac-an-open-ppt" title="Ouvrir le Studio directement en mode Présentation Comité PowerPoint (.pptx) comparatif N vs N-1">🎯 Présentation Comité PPTX</button>
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-an-export-synth-toggle" title="Télécharger directement cette synthèse en fichier Word (.doc) ou PDF (.pdf)">📥 Télécharger la synthèse (Word / PDF) ▾</button>
                 </div>

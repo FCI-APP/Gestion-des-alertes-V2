@@ -19,7 +19,7 @@
     <!-- Module universel Agent Contrôleur IA (AC) — Synthèses Multi-Niveaux & Studio Comité -->
     <link rel="stylesheet" href="agent-controleur-ui.css?v=4">
     <script src="agent-controleur-ia.js?v=4"></script>
-    <script src="agent-controleur-livrables.js?v=5"></script>
+    <script src="agent-controleur-livrables.js?v=6"></script>
     <style>
         html, :root, body {
             color-scheme: light only !important;
@@ -925,15 +925,19 @@
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="17"/><line x1="16" y1="13" x2="8" y2="17"/></svg>
                     Exporter Excel
                 </button>
-                <button type="button" id="btn-export-word" class="btn btn-sm" title="Télécharger la note de synthèse de pilotage au format Word (.doc)">
+                <button type="button" id="btn-export-word" class="btn btn-sm" title="Télécharger la présentation complète d'analyse en Word (.doc) avec tableaux, graphiques, diagrammes et analyses chiffrées (%)">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13l1.5 5L12 14l2.5 4L16 13"/></svg>
                     Exporter Word
                 </button>
-                <button type="button" id="btn-print" class="btn btn-sm" title="Télécharger directement le rapport d'analyse et pilotage au format PDF (.pdf)">
+                <button type="button" id="btn-print" class="btn btn-sm" title="Télécharger la présentation complète d'analyse en PDF (.pdf) avec tableaux, graphiques vectoriels, diagrammes et analyses chiffrées (%)">
                     <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
                     Exporter PDF
                 </button>
-                <button type="button" id="ac-an-open-studio-top" class="btn btn-sm" style="background:#D9A61E;color:#0F172A;border-color:#B7890E;font-weight:800;" title="Ouvrir le Centre de rapports et présentation (Word-PDF-PPT) Agent Contrôleur IA avec comparatif N vs N-1 et validation obligatoire">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
+                <button type="button" id="btn-export-ppt" class="btn btn-sm" title="Télécharger la présentation complète d'analyse en PowerPoint modifiable (.pptx) avec tableaux, graphiques, diagrammes et analyses chiffrées (%)">
+                    <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    Exporter PPT
+                </button>
+                <button type="button" id="ac-an-open-studio-top" class="btn btn-sm" style="background:#D9A61E;color:#0F172A;border-color:#B7890E;font-weight:800;" title="Ouvrir le Centre de rapports et présentation (Word-PDF-PPT) Agent Contrôleur IA avec tous les tableaux, graphiques, diagrammes, analyses chiffrées (%) et comparatif N vs N-1">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
                 <button type="button" id="btn-reset-filters" class="btn btn-sm" title="Réinitialiser tous les filtres du tableau de bord">Vider filtres</button>
             </div>
         </header>
@@ -993,7 +997,7 @@
                     <img src="Agent_Controleur_AC_Sidebar.png?v=3" alt="Agent Contrôleur IA (AC)" class="ac-avatar">
                     <div>
                         <div class="ac-panel-title">Agent Contrôleur IA (AC) — Synthèse Multi-Niveaux &amp; Centre de rapports et présentation (Word-PDF-PPT)</div>
-                        <div class="ac-panel-subtitle">Synchronisé avec votre vue active (Centre · Région · National) · Comparatif N vs N-1 · Récurrences multi-années · Rapports détaillés Word / PDF / PowerPoint modifiable.</div>
+                        <div class="ac-panel-subtitle">Synchronisé avec votre vue active (Centre · Région · National) · Tableaux, Graphiques, Diagrammes &amp; Analyses chiffrées (%) · Word / PDF / PowerPoint modifiable.</div>
                     </div>
                 </div>
                 <div class="ac-header-right">
@@ -1005,14 +1009,15 @@
                 <div class="ac-actions-bar" style="margin-top:0;margin-bottom:10px;">
                     <button type="button" class="ac-btn ac-btn-primary" id="ac-an-refresh-synth">📊 Actualiser Synthèse (Vue active)</button>
                     <button type="button" class="ac-btn ac-btn-outline" id="ac-an-enrich-ai" title="Générer une Note Comité de Direction complète via Gemini / ChatGPT / Groq sur le périmètre et comparatif N vs N-1 actuels">🧠 Rédiger Note Comité par IA Générative</button>
-                    <button type="button" class="ac-btn ac-btn-gold" id="ac-an-open-studio" title="Ouvrir le Centre de rapports et présentation (Word-PDF-PPT) pré-configuré avec votre niveau d'analyse et période (7 modèles, Agenda Date début/fin)">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
-                    <button type="button" class="ac-btn ac-btn-ppt" id="ac-an-open-ppt" title="Ouvrir le Studio directement en mode Présentation Comité PowerPoint (.pptx) comparatif N vs N-1">🎯 Présentation Comité PPTX</button>
-                    <button type="button" class="ac-btn ac-btn-outline" id="ac-an-export-synth-toggle" title="Télécharger directement cette synthèse en fichier Word (.doc) ou PDF (.pdf)">📥 Télécharger la synthèse (Word / PDF) ▾</button>
+                    <button type="button" class="ac-btn ac-btn-gold" id="ac-an-open-studio" title="Ouvrir le Centre de rapports et présentation (Word-PDF-PPT) pré-configuré avec tous les tableaux, graphiques, diagrammes et analyses chiffrées (%) de votre vue active">📄 Centre de rapports et présentation (Word-PDF-PPT)</button>
+                    <button type="button" class="ac-btn ac-btn-ppt" id="ac-an-open-ppt" title="Ouvrir le Studio directement en mode Présentation Comité PowerPoint (.pptx) complète avec tableaux, graphiques, diagrammes et %">🎯 Présentation Comité PPTX</button>
+                    <button type="button" class="ac-btn ac-btn-outline" id="ac-an-export-synth-toggle" title="Télécharger directement la présentation complète (tableaux + graphiques + diagrammes + %) en Word (.doc), PDF (.pdf) ou PowerPoint (.pptx)">📥 Télécharger la présentation (Word / PDF / PPT) ▾</button>
                 </div>
                 <div id="ac-an-export-synth-menu" style="display:none;margin-bottom:10px;padding:9px 12px;background:#EFF6FF;border:1.5px solid #93C5FD;border-radius:8px;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <strong style="font-size:0.8rem;color:#1B365D;">Télécharger la synthèse au format :</strong>
+                    <strong style="font-size:0.8rem;color:#1B365D;">Télécharger la présentation complète (tableaux + graphiques + diagrammes + %) :</strong>
                     <button type="button" class="ac-btn ac-btn-word" id="ac-an-export-word" style="padding:6px 13px;font-size:0.79rem;">📥 Télécharger en Word (.doc)</button>
                     <button type="button" class="ac-btn ac-btn-pdf" id="ac-an-export-pdf" style="padding:6px 13px;font-size:0.79rem;">📥 Télécharger en PDF (.pdf)</button>
+                    <button type="button" class="ac-btn ac-btn-ppt" id="ac-an-export-ppt" style="padding:6px 13px;font-size:0.79rem;">📥 Télécharger en PowerPoint (.pptx)</button>
                     <span id="ac-an-export-status" style="font-size:0.76rem;font-weight:700;color:#065F46;"></span>
                 </div>
                 <div id="ac-an-synth-content" style="background:#FFFFFF;border:1.5px solid #CBD5E1;border-radius:10px;padding:12px 14px;font-size:0.84rem;color:#0F172A;">
@@ -1667,6 +1672,7 @@
                 btnExportExcel: document.getElementById('btn-export-excel'),
                 btnExportWord: document.getElementById('btn-export-word'),
                 btnPrint: document.getElementById('btn-print'),
+                btnExportPpt: document.getElementById('btn-export-ppt'),
                 btnResetFilters: document.getElementById('btn-reset-filters'),
                 sidebarAccountType: document.getElementById('sidebar-account-type'),
                 sidebarUserName: document.getElementById('sidebar-user-name'),
@@ -3077,35 +3083,50 @@
                     { 'Indicateur': 'Périmètre analysé', 'Valeur': describeActiveScope() },
                     { 'Indicateur': 'Période analysée', 'Valeur': describeActivePeriod() },
                     { 'Indicateur': 'Total des alertes', 'Valeur': agg.total },
-                    { 'Indicateur': 'Alertes clôturées', 'Valeur': agg.cloturees },
-                    { 'Indicateur': 'Alertes en cours', 'Valeur': agg.enCours },
-                    { 'Indicateur': 'Alertes non clôturées', 'Valeur': agg.nonCloturees },
-                    { 'Indicateur': 'Suivi des alertes (2ᵉ contrôle)', 'Valeur': agg.suivis },
+                    { 'Indicateur': 'Alertes clôturées', 'Valeur': `${agg.cloturees} (${formatPct(agg.cloturees, agg.total)})` },
+                    { 'Indicateur': 'Alertes en cours', 'Valeur': `${agg.enCours} (${formatPct(agg.enCours, agg.total)})` },
+                    { 'Indicateur': 'Alertes non clôturées', 'Valeur': `${agg.nonCloturees} (${formatPct(agg.nonCloturees, agg.total)})` },
+                    { 'Indicateur': 'Suivi des alertes (2ᵉ contrôle)', 'Valeur': `${agg.suivis} (${formatPct(agg.suivis, agg.total)})` },
                     { 'Indicateur': 'Taux de clôture (%)', 'Valeur': formatPct(agg.cloturees, agg.total) },
-                    { 'Indicateur': 'Risques majeurs (Critique + Élevé)', 'Valeur': agg.majeurs },
-                    { 'Indicateur': 'Risques majeurs ouverts', 'Valeur': agg.majeursOuverts },
+                    { 'Indicateur': 'Risques majeurs (Critique + Élevé)', 'Valeur': `${agg.majeurs} (${formatPct(agg.majeurs, agg.total)})` },
+                    { 'Indicateur': 'Risques majeurs ouverts', 'Valeur': `${agg.majeursOuverts} (${formatPct(agg.majeursOuverts, agg.total)})` },
                     { 'Indicateur': 'Taux de réponse entité (%)', 'Valeur': formatPct(agg.avecAvis, agg.total) },
                     { 'Indicateur': 'Centres impactés', 'Valeur': agg.centresDistincts }
                 ];
 
+                const sheetMatrice = ETAT_ORDER.map(e => ({
+                    'État / Risque': (ETAT_META[e] || { label: e }).label,
+                    'Critique': `${agg.matrix[e].CRITIQUE} (${formatPct(agg.matrix[e].CRITIQUE, agg.total)})`,
+                    'Élevé': `${agg.matrix[e].ELEVE} (${formatPct(agg.matrix[e].ELEVE, agg.total)})`,
+                    'Moyen': `${agg.matrix[e].MOYEN} (${formatPct(agg.matrix[e].MOYEN, agg.total)})`,
+                    'Faible': `${agg.matrix[e].FAIBLE} (${formatPct(agg.matrix[e].FAIBLE, agg.total)})`,
+                    'Total État': `${agg.matrix[e].total} (${formatPct(agg.matrix[e].total, agg.total)})`
+                }));
+
                 const sheetRegions = agg.byRegion.map(r => ({
-                    'Région': r.region, 'Total': r.total, 'Clôturées': r.clot, 'En cours': r.encours,
+                    'Région': r.region, 'Total': r.total,
+                    'Part du total (%)': formatPct(r.total, agg.total),
+                    'Clôturées': r.clot, 'En cours': r.encours,
                     'Non clôturées': r.nonClot, 'Suivis (2ᵉ contrôle)': r.suivis,
-                    'Critique + Élevé': r.majeurs, 'Centres impactés': r.centresCount,
+                    'Critique + Élevé': `${r.majeurs} (${formatPct(r.majeurs, r.total)})`,
+                    'Centres impactés': r.centresCount,
                     'Taux de clôture (%)': `${r.tauxCloture.toFixed(1).replace('.', ',')} %`
                 }));
 
                 const sheetCentres = agg.byCentre.map(c => ({
                     'Centre': c.centre, 'Région': c.region, 'Total': c.total,
+                    'Part du total (%)': formatPct(c.total, agg.total),
                     'Non clôturées': c.nonClot, 'En cours': c.encours, 'Clôturées': c.clot,
-                    'Critique + Élevé': c.majeurs, 'Taux de clôture (%)': `${c.tauxCloture.toFixed(1).replace('.', ',')} %`
+                    'Critique + Élevé': `${c.majeurs} (${formatPct(c.majeurs, c.total)})`,
+                    'Taux de clôture (%)': `${c.tauxCloture.toFixed(1).replace('.', ',')} %`
                 }));
 
                 const sheetCtrls = agg.byControleur.map(u => ({
                     'Contrôleur': u.controleur, 'Alertes émises': u.total,
                     'Part (%)': `${u.partPct.toFixed(1).replace('.', ',')} %`,
                     'Suivis (2ᵉ contrôle)': u.suivis, 'Clôturées': u.clot,
-                    'En cours': u.encours, 'Non clôturées': u.nonClot, 'Centres contrôlés': u.centresCount
+                    'En cours': u.encours, 'Non clôturées': u.nonClot, 'Centres contrôlés': u.centresCount,
+                    'Taux de clôture (%)': formatPct(u.clot, u.total)
                 }));
 
                 const sheetPriorites = agg.openPriorities.map(a => ({
@@ -3139,6 +3160,7 @@
                 if (window.XLSX && typeof window.XLSX.utils !== 'undefined') {
                     const wb = window.XLSX.utils.book_new();
                     window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetSynthese), 'Synthese KPI');
+                    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetMatrice), 'Matrice Etat Risque');
                     window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetRegions), 'Par Region');
                     window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetCentres), 'Par Centre');
                     window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.json_to_sheet(sheetCtrls), 'Par Controleur');
@@ -3164,79 +3186,87 @@
                 }
             }
 
+            /**
+             * Compile le modèle complet de présentation (tableaux + graphiques + diagrammes + analyses chiffrées %)
+             * strictement aligné sur le niveau (Centre / Région / National) et les filtres actifs de la Feuille 3.
+             */
+            function compilerModelePresentationActive(rows) {
+                const LIV = window.AgentControleurLivrables;
+                if (!LIV || typeof LIV.compilerLivrable !== 'function') return null;
+
+                const validDates = rows
+                    .map(a => String(a.dateAlerte || '').trim().slice(0, 10))
+                    .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d))
+                    .sort();
+                const todayIso = new Date().toISOString().slice(0, 10);
+                let dStart = el.fDateDebut.value || (validDates[0] || todayIso);
+                let dEnd = el.fDateFin.value || (validDates[validDates.length - 1] || dStart);
+                if (dStart > dEnd) { const tmp = dStart; dStart = dEnd; dEnd = tmp; }
+
+                // Calcul des alertes de comparaison N-1 sur les mêmes filtres métier hors dates
+                let rowsN1 = [];
+                let perN1Label = '';
+                if (typeof LIV.calculerPeriodes === 'function') {
+                    const per = el.fDateDebut.value && el.fDateFin.value
+                        ? LIV.calculerPeriodes('PERSONNALISE', { dateDebut: dStart, dateFin: dEnd })
+                        : LIV.calculerPeriodes('MENSUEL', {});
+                    perN1Label = per.labelN1 || '';
+                    const vr = getEffectiveRegionFilter();
+                    const vc = getEffectiveCentreFilter();
+                    const vu = el.fControleur.value;
+                    const ve = el.fEtat.value, vn = el.fRisque.value, vt = el.fType.value;
+                    rowsN1 = getVisibleAlerts().filter(a => {
+                        if (!matchesDateFilter(a.dateAlerte, per.startN1, per.endN1)) return false;
+                        if (vr && normaliserRegion(a.regionConcernee) !== vr) return false;
+                        if (vc && a.centreConcerne !== vc) return false;
+                        if (vu && (a.controleur || a.creePar) !== vu) return false;
+                        if (vn && a.niveauRisque !== vn) return false;
+                        if (!matchesTypeFilter(a, vt)) return false;
+                        if (activeTabFilter === 'CLOTUREE' && a.etatAlerte !== 'CLOTUREE') return false;
+                        if (activeTabFilter === 'EN_COURS' && a.etatAlerte !== 'EN_COURS') return false;
+                        if (activeTabFilter === 'NON_CLOTUREE' && a.etatAlerte !== 'NON_CLOTUREE') return false;
+                        if (activeTabFilter === 'SUIVI' && !a.estSuivi) return false;
+                        if (ve && a.etatAlerte !== ve) return false;
+                        return true;
+                    });
+                }
+
+                return LIV.compilerLivrable({
+                    type: 'PERSONNALISE',
+                    modeleRapport: 'ANALYTIQUE',
+                    formeRapport: 'DETAILLE',
+                    modePpt: 'COMPLET',
+                    niveau: activeLevel,
+                    region: getEffectiveRegionFilter() || '',
+                    centre: getEffectiveCentreFilter() || '',
+                    dateDebut: dStart,
+                    dateFin: dEnd,
+                    alertes: getVisibleAlerts(),
+                    alertesDirectesN: rows,
+                    alertesDirectesN1: rowsN1,
+                    perimetreLabelOverride: describeActiveScope(),
+                    periodeLabelOverride: describeActivePeriod(),
+                    periodePrecedenteLabelOverride: perN1Label,
+                    user: currentUser
+                });
+            }
+
             function exporterWordSynthese() {
+                const LIV = window.AgentControleurLivrables;
                 const rows = getFilteredAlerts();
                 if (rows.length === 0) {
                     showToast('Aucune alerte à exporter en Word avec les filtres actuels.');
                     return;
                 }
-                const agg = computeAggregations(rows);
-                const stamp = new Date().toISOString().slice(0, 10);
-                const levelSlug = activeLevel === 'CENTRE' ? 'Centre' : activeLevel === 'REGION' ? 'Region' : 'National';
-
-                const regRowsHtml = agg.byRegion.map(r =>
-                    `<tr><td>${escapeHtml(r.region)}</td><td style="text-align:center;">${r.total}</td><td style="text-align:center;">${r.clot}</td><td style="text-align:center;">${r.encours}</td><td style="text-align:center;">${r.nonClot}</td><td style="text-align:center;">${r.majeurs}</td><td style="text-align:center;">${r.tauxCloture.toFixed(1).replace('.', ',')} %</td></tr>`
-                ).join('');
-
-                const centreRowsHtml = agg.byCentre.slice(0, 25).map(c =>
-                    `<tr><td>${escapeHtml(c.centre)}</td><td>${escapeHtml(c.region)}</td><td style="text-align:center;">${c.total}</td><td style="text-align:center;">${c.nonClot}</td><td style="text-align:center;">${c.encours}</td><td style="text-align:center;">${c.clot}</td><td style="text-align:center;">${c.majeurs}</td><td style="text-align:center;">${c.tauxCloture.toFixed(1).replace('.', ',')} %</td></tr>`
-                ).join('');
-
-                const prioRowsHtml = agg.openPriorities.slice(0, 25).map(a =>
-                    `<tr><td>${escapeHtml(formatDateFR(a.dateAlerte))}</td><td>${escapeHtml(a.regionConcernee)}</td><td>${escapeHtml(a.centreConcerne)}</td><td>${escapeHtml((ETAT_META[a.etatAlerte] || ETAT_META.NON_CLOTUREE).label)}</td><td>${escapeHtml((RISQUE_META[a.niveauRisque] || RISQUE_META.ELEVE).label)}</td><td>${escapeHtml(a.objet)}</td><td>${escapeHtml(a.recommandation)}</td></tr>`
-                ).join('') || '<tr><td colspan="7" style="text-align:center;">Aucune alerte ouverte sur ce périmètre.</td></tr>';
-
-                const section2Html = activeLevel === 'NATIONAL'
-                    ? `<h2>2. Synthèse par Région</h2>
-                       <table>
-                           <tr><th>Région</th><th>Total</th><th>Clôturées</th><th>En cours</th><th>Non clôturées</th><th>Critique + Élevé</th><th>Taux clôture</th></tr>
-                           ${regRowsHtml}
-                       </table>`
-                    : `<h2>2. Synthèse par Centre</h2>
-                       <table>
-                           <tr><th>Centre</th><th>Région</th><th>Total</th><th>Non clôturées</th><th>En cours</th><th>Clôturées</th><th>Critique + Élevé</th><th>Taux clôture</th></tr>
-                           ${centreRowsHtml}
-                       </table>`;
-
-                const wordHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Note de Pilotage GA V2 — ${escapeHtml(getLevelLabel(activeLevel))}</title>
-                <style>
-                    body { font-family: Calibri, Arial, sans-serif; color: #082567; font-size: 10.5pt; }
-                    .banner { background: #FFD60A; border: 2px solid #082567; padding: 12px 16px; text-align: center; margin-bottom: 14px; }
-                    .banner h1 { margin: 0; font-size: 14pt; color: #082567; }
-                    .banner p { margin: 4px 0 0; font-size: 9.5pt; font-weight: bold; }
-                    h2 { color: #082567; border-bottom: 1.5px solid #082567; padding-bottom: 3px; font-size: 11.5pt; margin-top: 16px; }
-                    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 9.5pt; }
-                    th { background: #FFE45E; color: #082567; border: 1px solid #082567; padding: 6px; text-align: left; }
-                    td { border: 1px solid #082567; padding: 5px 6px; vertical-align: top; }
-                    .summary { background: #082567; color: #FFFBE0; padding: 10px 14px; margin: 12px 0; }
-                </style></head><body>
-                <div class="banner">
-                    <h1>DIRECTION CONTRÔLE GÉNÉRALE — DIVISION CONTRÔLE PERMANENT — BARID AL-MAGHRIB</h1>
-                    <p>Gestion Des Alertes (GA) V2 — ${escapeHtml(getLevelLabel(activeLevel))} (${escapeHtml(formatDateFR(stamp))})</p>
-                    <p>Périmètre : ${escapeHtml(describeActiveScope())} | Période : ${escapeHtml(describeActivePeriod())}</p>
-                </div>
-                <h2>1. Indicateurs clés</h2>
-                <table>
-                    <tr><th>Total alertes</th><th>Clôturées</th><th>En cours</th><th>Non clôturées</th><th>Suivis (2ᵉ)</th><th>Taux clôture</th><th>Risques majeurs ouverts</th><th>Centres impactés</th></tr>
-                    <tr><td style="text-align:center;"><strong>${agg.total}</strong></td><td style="text-align:center;">${agg.cloturees}</td><td style="text-align:center;">${agg.enCours}</td><td style="text-align:center;">${agg.nonCloturees}</td><td style="text-align:center;">${agg.suivis}</td><td style="text-align:center;"><strong>${formatPct(agg.cloturees, agg.total)}</strong></td><td style="text-align:center;"><strong>${agg.majeursOuverts}</strong></td><td style="text-align:center;">${agg.centresDistincts}</td></tr>
-                </table>
-                <div class="summary">${el.summaryNarrative.innerHTML}</div>
-                ${section2Html}
-                <h2>3. Alertes prioritaires ouvertes</h2>
-                <table>
-                    <tr><th>Date</th><th>Région</th><th>Centre</th><th>État</th><th>Risque</th><th>Objet</th><th>Recommandation</th></tr>
-                    ${prioRowsHtml}
-                </table>
-                </body></html>`;
-
-                const blob = new Blob(['\uFEFF' + wordHtml], { type: 'application/msword;charset=utf-8' });
-                const url = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = `GA_Note_${levelSlug}_${stamp}.doc`;
-                link.click();
-                URL.revokeObjectURL(url);
-                showToast(`Note Word (${getLevelLabel(activeLevel)}) générée (${rows.length} alerte(s)).`);
+                if (!LIV || typeof LIV.exporterWord !== 'function') {
+                    showToast('Module Word indisponible.');
+                    return;
+                }
+                const model = compilerModelePresentationActive(rows);
+                const res = LIV.exporterWord(model);
+                if (res && res.success) {
+                    showToast(`Présentation Word complète (tableaux + graphiques + diagrammes + %) téléchargée : ${res.filename}`);
+                }
             }
 
             function exporterPdfPilotage() {
@@ -3246,63 +3276,44 @@
                     showToast('Aucune alerte à exporter en PDF avec les filtres actuels.');
                     return;
                 }
-                if (!LIV || typeof LIV.exporterPdfUniversel !== 'function') {
+                if (!LIV || typeof LIV.exporterPDF !== 'function') {
                     showToast('Module PDF indisponible.');
                     return;
                 }
-                const agg = computeAggregations(rows);
-                const levelSlug = activeLevel === 'CENTRE' ? 'Centre' : activeLevel === 'REGION' ? 'Region' : 'National';
-                const narrativeText = el.summaryNarrative ? el.summaryNarrative.innerText.trim() : '';
-
-                const tables = [];
-                if (activeLevel === 'NATIONAL') {
-                    tables.push({
-                        title: 'Synthèse par Région',
-                        headers: ['Région', 'Total', 'Clôturées', 'En cours', 'Non clôt.', 'Crit.+Él.', 'Taux clôt.'],
-                        colWidths: [28, 10, 12, 12, 12, 13, 13],
-                        rows: agg.byRegion.map((r) => [
-                            r.region, String(r.total), String(r.clot), String(r.encours), String(r.nonClot), String(r.majeurs), `${r.tauxCloture.toFixed(1)} %`
-                        ])
-                    });
-                } else {
-                    tables.push({
-                        title: 'Synthèse par Centre',
-                        headers: ['Centre', 'Région', 'Total', 'Non clôt.', 'En cours', 'Clôturées', 'Taux clôt.'],
-                        colWidths: [28, 18, 10, 11, 11, 11, 11],
-                        rows: agg.byCentre.slice(0, 25).map((c) => [
-                            c.centre, c.region, String(c.total), String(c.nonClot), String(c.encours), String(c.clot), `${c.tauxCloture.toFixed(1)} %`
-                        ])
-                    });
+                const model = compilerModelePresentationActive(rows);
+                const res = LIV.exporterPDF(model);
+                if (res && res.success) {
+                    showToast(`Présentation PDF complète (tableaux + graphiques vectoriels + diagrammes + %) téléchargée : ${res.filename}`);
                 }
-                tables.push({
-                    title: 'Alertes Prioritaires Ouvertes',
-                    headers: ['Date', 'Région', 'Centre', 'État', 'Risque', 'Objet & Recommandation'],
-                    colWidths: [11, 13, 18, 11, 10, 37],
-                    rows: agg.openPriorities.slice(0, 25).map((a) => [
-                        formatDateFR(a.dateAlerte),
-                        a.regionConcernee || '',
-                        a.centreConcerne || '',
-                        (ETAT_META[a.etatAlerte] || ETAT_META.NON_CLOTUREE).label,
-                        (RISQUE_META[a.niveauRisque] || RISQUE_META.ELEVE).label,
-                        `${a.objet || ''}${a.recommandation ? `\nRec. : ${a.recommandation}` : ''}`
-                    ])
-                });
+            }
 
-                const res = LIV.exporterPdfUniversel({
-                    titre: `Feuille 3 : ${getLevelLabel(activeLevel)}`,
-                    sousTitre: `Périmètre : ${describeActiveScope()} · Période : ${describeActivePeriod()}`,
-                    user: currentUser,
-                    filenameBase: `GA_V2_Analyse_${levelSlug}`,
-                    kpis: [
-                        { label: 'TOTAL ALERTES', value: String(agg.total), sub: `${agg.centresDistincts} centre(s) impacté(s)`, rgb: [27, 54, 93] },
-                        { label: 'TAUX DE CLÔTURE', value: formatPct(agg.cloturees, agg.total), sub: `${agg.cloturees} clôturée(s)`, rgb: [4, 120, 87] },
-                        { label: 'RISQUES MAJEURS OUVERTS', value: String(agg.majeursOuverts), sub: `${agg.nonCloturees} non clôturée(s)`, rgb: [185, 28, 28] },
-                        { label: 'SUIVIS (2E CONTRÔLE)', value: String(agg.suivis), sub: `${agg.enCours} en cours`, rgb: [180, 83, 9] }
-                    ],
-                    sections: narrativeText ? [{ title: 'Synthèse de Pilotage', paragraphs: [narrativeText] }] : [],
-                    tables
-                });
-                if (res && res.success) showToast(`Export PDF téléchargé : ${res.filename}`);
+            async function exporterPptPilotage() {
+                const LIV = window.AgentControleurLivrables;
+                const rows = getFilteredAlerts();
+                if (!rows.length) {
+                    showToast('Aucune alerte à exporter en PowerPoint avec les filtres actuels.');
+                    return;
+                }
+                if (!LIV || typeof LIV.exporterPowerPoint !== 'function') {
+                    showToast('Module PowerPoint indisponible.');
+                    return;
+                }
+                const btn = el.btnExportPpt;
+                const prevHtml = btn ? btn.innerHTML : '';
+                if (btn) { btn.disabled = true; btn.textContent = '⏳ PPTX...'; }
+                try {
+                    const model = compilerModelePresentationActive(rows);
+                    const res = await LIV.exporterPowerPoint(model);
+                    if (res && res.success) {
+                        showToast(`Présentation PowerPoint complète (.pptx) téléchargée : ${res.filename}`);
+                    } else {
+                        showToast((res && res.message) || 'Erreur lors de la génération PowerPoint.');
+                    }
+                } catch (err) {
+                    showToast(`Erreur PowerPoint : ${err.message || err}`);
+                } finally {
+                    if (btn) { btn.disabled = false; btn.innerHTML = prevHtml; }
+                }
             }
 
             // =========================================================================
@@ -3313,6 +3324,7 @@
             el.btnExportExcel.addEventListener('click', exporterExcelPilotage);
             el.btnExportWord.addEventListener('click', exporterWordSynthese);
             el.btnPrint.addEventListener('click', exporterPdfPilotage);
+            if (el.btnExportPpt) el.btnExportPpt.addEventListener('click', exporterPptPilotage);
 
             // 3 sous-onglets latéraux : Centre / Région / National
             [el.sideNavCentre, el.sideNavRegion, el.sideNavNational].forEach(btn => {
@@ -3549,6 +3561,7 @@
                     controleur: ($('f-controleur') && $('f-controleur').value) || '',
                     etat: ($('f-etat') && $('f-etat').value) || '',
                     risque: ($('f-risque') && $('f-risque').value) || '',
+                    typeAlerte: ($('f-type') && $('f-type').value) || '',
                     search: (($('f-search') && $('f-search').value) || '').trim().toLowerCase()
                 };
             }
@@ -3567,9 +3580,11 @@
                     }
                     if (flt.region && String(a.regionConcernee || '') !== flt.region) return false;
                     if (flt.centre && String(a.centreConcerne || '') !== flt.centre) return false;
-                    if (flt.controleur && String(a.controleur || '') !== flt.controleur) return false;
+                    if (flt.controleur && String(a.controleur || a.creePar || '') !== flt.controleur) return false;
                     if (flt.etat && String(a.etatAlerte || '') !== flt.etat) return false;
                     if (flt.risque && String(a.niveauRisque || '') !== flt.risque) return false;
+                    if (flt.typeAlerte === 'SUIVI' && !a.estSuivi) return false;
+                    if (flt.typeAlerte === 'INITIALE' && a.estSuivi) return false;
                     if (flt.search) {
                         const hay = `${a.reference || ''} ${a.objet || ''} ${a.description || ''} ${a.risqueIdentifie || ''} ${a.recommandation || ''} ${a.centreConcerne || ''} ${a.regionConcernee || ''}`.toLowerCase();
                         if (!hay.includes(flt.search)) return false;
@@ -3756,24 +3771,46 @@
                 }
             }
 
-            function openReportsStudio(presetMode) {
+            function buildPresentationConfig(presetMode) {
                 const allAlerts = readAuthorizedAlerts();
                 const flt = readActiveFilters();
                 const ctx = buildScopeContext(allAlerts, flt);
-                const typeGuess = (flt.dateDebut && flt.dateFin) ? 'PERSONNALISE' : 'MENSUEL';
+                const rows = Array.isArray(ctx.alertesCourantesPourN) ? ctx.alertesCourantesPourN : [];
+                const validDates = rows
+                    .map((a) => String(a.dateAlerte || '').trim().slice(0, 10))
+                    .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+                    .sort();
+                const fallbackPer = typeof LIV.calculerPeriodes === 'function'
+                    ? LIV.calculerPeriodes('MENSUEL', {})
+                    : { startN: new Date().toISOString().slice(0, 10), endN: new Date().toISOString().slice(0, 10) };
+
+                let dStart = flt.dateDebut || validDates[0] || fallbackPer.startN;
+                let dEnd = flt.dateFin || validDates[validDates.length - 1] || (flt.dateDebut || fallbackPer.endN);
+                if (dStart > dEnd) { const tmp = dStart; dStart = dEnd; dEnd = tmp; }
+
                 const isPptPreset = presetMode === 'PPT_COMITE';
-                LIV.ouvrirStudioRapports({
-                    type: typeGuess,
+                return {
+                    type: 'PERSONNALISE',
                     modeleRapport: isPptPreset ? 'COMPARATIF' : 'ANALYTIQUE',
-                    formeRapport: isPptPreset ? 'SYNTHESE' : 'DETAILLE',
+                    formeRapport: 'DETAILLE',
+                    modePpt: 'COMPLET',
                     niveau: ctx.niveau,
                     region: ctx.region,
                     centre: ctx.centre,
-                    dateDebut: flt.dateDebut || '',
-                    dateFin: flt.dateFin || '',
+                    dateDebut: dStart,
+                    dateFin: dEnd,
                     alertes: allAlerts,
+                    alertesDirectesN: rows,
+                    alertesDirectesN1: ctx.alertesPrecedentes,
+                    perimetreLabelOverride: ctx.perimetreLabel,
+                    periodeLabelOverride: ctx.periodeLabel,
+                    periodePrecedenteLabelOverride: ctx.periodePrecedenteLabel,
                     user: getUser()
-                });
+                };
+            }
+
+            function openReportsStudio(presetMode) {
+                LIV.ouvrirStudioRapports(buildPresentationConfig(presetMode));
             }
 
             // Toggle réduire/déplier
@@ -3800,25 +3837,35 @@
                 exportSynthToggle.addEventListener('click', () => {
                     const opening = exportSynthMenu.style.display === 'none';
                     exportSynthMenu.style.display = opening ? 'flex' : 'none';
-                    exportSynthToggle.textContent = opening ? '📥 Télécharger la synthèse (Word / PDF) ▲' : '📥 Télécharger la synthèse (Word / PDF) ▾';
+                    exportSynthToggle.textContent = opening ? '📥 Télécharger la présentation (Word / PDF / PPT) ▲' : '📥 Télécharger la présentation (Word / PDF / PPT) ▾';
                     if (exportSynthStatus) exportSynthStatus.textContent = '';
                 });
             }
             async function triggerExportSynth(format) {
                 if (!lastRenderedSynthesis) refreshLocalSynthesis();
-                if (!lastRenderedSynthesis || typeof LIV.exporterSyntheseRapide !== 'function') return;
-                if (exportSynthStatus) exportSynthStatus.textContent = format === 'PDF' ? '⏳ Génération et téléchargement du fichier PDF...' : '⏳ Téléchargement du fichier Word...';
+                if (typeof LIV.compilerLivrable !== 'function') return;
+                if (exportSynthStatus) {
+                    exportSynthStatus.textContent = format === 'PPT'
+                        ? '⏳ Génération de la présentation PowerPoint (.pptx)...'
+                        : format === 'PDF'
+                            ? '⏳ Génération de la présentation PDF (.pdf)...'
+                            : '⏳ Génération de la présentation Word (.doc)...';
+                }
                 try {
-                    const res = await LIV.exporterSyntheseRapide(lastRenderedSynthesis, format, {
-                        user: getUser(),
-                        recurrences: lastRenderedRecurrences,
-                        titre: `Note de Synthèse Décisionnelle (${lastRenderedSynthesis.niveau || 'COMITÉ'}) — ${lastRenderedSynthesis.perimetreLabel || 'Barid Al-Maghrib'}`
-                    });
+                    const model = LIV.compilerLivrable(buildPresentationConfig(format === 'PPT' ? 'PPT_COMITE' : 'STANDARD'));
+                    let res = null;
+                    if (format === 'PPT') {
+                        res = await LIV.exporterPowerPoint(model);
+                    } else if (format === 'PDF') {
+                        res = LIV.exporterPDF(model);
+                    } else {
+                        res = LIV.exporterWord(model);
+                    }
                     if (exportSynthStatus) {
                         if (res && res.success) {
                             exportSynthStatus.textContent = res.filename
-                                ? `✓ Téléchargé : ${res.filename}`
-                                : '✓ Fenêtre PDF ouverte (choisissez « Enregistrer au format PDF »)';
+                                ? `✓ Présentation complète téléchargée : ${res.filename}`
+                                : '✓ Présentation générée avec succès.';
                         } else {
                             exportSynthStatus.textContent = (res && res.message) || 'Erreur lors du téléchargement.';
                         }
@@ -3829,9 +3876,10 @@
             }
             if ($('ac-an-export-word')) $('ac-an-export-word').addEventListener('click', () => triggerExportSynth('WORD'));
             if ($('ac-an-export-pdf')) $('ac-an-export-pdf').addEventListener('click', () => triggerExportSynth('PDF'));
+            if ($('ac-an-export-ppt')) $('ac-an-export-ppt').addEventListener('click', () => triggerExportSynth('PPT'));
 
             // Synchronisation automatique sur changement de vue (Centre / Région / National), filtres, onglets KPI & sync BDD
-            ['f-date-debut', 'f-date-fin', 'f-region', 'f-centre', 'f-controleur', 'f-etat', 'f-risque', 'f-search'].forEach((id) => {
+            ['f-date-debut', 'f-date-fin', 'f-region', 'f-centre', 'f-controleur', 'f-etat', 'f-risque', 'f-type', 'f-search'].forEach((id) => {
                 const el = $(id);
                 if (el) {
                     el.addEventListener('change', () => setTimeout(refreshLocalSynthesis, 40));

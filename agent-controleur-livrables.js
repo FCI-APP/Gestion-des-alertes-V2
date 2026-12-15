@@ -3331,7 +3331,10 @@ ${wordXmlHead}
                         </div>
                     </div>
 
-                    <div class="ac-studio-actions">
+                    <div class="ac-studio-actions" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
+                        <button type="button" class="ac-btn ac-btn-gold" id="ac-btn-open-improve-from-step1" title="Compiler le rapport (directement ou avec votre modèle Direction importé) et ouvrir l'espace de dialogue avec l'Agent IA pour proposer vos améliorations">
+                            💬 Proposer votre amélioration (avec l'Agent IA)
+                        </button>
                         <button type="button" class="ac-btn ac-btn-primary" id="ac-btn-compile">
                             Compiler les données &amp; Prévisualiser (Étape 2 → 3)
                         </button>
@@ -3340,9 +3343,57 @@ ${wordXmlHead}
 
                 <!-- ÉTAPES 3 & 4 : PRÉVISUALISATION DÉTAILLÉE, ÉDITION LIBRE & VISA -->
                 <div id="ac-studio-preview" style="display:none;">
-                    <div class="ac-preview-toolbar">
+                    <div class="ac-preview-toolbar" style="flex-wrap:wrap;gap:8px;">
                         <button type="button" class="ac-btn ac-btn-ghost" id="ac-btn-back-step1">← Modifier modèle / paramètres</button>
+                        <button type="button" class="ac-btn ac-btn-gold" id="ac-btn-propose-report-improve" style="font-weight:800;border-width:2px;" title="Ouvrir l'espace de dialogue avec Agent Contrôleur IA pour proposer vos améliorations sur ce rapport ou l'adapter à un modèle importé">💬 Proposer votre amélioration</button>
                         <span class="ac-badge-info" id="ac-preview-meta-pill"></span>
+                    </div>
+
+                    <!-- ESPACE DIALOGUE INTERACTIF : PROPOSER VOTRE AMÉLIORATION AVEC AGENT CONTRÔLEUR IA -->
+                    <div id="ac-report-improve-box" style="display:none;margin:10px 0 12px;padding:12px 14px;background:#F8FAFC;border:2px solid #0D3B8E;border-radius:12px;box-shadow:0 6px 18px rgba(8,37,103,0.12);">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:7px;border-bottom:1.5px solid #CBD5E1;">
+                            <div>
+                                <div style="font-size:0.88rem;font-weight:800;color:#082567;">💬 Proposer votre amélioration — Dialogue interactif avec Agent Contrôleur IA (AC)</div>
+                                <div id="ac-rep-imp-sub" style="font-size:0.75rem;color:#334155;font-weight:600;margin-top:2px;">Communiquez librement avec l'Agent IA pour perfectionner ce rapport directement ou l'aligner sur votre modèle importé (Word · PDF · PPTX).</div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span id="ac-rep-imp-tpl-badge" style="display:none;font-size:0.71rem;font-weight:800;padding:3px 8px;border-radius:999px;background:#FEF3C7;color:#92400E;border:1px solid #F59E0B;"></span>
+                                <span id="ac-rep-imp-engine-badge" style="font-size:0.71rem;font-weight:800;padding:3px 8px;border-radius:999px;background:#EFF6FF;color:#1E3A8A;border:1px solid #93C5FD;"></span>
+                                <button type="button" class="ac-btn ac-btn-ghost" id="ac-rep-imp-close" style="padding:3px 9px;font-size:0.74rem;">Masquer ▲</button>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
+                            <label for="ac-rep-imp-target" style="font-size:0.77rem;font-weight:800;color:#082567;">Zone à améliorer :</label>
+                            <select id="ac-rep-imp-target" class="ac-input" style="max-width:340px;padding:5px 8px;font-size:0.78rem;">
+                                <option value="TOUT">Tout le rapport (Intro + Synthèse + Analyses + Plan d'action + Conclusion)</option>
+                                <option value="MODELE_IMPORTE">Adapter tout le rapport au modèle Direction importé</option>
+                                <option value="INTRO">Introduction générale uniquement</option>
+                                <option value="SYNTHESE">Synthèse exécutive uniquement</option>
+                                <option value="ANALYSES">Analyses chiffrées (%) des graphiques &amp; tableaux</option>
+                                <option value="PLAN_ACTION">Points de vigilance &amp; Recommandations SMART</option>
+                                <option value="CONCLUSION">Conclusion générale &amp; Feuille de route (J+7 / J+30 / J+90)</option>
+                            </select>
+                            <button type="button" class="ac-btn ac-btn-ghost" id="ac-rep-imp-undo" style="display:none;padding:5px 10px;font-size:0.75rem;margin-left:auto;">↩ Annuler dernière amélioration</button>
+                        </div>
+
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:9px;">
+                            <button type="button" class="ac-btn ac-btn-outline" data-imp-chip="Rends ce rapport plus détaillé, structuré et approfondi pour une présentation en Comité de Direction." style="padding:4px 9px;font-size:0.73rem;">+ Plus détaillé (Comité Direction)</button>
+                            <button type="button" class="ac-btn ac-btn-outline" data-imp-chip="Adapte intégralement la structure, les titres et le style du rapport au modèle officiel importé par la Direction." style="padding:4px 9px;font-size:0.73rem;">+ Adapter au modèle importé</button>
+                            <button type="button" class="ac-btn ac-btn-outline" data-imp-chip="Renforce l'analyse chiffrée en intégrant le taux de conformité, les pourcentages clés et des indicateurs de performance." style="padding:4px 9px;font-size:0.73rem;">+ Taux de conformité &amp; %</button>
+                            <button type="button" class="ac-btn ac-btn-outline" data-imp-chip="Adopte un ton plus formel et institutionnel Barid Al-Maghrib avec un plan d'action SMART chiffré (responsables et échéances J+7 / J+30 / J+90)." style="padding:4px 9px;font-size:0.73rem;">+ Ton institutionnel &amp; Plan SMART</button>
+                            <button type="button" class="ac-btn ac-btn-outline" data-imp-chip="Mets davantage l'accent sur les risques critiques ouverts, les récurrences multi-années et les actions d'inspection immédiates." style="padding:4px 9px;font-size:0.73rem;">+ Focus risques critiques</button>
+                            <button type="button" class="ac-btn ac-btn-outline" data-imp-chip="Propose une synthèse exécutive plus concise et percutante (format Executive Summary) orientée décision." style="padding:4px 9px;font-size:0.73rem;">+ Plus concis (Executive)</button>
+                        </div>
+
+                        <div id="ac-rep-imp-history" style="max-height:175px;overflow-y:auto;background:#FFFFFF;border:1px solid #CBD5E1;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:0.79rem;line-height:1.45;">
+                            <div style="color:#475569;"><strong>🤖 Agent Contrôleur IA (AC) :</strong> Votre rapport est prêt. Décrivez ci-dessous toute amélioration souhaitée (style, ajout d'indicateurs, adaptation à votre modèle importé, approfondissement d'une section…) et je mettrai le rapport à jour immédiatement pour vos exports Word, PDF et PowerPoint.</div>
+                        </div>
+
+                        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+                            <textarea id="ac-rep-imp-input" class="ac-textarea" rows="2" style="flex:1;min-width:240px;font-size:0.82rem;" placeholder="Écrivez votre proposition d'amélioration à l'Agent IA (ex. : « Ajoute une analyse du taux de conformité par région, respecte les rubriques de mon modèle importé, renforce la conclusion… ») — Ctrl+Entrée pour valider"></textarea>
+                            <button type="button" class="ac-btn ac-btn-primary" id="ac-rep-imp-send" style="padding:9px 15px;font-weight:800;white-space:nowrap;">✅ Valider &amp; Améliorer</button>
+                        </div>
                     </div>
 
                     <div class="ac-preview-kpi-grid" id="ac-preview-kpis"></div>
@@ -3652,6 +3703,200 @@ ${wordXmlHead}
             step1Div.style.display = '';
             setStepActive(1);
         });
+
+        // === DIALOGUE INTERACTIF « PROPOSER VOTRE AMÉLIORATION » AVEC AGENT CONTRÔLEUR IA ===
+        const impBox = overlay.querySelector('#ac-report-improve-box');
+        const btnOpenImp = overlay.querySelector('#ac-btn-propose-report-improve');
+        const btnOpenImpStep1 = overlay.querySelector('#ac-btn-open-improve-from-step1');
+        const btnCloseImp = overlay.querySelector('#ac-rep-imp-close');
+        const impTarget = overlay.querySelector('#ac-rep-imp-target');
+        const impInput = overlay.querySelector('#ac-rep-imp-input');
+        const impSend = overlay.querySelector('#ac-rep-imp-send');
+        const impUndo = overlay.querySelector('#ac-rep-imp-undo');
+        const impHistoryDiv = overlay.querySelector('#ac-rep-imp-history');
+        const impEngineBadge = overlay.querySelector('#ac-rep-imp-engine-badge');
+        const impTplBadge = overlay.querySelector('#ac-rep-imp-tpl-badge');
+
+        const improveHistory = [];
+        let lastSnapshot = null;
+
+        function syncImproveBadges() {
+            if (impEngineBadge) {
+                const cfg = typeof IA.getHybridConfig === 'function' ? IA.getHybridConfig() : {};
+                impEngineBadge.textContent = (typeof IA.isCloudModeReady === 'function' && IA.isCloudModeReady())
+                    ? `🧠 IA Générative (${cfg.provider || 'Cloud'} · ${cfg.model || ''})`
+                    : '⚙️ Moteur Expert Barid';
+            }
+            if (impTplBadge) {
+                if (activeDirectionTpl && activeDirectionTpl.nom) {
+                    impTplBadge.style.display = '';
+                    impTplBadge.textContent = `📎 Modèle importé : ${activeDirectionTpl.nom}`;
+                } else {
+                    impTplBadge.style.display = 'none';
+                }
+            }
+        }
+
+        function appendChatBubble(role, text, meta) {
+            if (!impHistoryDiv) return;
+            const isUser = role === 'user';
+            const div = document.createElement('div');
+            div.style.cssText = isUser
+                ? 'margin:6px 0;padding:7px 10px;background:#EFF6FF;border:1px solid #93C5FD;border-left:4px solid #0D3B8E;border-radius:8px;color:#082567;'
+                : 'margin:6px 0;padding:7px 10px;background:#FFFBEB;border:1px solid #FDE68A;border-left:4px solid #D9A61E;border-radius:8px;color:#0F172A;';
+            div.innerHTML = `<div style="font-weight:800;font-size:0.75rem;margin-bottom:2px;">${isUser ? `👤 ${escapeHtml(user.username || 'Vous')}` : '🤖 Agent Contrôleur IA (AC)'}${meta ? ` <span style="font-weight:600;color:#475569;">· ${escapeHtml(meta)}</span>` : ''}</div><div>${escapeHtml(text).replace(/\n/g, '<br>')}</div>`;
+            impHistoryDiv.appendChild(div);
+            impHistoryDiv.scrollTop = impHistoryDiv.scrollHeight;
+        }
+
+        function openImproveDrawer(focusInput) {
+            if (!impBox) return;
+            syncImproveBadges();
+            impBox.style.display = '';
+            if (activeDirectionTpl && impTarget && impTarget.value === 'TOUT') {
+                // Conserver TOUT mais l'utilisateur peut aussi choisir MODELE_IMPORTE en 1 clic
+            }
+            if (focusInput && impInput) {
+                setTimeout(() => { try { impInput.focus(); } catch (e) {} }, 40);
+            }
+        }
+
+        if (btnOpenImp && impBox) {
+            btnOpenImp.addEventListener('click', () => {
+                if (impBox.style.display === 'none') openImproveDrawer(true);
+                else impBox.style.display = 'none';
+            });
+        }
+        if (btnCloseImp && impBox) {
+            btnCloseImp.addEventListener('click', () => { impBox.style.display = 'none'; });
+        }
+        if (btnOpenImpStep1) {
+            btnOpenImpStep1.addEventListener('click', () => {
+                overlay.querySelector('#ac-btn-compile').click();
+                openImproveDrawer(true);
+            });
+        }
+
+        overlay.querySelectorAll('[data-imp-chip]').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                const txt = chip.getAttribute('data-imp-chip') || '';
+                if (!impInput) return;
+                impInput.value = txt;
+                if (txt.toLowerCase().includes('modèle officiel importé') && impTarget) {
+                    impTarget.value = 'MODELE_IMPORTE';
+                }
+                impInput.focus();
+            });
+        });
+
+        function takeReportSnapshot() {
+            return {
+                titre: overlay.querySelector('#ac-edit-titre').value,
+                intro: overlay.querySelector('#ac-edit-intro').value,
+                synthese: overlay.querySelector('#ac-edit-synthese').value,
+                vigilance: overlay.querySelector('#ac-edit-vigilance').value,
+                recos: overlay.querySelector('#ac-edit-recos').value,
+                conclusion: overlay.querySelector('#ac-edit-conclusion').value
+            };
+        }
+
+        if (impUndo) {
+            impUndo.addEventListener('click', () => {
+                if (!lastSnapshot) return;
+                overlay.querySelector('#ac-edit-titre').value = lastSnapshot.titre;
+                overlay.querySelector('#ac-edit-intro').value = lastSnapshot.intro;
+                overlay.querySelector('#ac-edit-synthese').value = lastSnapshot.synthese;
+                overlay.querySelector('#ac-edit-vigilance').value = lastSnapshot.vigilance;
+                overlay.querySelector('#ac-edit-recos').value = lastSnapshot.recos;
+                overlay.querySelector('#ac-edit-conclusion').value = lastSnapshot.conclusion;
+                applyEditsToModel();
+                lastSnapshot = null;
+                impUndo.style.display = 'none';
+                appendChatBubble('assistant', 'La dernière amélioration a été annulée et la version précédente du rapport a été restaurée.');
+                exportStatus.textContent = '↩ Dernière amélioration annulée.';
+            });
+        }
+
+        async function submitReportImprovement() {
+            if (!compiledModel || !impInput || typeof IA.dialoguerAmeliorationRapport !== 'function') return;
+            const instruction = impInput.value.trim();
+            if (!instruction) {
+                impInput.focus();
+                return;
+            }
+            const cible = (impTarget && impTarget.value) || 'TOUT';
+            applyEditsToModel();
+            lastSnapshot = takeReportSnapshot();
+
+            appendChatBubble('user', instruction, cible === 'MODELE_IMPORTE' ? 'Modèle importé' : cible);
+            improveHistory.push({ role: 'user', text: instruction });
+            impInput.value = '';
+
+            const origBtnTxt = impSend ? impSend.textContent : '';
+            if (impSend) { impSend.disabled = true; impSend.textContent = '⏳ Agent IA améliore...'; }
+            exportStatus.textContent = 'Agent Contrôleur IA analyse votre proposition et met à jour le rapport...';
+
+            try {
+                const payload = {
+                    titre: overlay.querySelector('#ac-edit-titre').value,
+                    intro: overlay.querySelector('#ac-edit-intro').value,
+                    synthese: overlay.querySelector('#ac-edit-synthese').value,
+                    vigilance: overlay.querySelector('#ac-edit-vigilance').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+                    recos: overlay.querySelector('#ac-edit-recos').value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean),
+                    conclusion: overlay.querySelector('#ac-edit-conclusion').value,
+                    kpi: (compiledModel.synthese && compiledModel.synthese.kpi) || {},
+                    comparatif: (compiledModel.synthese && compiledModel.synthese.comparatif) || null,
+                    perimetreLabel: compiledModel.perimetreLabel,
+                    periodeLabel: compiledModel.periodeLabel,
+                    modelLabel: compiledModel.modelInfo ? compiledModel.modelInfo.shortLabel : 'Analytique',
+                    formLabel: compiledModel.formInfo ? compiledModel.formInfo.shortLabel : 'Détaillé',
+                    directionTemplate: activeDirectionTpl || null,
+                    history: improveHistory.slice(-6)
+                };
+
+                const res = await IA.dialoguerAmeliorationRapport(payload, instruction, { cible });
+                if (res && res.success && res.patch) {
+                    const p = res.patch;
+                    if (p.titre) overlay.querySelector('#ac-edit-titre').value = p.titre;
+                    if (p.intro) overlay.querySelector('#ac-edit-intro').value = p.intro;
+                    if (p.synthese) overlay.querySelector('#ac-edit-synthese').value = p.synthese;
+                    if (Array.isArray(p.vigilance) && p.vigilance.length) overlay.querySelector('#ac-edit-vigilance').value = p.vigilance.join('\n');
+                    if (Array.isArray(p.recos) && p.recos.length) overlay.querySelector('#ac-edit-recos').value = p.recos.join('\n');
+                    if (p.conclusion) overlay.querySelector('#ac-edit-conclusion').value = p.conclusion;
+                    if (p.commentaireSupplementaire && compiledModel.structureDetaillee && compiledModel.structureDetaillee.tableCommentaries) {
+                        const prevKpiComm = compiledModel.structureDetaillee.tableCommentaries.kpiComparatif || '';
+                        compiledModel.structureDetaillee.tableCommentaries.kpiComparatif = `${prevKpiComm} ${p.commentaireSupplementaire}`.trim();
+                        const analysesEl = overlay.querySelector('#ac-preview-table-analyses');
+                        if (analysesEl) {
+                            analysesEl.insertAdjacentHTML('afterbegin', `<div style="margin-bottom:8px;padding:6px 8px;background:#FEFCE8;border:1px solid #FDE047;border-radius:6px;"><strong style="color:#082567;">✨ Amélioration intégrée (Agent IA) :</strong> ${escapeHtml(p.commentaireSupplementaire)}</div>`);
+                        }
+                    }
+                    applyEditsToModel();
+                    if (impUndo) impUndo.style.display = '';
+
+                    const secList = (res.appliedSections && res.appliedSections.length) ? `Sections mises à jour : ${res.appliedSections.join(', ')}` : '';
+                    appendChatBubble('assistant', res.reponseAgent || 'Améliorations appliquées au rapport.', [res.moteurLabel, secList].filter(Boolean).join(' · '));
+                    improveHistory.push({ role: 'assistant', text: res.reponseAgent || '' });
+                    exportStatus.textContent = `✓ Rapport amélioré (${(res.appliedSections || []).join(', ') || 'Synthèse'}). Vous pouvez poursuivre le dialogue ou valider et exporter en Word / PDF / PPTX.`;
+                } else {
+                    appendChatBubble('assistant', (res && res.reponseAgent) || 'Aucune modification appliquée. Précisez votre demande.');
+                }
+            } catch (err) {
+                appendChatBubble('assistant', `Erreur lors de l'amélioration : ${(err && err.message) || err}`);
+            } finally {
+                if (impSend) { impSend.disabled = false; impSend.textContent = origBtnTxt; }
+            }
+        }
+
+        if (impSend) impSend.addEventListener('click', submitReportImprovement);
+        if (impInput) {
+            impInput.addEventListener('keydown', (e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                    e.preventDefault();
+                    submitReportImprovement();
+                }
+            });
+        }
 
         const btnEnrichAI = overlay.querySelector('#ac-btn-enrich-report-ai');
         if (btnEnrichAI) {

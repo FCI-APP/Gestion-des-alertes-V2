@@ -3415,6 +3415,278 @@
         return base;
     }
 
+    /**
+     * Dialogue interactif d'amélioration continue d'un rapport (Word / PDF / PowerPoint)
+     * — directement sur le rapport généré ou selon un modèle officiel importé par la Direction.
+     * Utilise l'IA Générative Cloud (Gemini / OpenAI / Groq) si activée, avec bascule intelligente
+     * vers le Moteur Expert Barid intégré sans jamais copier-coller brutalement la consigne.
+     */
+    async function dialoguerAmeliorationRapport(reportPayload, instruction, options) {
+        const rep = reportPayload || {};
+        const opts = options || {};
+        const cible = String(opts.cible || 'TOUT').toUpperCase();
+        const instr = String(instruction || '').trim();
+        const tpl = rep.directionTemplate || null;
+        const k = rep.kpi || { total: 0, tauxCloture: 0, critiquesOuvertes: 0, sansAvis: 0, centresUniques: 0, parEtat: { CLOTUREE: 0, EN_COURS: 0, NON_CLOTUREE: 0 }, parRisque: { CRITIQUE: 0, ELEVE: 0, MOYEN: 0, FAIBLE: 0 } };
+        const c = rep.comparatif || null;
+
+        if (!instr) {
+            return {
+                success: false,
+                reponseAgent: "Saisissez votre proposition d'amélioration (ou cliquez sur une suggestion rapide) pour que j'adapte votre rapport.",
+                patch: {},
+                appliedSections: [],
+                isOfflineMode: !isCloudModeReady()
+            };
+        }
+
+        const shouldUpdate = (sectionKey) => {
+            if (cible === 'TOUT' || cible === 'MODELE_IMPORTE') return true;
+            return cible === sectionKey;
+        };
+
+        // 1. Voie IA Générative Cloud (Gemini / OpenAI / Groq)
+        if (isCloudModeReady() && !opts.forceLocal) {
+            try {
+                const tplSummary = tpl
+                    ? `MODÈLE DIRECTION IMPORTÉ ACTIF : « ${tpl.nom || 'Modèle Direction'} » — Rubriques détectées : ${(tpl.sections || []).slice(0, 12).join(' | ') || 'Structure personnalisée'}.${tpl.extrait ? ` Extrait de référence : ${String(tpl.extrait).slice(0, 500)}` : ''}`
+                    : 'Aucun modèle Direction externe importé (trame institutionnelle Barid Al-Maghrib standard).';
+
+                const histLines = (Array.isArray(rep.history) ? rep.history : []).slice(-4)
+                    .map((h) => `${h.role === 'user' ? 'Utilisateur' : 'Agent AC'} : ${String(h.text || '').slice(0, 260)}`)
+                    .join('\n');
+
+                const cibleLabels = {
+                    TOUT: 'TOUT LE RAPPORT (titre, introduction, synthèse, analyses, vigilance, recommandations, conclusion)',
+                    INTRO: 'UNIQUEMENT l\'Introduction générale',
+                    SYNTHESE: 'UNIQUEMENT la Synthèse exécutive',
+                    ANALYSES: 'UNIQUEMENT les analyses chiffrées et la synthèse analytique',
+                    PLAN_ACTION: 'UNIQUEMENT les Points de vigilance et les Recommandations SMART',
+                    CONCLUSION: 'UNIQUEMENT la Conclusion générale & Feuille de route',
+                    MODELE_IMPORTE: 'ADAPTATION COMPLÈTE du rapport à la structure et au style du Modèle Direction importé'
+                };
+
+                const sys = [
+                    'Tu es Agent Contrôleur IA (AC), Directeur Senior du Contrôle Permanent, Audit Interne et Inspection à Barid Al-Maghrib (Direction Contrôle Générale).',
+                    'Tu dialogues directement avec un contrôleur / manager (comme Antigravity / Gemini) pour améliorer et perfectionner son rapport professionnel (Word, PDF et PowerPoint).',
+                    'RÈGLES ABSOLUES :',
+                    '1. Intègre intelligemment et professionnellement la proposition de l\'utilisateur dans la structure du rapport — NE COPIE-COLLE JAMAIS brutalement sa phrase.',
+                    '2. Conserve 100 % des chiffres, volumes et pourcentages exacts fournis (n\'invente aucune donnée chiffrée).',
+                    '3. Si un modèle officiel de la Direction est importé, respecte fidèlement ses rubriques, son ordre logique et son style institutionnel.',
+                    '4. Réponds UNIQUEMENT en JSON valide (sans bloc markdown) selon ce schéma exact :',
+                    '{"reponseAgent":"Explication claire et professionnelle (2 à 4 phrases) de ce que tu as amélioré et pourquoi","titre":"...","intro":"Introduction structurée en 3 sous-paragraphes (I.1, I.2, I.3)","synthese":"Synthèse exécutive améliorée et fluide","vigilance":["point 1","point 2","point 3"],"recos":["recommandation SMART 1","recommandation SMART 2","recommandation SMART 3"],"conclusion":"Conclusion générale structurée en 3 sous-paragraphes (XIII.1, XIII.2, XIII.3)","commentaireSupplementaire":"Paragraphe analytique chiffré complémentaire si pertinent, sinon chaîne vide"}'
+                ].join(' ');
+
+                const usr = [
+                    `CIBLE DEMANDÉE : ${cibleLabels[cible] || cibleLabels.TOUT}`,
+                    `CONTEXTE : Modèle « ${rep.modelLabel || 'Analytique'} » (${rep.formLabel || 'Détaillé'}) · Périmètre : ${rep.perimetreLabel || 'Barid Al-Maghrib'} · Période : ${rep.periodeLabel || 'Période active'}.`,
+                    `CHIFFRES EXACTS : Total=${k.total} (100 %), Clôturées=${(k.parEtat && k.parEtat.CLOTUREE) || 0} (${k.tauxCloture || 0} %), En cours=${(k.parEtat && k.parEtat.EN_COURS) || 0}, Non clôturées=${(k.parEtat && k.parEtat.NON_CLOTUREE) || 0}, Critiques=${(k.parRisque && k.parRisque.CRITIQUE) || 0} (ouvertes=${k.critiquesOuvertes || 0}), Élevées=${(k.parRisque && k.parRisque.ELEVE) || 0}, Sans avis chef centre=${k.sansAvis || 0}, Centres impactés=${k.centresUniques || 0}.`,
+                    c ? `COMPARATIF N vs N-1 : Volume ${c.volume.formatted}, Critiques ${c.critiques.formatted}, Taux de clôture ${c.tauxCloture.formatted}.` : '',
+                    tplSummary,
+                    '--- ÉTAT ACTUEL DU RAPPORT ---',
+                    `TITRE : ${rep.titre || ''}`,
+                    `INTRODUCTION : ${String(rep.intro || '').slice(0, 1400)}`,
+                    `SYNTHÈSE : ${String(rep.synthese || '').slice(0, 1200)}`,
+                    `VIGILANCE : ${(rep.vigilance || []).join(' | ')}`,
+                    `RECOMMANDATIONS : ${(rep.recos || []).join(' | ')}`,
+                    `CONCLUSION : ${String(rep.conclusion || '').slice(0, 1400)}`,
+                    histLines ? `--- HISTORIQUE RÉCENT DU DIALOGUE ---\n${histLines}` : '',
+                    `--- PROPOSITION D'AMÉLIORATION DE L'UTILISATEUR ---\n${instr}`
+                ].filter(Boolean).join('\n');
+
+                const cloudRes = await callCloudLLM(sys, usr);
+                const parsed = parseJsonRobust(cloudRes.text);
+                if (parsed && (parsed.synthese || parsed.intro || parsed.conclusion || parsed.reponseAgent)) {
+                    const patch = {};
+                    const appliedSections = [];
+                    if (shouldUpdate('TITRE') && parsed.titre && (cible === 'TOUT' || cible === 'MODELE_IMPORTE')) {
+                        patch.titre = String(parsed.titre).trim();
+                        appliedSections.push('Titre');
+                    }
+                    if (shouldUpdate('INTRO') && parsed.intro) {
+                        patch.intro = String(parsed.intro).trim();
+                        appliedSections.push('Introduction');
+                    }
+                    if ((shouldUpdate('SYNTHESE') || shouldUpdate('ANALYSES')) && parsed.synthese) {
+                        patch.synthese = String(parsed.synthese).trim();
+                        appliedSections.push('Synthèse exécutive');
+                    }
+                    if (shouldUpdate('PLAN_ACTION') && Array.isArray(parsed.vigilance) && parsed.vigilance.length) {
+                        patch.vigilance = parsed.vigilance.map((x) => String(x).trim()).filter(Boolean);
+                        appliedSections.push('Points de vigilance');
+                    }
+                    if (shouldUpdate('PLAN_ACTION') && Array.isArray(parsed.recos) && parsed.recos.length) {
+                        patch.recos = parsed.recos.map((x) => String(x).trim()).filter(Boolean);
+                        appliedSections.push('Recommandations SMART');
+                    }
+                    if (shouldUpdate('CONCLUSION') && parsed.conclusion) {
+                        patch.conclusion = String(parsed.conclusion).trim();
+                        appliedSections.push('Conclusion & Feuille de route');
+                    }
+                    if (parsed.commentaireSupplementaire && String(parsed.commentaireSupplementaire).trim()) {
+                        patch.commentaireSupplementaire = String(parsed.commentaireSupplementaire).trim();
+                        appliedSections.push('Analyse chiffrée complémentaire');
+                    }
+                    runtimeState.lastEngineUsed = `HYBRIDE_${cloudRes.provider}`;
+                    return {
+                        success: true,
+                        patch,
+                        appliedSections,
+                        reponseAgent: String(parsed.reponseAgent || 'Améliorations intégrées avec succès dans votre rapport.').trim(),
+                        moteurLabel: `🧠 IA Générative (${cloudRes.provider} · ${cloudRes.model})`,
+                        isOfflineMode: false
+                    };
+                }
+            } catch (err) {
+                // Bascule fluide vers le Moteur Expert Barid intégré
+            }
+        }
+
+        // 2. Moteur Expert Barid intégré (structuration intelligente sans copie brute)
+        const low = normalizeText(instr);
+        const total = Number(k.total || 0);
+        const clot = Number((k.parEtat && k.parEtat.CLOTUREE) || 0);
+        const tauxClot = Number(k.tauxCloture || 0);
+        const tauxConformiteEstime = total > 0 ? Math.max(0, Math.min(100, Number((100 - (((k.parRisque && k.parRisque.CRITIQUE) || 0) * 100 / total)).toFixed(1)))) : 100;
+        const tauxTraitementActif = total > 0 ? Number((((clot + Number((k.parEtat && k.parEtat.EN_COURS) || 0)) * 100) / total).toFixed(1)) : 100;
+        const critTotal = Number((k.parRisque && k.parRisque.CRITIQUE) || 0);
+        const critOuv = Number(k.critiquesOuvertes || 0);
+        const patch = {};
+        const appliedSections = [];
+        const notesAgent = [];
+
+        let curIntro = String(rep.intro || '').trim();
+        let curSynthese = String(rep.synthese || '').trim();
+        let curVigilance = Array.isArray(rep.vigilance) ? rep.vigilance.slice() : [];
+        let curRecos = Array.isArray(rep.recos) ? rep.recos.slice() : [];
+        let curConclusion = String(rep.conclusion || '').trim();
+
+        const askConformite = /conformit|taux|indicateur|kpi|pourcent|%/.test(low);
+        const askModele = cible === 'MODELE_IMPORTE' || /modele|importe|trame|direction|rubrique|plan/.test(low);
+        const askDetail = /detail|approfond|developp|complet|comite|direction|enrich/.test(low);
+        const askConcis = /concis|court|synthet|resume|flash|bref/.test(low);
+        const askFormel = /formel|institution|officiel|hierarch|direction generale|dg/.test(low);
+        const askPlanAction = /plan d action|echeance|responsable|delai|smart|suivi|jalon|j\+/.test(low);
+        const askRisque = /critique|recurren|risque|inspection|audit|fraude|alerte/.test(low);
+
+        // A. Adaptation au modèle Direction importé
+        if (askModele && tpl && Array.isArray(tpl.sections) && tpl.sections.length) {
+            const rubList = tpl.sections.slice(0, 8).join(' ; ');
+            if (shouldUpdate('INTRO')) {
+                curIntro = `${curIntro}\n\nI.4. Alignement sur le modèle officiel importé (« ${tpl.nom} ») : Le présent livrable intègre et structure les constats conformément aux rubriques de référence de la Direction (${rubList}), garantissant une lecture homogène pour les instances décisionnelles de Barid Al-Maghrib.`;
+                patch.intro = curIntro;
+                appliedSections.push('Introduction');
+            }
+            if (shouldUpdate('SYNTHESE')) {
+                curSynthese = `[Aligné sur le modèle Direction « ${tpl.nom} »] ${curSynthese} Les rubriques attendues (${tpl.sections.slice(0, 5).join(', ')}) sont alimentées à partir des ${total} alerte(s) vérifiées du périmètre ${rep.perimetreLabel || ''}.`;
+                patch.synthese = curSynthese;
+                appliedSections.push('Synthèse exécutive');
+            }
+            notesAgent.push(`Alignement éditorial effectué sur le modèle Direction importé « ${tpl.nom} » (${tpl.sections.length} rubriques prises en compte).`);
+        }
+
+        // B. Intégration du taux de conformité & indicateurs en pourcentages (%)
+        if (askConformite) {
+            const blocConf = `Sur le plan de la conformité opérationnelle, le taux de clôture effective atteint ${tauxClot} % (${clot}/${total}), le taux de prise en charge active (clôturées + en cours) s'établit à ${tauxTraitementActif} %, et l'indice de maîtrise hors incidents critiques ressort à ${tauxConformiteEstime} %.`;
+            if (shouldUpdate('SYNTHESE') || shouldUpdate('ANALYSES')) {
+                curSynthese = `${curSynthese} ${blocConf}`.trim();
+                patch.synthese = curSynthese;
+                if (!appliedSections.includes('Synthèse exécutive')) appliedSections.push('Synthèse exécutive');
+            }
+            if (shouldUpdate('CONCLUSION')) {
+                curConclusion = `${curConclusion}\n\nIndicateur cible de conformité : porter le taux de clôture au-dessus de 85,0 % et ramener la part des risques critiques ouverts (${critOuv}) à 0,0 % à l'horizon J+30.`;
+                patch.conclusion = curConclusion;
+                if (!appliedSections.includes('Conclusion & Feuille de route')) appliedSections.push('Conclusion & Feuille de route');
+            }
+            patch.commentaireSupplementaire = blocConf;
+            notesAgent.push(`Intégration des indicateurs chiffrés de conformité (taux de clôture ${tauxClot} %, prise en charge ${tauxTraitementActif} %, indice hors critiques ${tauxConformiteEstime} %).`);
+        }
+
+        // C. Enrichissement approfondi / Ton institutionnel Comité de Direction
+        if (askDetail || askFormel) {
+            if (shouldUpdate('INTRO')) {
+                curIntro = `${curIntro}\n\nNote de cadrage institutionnelle : Destiné à la Direction Contrôle Générale et aux responsables de pilotage, ce rapport consolide l'ensemble des constats, graphiques, diagrammes et matrices de risques établis dans le respect du référentiel de Contrôle Permanent de Barid Al-Maghrib.`;
+                patch.intro = curIntro;
+                if (!appliedSections.includes('Introduction')) appliedSections.push('Introduction');
+            }
+            if (shouldUpdate('SYNTHESE')) {
+                curSynthese = `À l'attention de la Direction Contrôle Générale — ${curSynthese} L'analyse croisée des ${total} alerte(s) sur ${k.centresUniques || 0} centre(s) met en évidence les priorités d'arbitrage et les leviers d'amélioration continue du dispositif de maîtrise des risques.`;
+                patch.synthese = curSynthese;
+                if (!appliedSections.includes('Synthèse exécutive')) appliedSections.push('Synthèse exécutive');
+            }
+            notesAgent.push('Style rehaussé vers un registre institutionnel approfondi adapté au Comité de Direction.');
+        }
+
+        // D. Version plus concise / Executive Summary
+        if (askConcis && !askDetail) {
+            if (shouldUpdate('SYNTHESE')) {
+                const sentences = curSynthese.split(/(?<=[.!?])\s+/).filter(Boolean);
+                curSynthese = sentences.slice(0, 3).join(' ');
+                patch.synthese = curSynthese;
+                if (!appliedSections.includes('Synthèse exécutive')) appliedSections.push('Synthèse exécutive');
+            }
+            notesAgent.push('Synthèse resserrée en format Executive Summary (3 phrases clés orientées décision).');
+        }
+
+        // E. Plan d'action chiffré SMART & Risques critiques
+        if (askPlanAction || askRisque) {
+            if (shouldUpdate('PLAN_ACTION')) {
+                if (askRisque) {
+                    curVigilance.unshift(`Exposition aux risques critiques : ${critTotal} alerte(s) critique(s) recensée(s) dont ${critOuv} encore ouverte(s) nécessitant une escalade hiérarchique immédiate et une vérification sur pièces.`);
+                    patch.vigilance = curVigilance;
+                    if (!appliedSections.includes('Points de vigilance')) appliedSections.push('Points de vigilance');
+                }
+                if (askPlanAction) {
+                    curRecos.push(`Pilotage nominal des échéances (J+7 / J+30) : désigner un responsable de mise en œuvre par alerte ouverte, exiger les justificatifs de levée et programmer un 2ᵉ contrôle de validation sous 30 jours.`);
+                    patch.recos = curRecos;
+                    if (!appliedSections.includes('Recommandations SMART')) appliedSections.push('Recommandations SMART');
+                }
+            }
+            if (shouldUpdate('CONCLUSION')) {
+                curConclusion = `${curConclusion}\n\nEngagement de suivi : chaque recommandation prioritaire fait l'objet d'un suivi nominatif avec jalons vérifiables à J+7 (mesures conservatoires), J+30 (2ᵉ contrôle) et J+90 (pérennisation).`;
+                patch.conclusion = curConclusion;
+                if (!appliedSections.includes('Conclusion & Feuille de route')) appliedSections.push('Conclusion & Feuille de route');
+            }
+            notesAgent.push('Renforcement de l\'axe risques critiques et du plan d\'action SMART avec jalons nominatifs.');
+        }
+
+        // F. Intégration d'une demande métier personnalisée spécifique non couverte par les mots-clés standards
+        const cleanedFocus = instr.replace(/^(ajoute[rz]?|integre[rz]?|mets?|mettez|precise[rz]?|ameliore[rz]?|modifie[rz]?|je veux|merci de|veuillez)\s+/i, '').replace(/[.?!]+$/, '').trim();
+        if (notesAgent.length === 0 || cleanedFocus.length >= 18) {
+            const phrasePro = `Axe d'analyse complémentaire demandé par le contrôleur — ${cleanedFocus.charAt(0).toUpperCase() + cleanedFocus.slice(1)} : cet aspect est pris en compte au regard des ${total} alerte(s) du périmètre ${rep.perimetreLabel || ''} (taux de clôture ${tauxClot} %, ${critOuv} alerte(s) critique(s) ouverte(s)), afin d'orienter les décisions managériales et le plan de remédiation.`;
+            if (shouldUpdate('SYNTHESE') || shouldUpdate('ANALYSES')) {
+                curSynthese = `${curSynthese}\n${phrasePro}`.trim();
+                patch.synthese = curSynthese;
+                if (!appliedSections.includes('Synthèse exécutive')) appliedSections.push('Synthèse exécutive');
+            } else if (shouldUpdate('INTRO')) {
+                curIntro = `${curIntro}\n\nFocus spécifique : ${phrasePro}`;
+                patch.intro = curIntro;
+                if (!appliedSections.includes('Introduction')) appliedSections.push('Introduction');
+            } else if (shouldUpdate('CONCLUSION')) {
+                curConclusion = `${curConclusion}\n\nOrientation complémentaire : ${phrasePro}`;
+                patch.conclusion = curConclusion;
+                if (!appliedSections.includes('Conclusion & Feuille de route')) appliedSections.push('Conclusion & Feuille de route');
+            } else if (shouldUpdate('PLAN_ACTION')) {
+                curRecos.push(`Action ciblée — ${cleanedFocus.charAt(0).toUpperCase() + cleanedFocus.slice(1)} : intégrer ce point au contrôle de suivi avec indicateur mesurable et compte rendu à la Direction.`);
+                patch.recos = curRecos;
+                if (!appliedSections.includes('Recommandations SMART')) appliedSections.push('Recommandations SMART');
+            }
+            patch.commentaireSupplementaire = patch.commentaireSupplementaire
+                ? `${patch.commentaireSupplementaire} ${phrasePro}`
+                : phrasePro;
+            notesAgent.push(`Votre orientation spécifique a été reformulée en style institutionnel et intégrée dans les sections ciblées (${appliedSections.join(', ') || 'Synthèse'}).`);
+        }
+
+        return {
+            success: true,
+            patch,
+            appliedSections,
+            reponseAgent: `${notesAgent.join(' ')} Vous pouvez continuer à me demander d'autres ajustements ou valider et exporter en Word, PDF ou PowerPoint.`,
+            moteurLabel: '⚙️ Moteur Expert Barid (Intégré — activez Gemini dans Feuille 4 pour la rédaction IA Cloud)',
+            isOfflineMode: true
+        };
+    }
+
     // =========================================================================
     // 15. TÂCHE 8 — COACH MÉTIER Q&R & DICTÉE VOCALE
     // =========================================================================
@@ -4110,6 +4382,7 @@
         evaluerSuiviDeuxiemeControle,
         genererSyntheseMultiNiveaux,
         genererSyntheseMultiNiveauxAsync,
+        dialoguerAmeliorationRapport,
         repondreCoachQuestion,
         repondreCoachQuestionAsync,
         creerDicteeVocale,

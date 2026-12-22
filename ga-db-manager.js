@@ -1704,6 +1704,134 @@
         return `${cfg.archiveFolder}/${infoPeriode.dossier}/${typeArchive}_${infoPeriode.tag}${suffixePartie}.json`;
     }
 
+    function cheminFichierMensuelMd(cfg, typeArchive, infoPeriode, partie = 1) {
+        const suffixePartie = partie > 1 ? `_part${partie}` : '';
+        return `${cfg.archiveFolder}/${infoPeriode.dossier}/${typeArchive}_${infoPeriode.tag}${suffixePartie}.md`;
+    }
+
+    async function lireShaFichierGitHub(cfg, token, cheminGitHub) {
+        const headers = buildGitHubHeaders(token, false);
+        const contentsUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cheminGitHub}?ref=${encodeURIComponent(cfg.branch)}`;
+        const res = await fetchWithTimeout(contentsUrl, { headers }, 20000);
+        if (res.status === 404) return '';
+        if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            return (data && data.sha) ? data.sha : '';
+        }
+        return '';
+    }
+
+    function formaterDateLigneMd(rawDate) {
+        const str = String(rawDate || '').trim();
+        if (!str) return 'Date inconnue';
+        // Format ISO -> AAAA-MM-JJ HH:MM:SS
+        const iso = str.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})/);
+        if (iso) return `${iso[1]} ${iso[2]}`;
+        // Format JJ/MM/AAAA
+        const fr = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{2}:\d{2}(?::\d{2})?))?/);
+        if (fr) {
+            const jj = String(fr[1]).padStart(2, '0');
+            const mm = String(fr[2]).padStart(2, '0');
+            const hh = fr[4] ? ` ${fr[4]}` : '';
+            return `${fr[3]}-${mm}-${jj}${hh}`;
+        }
+        const d = new Date(str);
+        if (!isNaN(d.getTime())) {
+            return d.toISOString().slice(0, 19).replace('T', ' ');
+        }
+        return str.replace(/[\r\n]+/g, ' ');
+    }
+
+    function nettoyerChampMd(val) {
+        return String(val == null ? '' : val).replace(/[\r\n]+/g, ' ').replace(/\|/g, '/').trim();
+    }
+
+    /**
+     * Génère un historique au format Markdown (.md) avec strictement une date par ligne.
+     */
+    function genererHistoriqueMarkdown(records, periodeTag = '') {
+        const list = (Array.isArray(records) ? records : [])
+            .filter(r => r && typeof r === 'object')
+            .slice()
+            .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+
+        const entete = [
+            `# Historique des Actions — Gestion Des Alertes (GA) V2${periodeTag ? ` (${periodeTag})` : ''}`,
+            '',
+            '> Barid Al-Maghrib — Direction Contrôle Générale — Division Contrôle Permanent  ',
+            `> Généré le : ${new Date().toISOString()} · Total : ${list.length} action(s)`,
+            ''
+        ];
+
+        const lignes = list.map(item => {
+            const dateTxt = formaterDateLigneMd(item.date || item.dateCreation || item.dateMaj);
+            const action = nettoyerChampMd(item.action || 'Action');
+            const par = nettoyerChampMd(item.par || '—');
+            const fonction = nettoyerChampMd(item.fonctionPar || '');
+            const regionPar = nettoyerChampMd(item.regionPar || '');
+            const acteur = [par, (fonction || regionPar) ? `(${[fonction, regionPar].filter(Boolean).join(' · ')})` : ''].filter(Boolean).join(' ');
+            const ref = nettoyerChampMd(item.reference || item.alertId || '');
+            const lieu = [nettoyerChampMd(item.regionConcernee), nettoyerChampMd(item.centreConcerne)].filter(Boolean).join(' / ');
+            const objet = nettoyerChampMd(item.objet || '');
+            const details = nettoyerChampMd(item.details || '');
+
+            const parts = [
+                `- **${dateTxt}**`,
+                `\`${action}\``,
+                `**${acteur}**`
+            ];
+            if (ref) parts.push(`Réf: \`${ref}\``);
+            if (lieu) parts.push(lieu);
+            if (objet) parts.push(details ? `${objet} — ${details}` : objet);
+            else if (details) parts.push(details);
+
+            return parts.join(' | ');
+        });
+
+        return entete.concat(lignes).join('\n') + '\n';
+    }
+
+    async function upsertHistoriqueMarkdownGitHub(cfg, token, infoPeriode, records, partie = 1, commitContext = '') {
+        const cheminMd = cheminFichierMensuelMd(cfg, 'GA_HISTORIQUE', infoPeriode, partie);
+        const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${cheminMd}`;
+        const headers = buildGitHubHeaders(token, true);
+        const mdText = genererHistoriqueMarkdown(records, infoPeriode.tag);
+
+        for (let tentative = 1; tentative <= 4; tentative++) {
+            try {
+                const sha = await lireShaFichierGitHub(cfg, token, cheminMd);
+                const bodyPayload = {
+                    message: `[GA Historique MD ${infoPeriode.dossier}]${commitContext ? ' ' + commitContext : ''} (${Array.isArray(records) ? records.length : 0} ligne(s))`,
+                    content: encodeBase64UTF8(mdText),
+                    branch: cfg.branch
+                };
+                if (sha) bodyPayload.sha = sha;
+
+                const putRes = await fetchWithTimeout(apiUrl, {
+                    method: 'PUT',
+                    headers,
+                    body: JSON.stringify(bodyPayload)
+                }, 25000);
+
+                if (putRes.status === 409 || putRes.status === 422) {
+                    await new Promise(r => setTimeout(r, 250 * tentative));
+                    continue;
+                }
+                if (!putRes.ok) {
+                    const err = await putRes.json().catch(() => ({}));
+                    throw new Error(`HTTP ${putRes.status} : ${err.message || 'Échec PUT Markdown GitHub'}`);
+                }
+                return { success: true, path: cheminMd };
+            } catch (error) {
+                if (tentative === 4) {
+                    return { success: false, path: cheminMd, error: error.message || String(error) };
+                }
+                await new Promise(r => setTimeout(r, 300 * tentative));
+            }
+        }
+        return { success: false, path: cheminMd };
+    }
+
     function mergeByIdArrays(existingArr, incomingArr) {
         const map = new Map();
         (Array.isArray(existingArr) ? existingArr : []).forEach(item => {
@@ -1789,6 +1917,11 @@
                     }
 
                     const result = await putRes.json();
+
+                    if (typeArchive === 'GA_HISTORIQUE') {
+                        await upsertHistoriqueMarkdownGitHub(cfg, token, infoPeriode, fusionne, partie, commitContext).catch(() => {});
+                    }
+
                     return {
                         success: true,
                         path: cheminGitHub,
@@ -1865,7 +1998,12 @@
                             branch: cfg.branch
                         })
                     }, 25000);
-                    if (putRes.ok) updated++;
+                    if (putRes.ok) {
+                        updated++;
+                        if (typeArchive === 'GA_HISTORIQUE') {
+                            await upsertHistoriqueMarkdownGitHub(cfg, token, info, filtered, partie, 'Suppression').catch(() => {});
+                        }
+                    }
                 } catch (e) {
                     break;
                 }
@@ -1875,19 +2013,22 @@
     }
 
     /**
-     * Liste toutes les archives JSON dans archives/AAAA/MM/ via Git Trees API (récursif, haute capacité).
+     * Liste toutes les archives JSON (et optionnellement .md) dans archives/AAAA/MM/ via Git Trees API (récursif, haute capacité).
      */
     async function listerArchivesGitHub(filtre = {}) {
         const token = getGitHubToken();
         if (!token) throw new Error('Token GitHub requis pour lister les archives.');
         const cfg = getGitHubConfig();
         const headers = buildGitHubHeaders(token, false);
+        const includeMarkdown = Boolean(filtre && filtre.includeMarkdown);
+        const filterAnnee = filtre && filtre.annee ? String(filtre.annee).trim() : '';
+        const filterMois = filtre && filtre.mois ? String(filtre.mois).trim().padStart(2, '0') : '';
 
         let prefixeCible = `${cfg.archiveFolder}/`;
-        if (filtre && filtre.annee) {
-            prefixeCible += `${String(filtre.annee).trim()}/`;
-            if (filtre.mois) {
-                prefixeCible += `${String(filtre.mois).trim().padStart(2, '0')}/`;
+        if (filterAnnee) {
+            prefixeCible += `${filterAnnee}/`;
+            if (filterMois) {
+                prefixeCible += `${filterMois}/`;
             }
         }
 
@@ -1899,20 +2040,31 @@
         }
         const data = await res.json();
         const tree = Array.isArray(data.tree) ? data.tree : [];
+        const folderOffset = cfg.archiveFolder.split('/').length;
 
         return tree
             .filter(item => {
                 if (!item || item.type !== 'blob') return false;
-                if (!item.path.startsWith(prefixeCible) || !item.path.endsWith('.json')) return false;
+                if (!item.path.startsWith(prefixeCible)) return false;
+                const isJson = item.path.endsWith('.json');
+                const isMd = includeMarkdown && item.path.endsWith('.md');
+                if (!isJson && !isMd) return false;
+
+                const segs = item.path.split('/');
+                if (segs.length < folderOffset + 3) return false;
+                const annee = segs[folderOffset] || '';
+                const mois = segs[folderOffset + 1] || '';
+                if (!/^\d{4}$/.test(annee) || !/^\d{2}$/.test(mois)) return false;
+                if (filterMois && mois !== filterMois) return false;
+
                 if (filtre && filtre.typeArchive) {
-                    const name = item.path.split('/').pop() || '';
+                    const name = segs[segs.length - 1] || '';
                     if (!name.startsWith(`${filtre.typeArchive}_`)) return false;
                 }
                 return true;
             })
             .map(item => {
                 const segs = item.path.split('/');
-                const folderOffset = cfg.archiveFolder.split('/').length;
                 const annee = segs[folderOffset] || '—';
                 const mois = segs[folderOffset + 1] || '—';
                 return {
@@ -1926,6 +2078,111 @@
                 };
             })
             .sort((a, b) => b.path.localeCompare(a.path));
+    }
+
+    /**
+     * Supprime (vide) les archives GitHub (.json et .md) pour un Mois / Année donné (Action Admin).
+     */
+    async function viderArchivesGitHub(filtre = {}, onProgress = null) {
+        if (window.GAAuth && typeof window.GAAuth.isAdmin === 'function') {
+            const u = window.GAAuth.getCurrentUser();
+            if (!window.GAAuth.isAdmin(u)) {
+                return { success: false, deleted: 0, paths: [], message: 'Action réservée à l\'Administrateur.' };
+            }
+        }
+
+        let token = getGitHubToken();
+        if (!token) token = configurerGitHubToken();
+        if (!token) {
+            return { success: false, deleted: 0, paths: [], message: 'Token GitHub requis pour vider les archives.' };
+        }
+
+        const cfg = getGitHubConfig();
+        const headers = buildGitHubHeaders(token, true);
+        const files = await listerArchivesGitHub({
+            annee: (filtre && filtre.annee) || '',
+            mois: (filtre && filtre.mois) || '',
+            includeMarkdown: true
+        });
+
+        if (files.length === 0) {
+            return {
+                success: true,
+                deleted: 0,
+                paths: [],
+                message: `Aucune archive GitHub (.json / .md) trouvée dans ${cfg.owner}/${cfg.repo}/${cfg.archiveFolder}/ pour cette période.`
+            };
+        }
+
+        const total = files.length;
+        let done = 0;
+        const deletedPaths = [];
+        const erreurs = [];
+
+        for (const f of files) {
+            const res = await enfilerEcritureGitHub(async () => {
+                const apiUrl = `https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${f.path}`;
+                let currentSha = f.sha;
+
+                for (let tentative = 1; tentative <= 3; tentative++) {
+                    try {
+                        if (!currentSha) {
+                            currentSha = await lireShaFichierGitHub(cfg, token, f.path);
+                            if (!currentSha) return { success: true, path: f.path };
+                        }
+                        const delRes = await fetchWithTimeout(apiUrl, {
+                            method: 'DELETE',
+                            headers,
+                            body: JSON.stringify({
+                                message: `[GA Admin Purge ${f.periode}] Suppression archive ${f.name}`,
+                                sha: currentSha,
+                                branch: cfg.branch
+                            })
+                        }, 25000);
+
+                        if (delRes.status === 404) {
+                            return { success: true, path: f.path };
+                        }
+                        if (delRes.status === 409 || delRes.status === 422) {
+                            currentSha = await lireShaFichierGitHub(cfg, token, f.path);
+                            await new Promise(r => setTimeout(r, 250 * tentative));
+                            continue;
+                        }
+                        if (!delRes.ok) {
+                            const err = await delRes.json().catch(() => ({}));
+                            throw new Error(`HTTP ${delRes.status} : ${err.message || 'Échec DELETE GitHub'}`);
+                        }
+                        return { success: true, path: f.path };
+                    } catch (error) {
+                        if (tentative === 3) {
+                            return { success: false, path: f.path, error: error.message || String(error) };
+                        }
+                        await new Promise(r => setTimeout(r, 300 * tentative));
+                    }
+                }
+                return { success: false, path: f.path, error: 'Conflit SHA GitHub' };
+            });
+
+            done++;
+            if (typeof onProgress === 'function') {
+                try { onProgress(done, total, f.path); } catch (e) {}
+            }
+            if (res.success) deletedPaths.push(f.path);
+            else erreurs.push(`${f.path}: ${res.error || 'Erreur'}`);
+        }
+
+        if (deletedPaths.length === 0 && erreurs.length > 0) {
+            return { success: false, deleted: 0, paths: [], errors: erreurs, message: `Échec de la suppression GitHub : ${erreurs[0]}` };
+        }
+
+        return {
+            success: erreurs.length === 0,
+            deleted: deletedPaths.length,
+            paths: deletedPaths,
+            errors: erreurs,
+            message: `${deletedPaths.length} fichier(s) d'archive (.json / .md) supprimé(s) sur GitHub (${cfg.owner}/${cfg.repo}/${cfg.archiveFolder}/)` +
+                (erreurs.length > 0 ? ` (${erreurs.length} erreur(s) partielle(s))` : '.')
+        };
     }
 
     /**
@@ -2243,6 +2500,8 @@
         archiverSurGitHub,
         supprimerDeArchiveGitHub,
         listerArchivesGitHub,
+        genererHistoriqueMarkdown,
+        viderArchivesGitHub,
         archiverTouteLaBDDSurGitHub,
         restaurerDepuisGitHub,
         construireResumeArchivesLocales,

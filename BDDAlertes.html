@@ -920,6 +920,7 @@
                         <button type="button" id="btn-arch-restore-gh" class="btn btn-sm">Restaurer depuis GitHub</button>
                         <button type="button" id="btn-arch-config-repo" class="btn btn-sm">Configurer Dépôt</button>
                         <button type="button" id="btn-arch-config-token" class="btn btn-sm">Configurer Token GitHub</button>
+                        <button type="button" id="btn-arch-purge-gh" class="btn btn-sm" style="display:none;background:#FEE2E2;border-color:#DC2626;color:#991B1B;" title="Action Administrateur : supprimer les archives GitHub (.json et .md) pour le Mois / Année sélectionné(s)">🗑️ Vider Archives GitHub (Mois / Année)</button>
                     </div>
                     <button type="button" id="btn-arch-export-json" class="btn btn-sm">Exporter Backup JSON (Année/Mois)</button>
                 </div>
@@ -1783,6 +1784,7 @@
                 btnRestoreGh: document.getElementById('btn-arch-restore-gh'),
                 btnConfigRepo: document.getElementById('btn-arch-config-repo'),
                 btnConfigToken: document.getElementById('btn-arch-config-token'),
+                btnPurgeGh: document.getElementById('btn-arch-purge-gh'),
                 btnExportJson: document.getElementById('btn-arch-export-json'),
                 filterYear: document.getElementById('arch-filter-year'),
                 filterMonth: document.getElementById('arch-filter-month'),
@@ -1809,8 +1811,12 @@
             async function renderArchivesModal() {
                 if (!window.GADatabase) return;
                 const siege = isSiegeUser(currentUser);
+                const admin = isAdmin(currentUser);
                 if (archEl.siegeActions) {
                     archEl.siegeActions.style.display = siege ? 'flex' : 'none';
+                }
+                if (archEl.btnPurgeGh) {
+                    archEl.btnPurgeGh.style.display = admin ? 'inline-flex' : 'none';
                 }
 
                 const stats = await window.GADatabase.getStorageStats();
@@ -1924,15 +1930,16 @@
                     try {
                         const files = await window.GADatabase.listerArchivesGitHub({
                             annee: archEl.filterYear.value,
-                            mois: archEl.filterMonth.value
+                            mois: archEl.filterMonth.value,
+                            includeMarkdown: true
                         });
                         if (files.length === 0) {
-                            archEl.githubList.innerHTML = '<div style="padding:10px;border:1px dashed var(--blue-border-strong);border-radius:8px;font-size:0.78rem;font-weight:700;color:var(--blue-muted);">Aucun fichier JSON archivé trouvé sur GitHub pour ce filtre.</div>';
+                            archEl.githubList.innerHTML = '<div style="padding:10px;border:1px dashed var(--blue-border-strong);border-radius:8px;font-size:0.78rem;font-weight:700;color:var(--blue-muted);">Aucun fichier archivé (.json / .md) trouvé sur GitHub pour ce filtre.</div>';
                         } else {
                             archEl.githubList.innerHTML = files.map(f => `
                                 <div class="hist-card" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;">
                                     <div>
-                                        <strong>📄 ${escapeHtml(f.path)}</strong>
+                                        <strong>${f.name && f.name.endsWith('.md') ? '📝' : '📄'} ${escapeHtml(f.path)}</strong>
                                     </div>
                                     <div style="display:flex;gap:6px;align-items:center;">
                                         <span class="color-pill tone-blue">Période ${escapeHtml(f.periode)}</span>
@@ -1941,13 +1948,57 @@
                                 </div>
                             `).join('');
                         }
-                        archEl.opStatus.textContent = `${files.length} volume(s) mensuel(s) trouvé(s) sur GitHub.`;
+                        archEl.opStatus.textContent = `${files.length} fichier(s) d'archive trouvé(s) sur GitHub.`;
                         renderArchivesModal();
                     } catch (err) {
                         archEl.opStatus.textContent = err.message || 'Erreur lecture GitHub.';
                         showToast(archEl.opStatus.textContent);
                     } finally {
                         archEl.btnListGh.disabled = false;
+                    }
+                });
+            }
+            if (archEl.btnPurgeGh) {
+                archEl.btnPurgeGh.addEventListener('click', async () => {
+                    if (!isAdmin(currentUser)) return;
+                    const fy = archEl.filterYear.value;
+                    const fm = archEl.filterMonth.value;
+                    const labelPer = fy
+                        ? (fm ? `le mois ${fm}/${fy}` : `TOUTE l'année ${fy} (tous les mois)`)
+                        : (fm ? `le mois ${fm} de TOUTES les années` : 'TOUTES les années et TOUS les mois');
+
+                    if (!window.confirm(
+                        `⚠️ ACTION ADMINISTRATEUR : Vider les archives GitHub pour ${labelPer} ?\n\n` +
+                        `• Les fichiers .json (GA_ALERTES / GA_HISTORIQUE) et .md correspondants seront supprimés du dépôt GitHub d'archives.\n` +
+                        `• Vos données locales (IndexedDB) et Cloud Firestore ne sont pas supprimées par cette opération.`
+                    )) return;
+
+                    if (!fy && !fm) {
+                        if (!window.confirm('⚠️ CONFIRMATION FINALE : Aucun filtre Année/Mois n\'est sélectionné. Confirmez-vous la suppression de TOUTES les archives GitHub ?')) return;
+                    }
+
+                    archEl.btnPurgeGh.disabled = true;
+                    archEl.opStatus.textContent = `Suppression des archives GitHub (${labelPer}) en cours...`;
+                    try {
+                        const res = await window.GADatabase.viderArchivesGitHub(
+                            { annee: fy, mois: fm },
+                            (done, total, path) => {
+                                archEl.opStatus.textContent = `Suppression ${done}/${total} : ${path}`;
+                            }
+                        );
+                        archEl.opStatus.textContent = res.message || '';
+                        showToast(res.message || 'Archives GitHub vidées.');
+                        if (archEl.btnListGh && window.GADatabase.getGitHubToken()) {
+                            archEl.btnListGh.click();
+                        } else {
+                            renderArchivesModal();
+                        }
+                        afficherStatutStockageBDD();
+                    } catch (err) {
+                        archEl.opStatus.textContent = err.message || 'Erreur lors de la suppression des archives GitHub.';
+                        showToast(archEl.opStatus.textContent);
+                    } finally {
+                        archEl.btnPurgeGh.disabled = false;
                     }
                 });
             }

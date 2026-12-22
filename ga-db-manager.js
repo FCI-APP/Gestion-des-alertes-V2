@@ -1885,7 +1885,7 @@
                         donnees: fusionne
                     };
 
-                    const jsonText = JSON.stringify(enveloppe);
+                    const jsonText = JSON.stringify(enveloppe, null, 2) + '\n';
 
                     // Auto-partitionnement : si le fichier dépasse 12 Mo, basculer sur _part2, _part3...
                     if (lecture.exists && jsonText.length > GITHUB_SHARD_MAX_BYTES) {
@@ -1993,7 +1993,7 @@
                         headers,
                         body: JSON.stringify({
                             message: `[GA Archive ${info.dossier}] Suppression ${typeArchive} (${filtered.length} restant(s))`,
-                            content: encodeBase64UTF8(JSON.stringify(enveloppe)),
+                            content: encodeBase64UTF8(JSON.stringify(enveloppe, null, 2) + '\n'),
                             sha: lecture.sha,
                             branch: cfg.branch
                         })

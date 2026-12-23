@@ -1014,7 +1014,7 @@
 
             document.getElementById('btn-logout').addEventListener('click', () => window.GAAuth.logout());
             if (document.getElementById('btn-export-excel')) document.getElementById('btn-export-excel').addEventListener('click', exporterExcelGuide);
-            document.getElementById('btn-print-guide').addEventListener('click', exporterPdfGuide);
+            if (document.getElementById('btn-print-guide')) document.getElementById('btn-print-guide').addEventListener('click', exporterPdfGuide);
             document.getElementById('btn-refresh-guide').addEventListener('click', () => window.location.reload());
 
             // État filtre profil

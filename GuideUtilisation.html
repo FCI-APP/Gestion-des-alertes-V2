@@ -892,6 +892,13 @@
                 window.location.replace('login.html');
                 return;
             }
+            const isGuideAdmin = Boolean(window.GAAuth && typeof window.GAAuth.isAdmin === 'function' && window.GAAuth.isAdmin(sessionUser));
+            if (!isGuideAdmin) {
+                ['btn-download-ppt', 'btn-export-excel', 'btn-export-word', 'btn-print-guide'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.remove();
+                });
+            }
             const currentUser = {
                 ...sessionUser,
                 accountLabel: window.GAAuth.getAccountDisplayLabel(sessionUser)
